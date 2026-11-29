@@ -18,7 +18,7 @@
 # (tests/test_trial_columns.py holds both), so one analysis reads both tasks.
 # trialType and outcome are described per task, and which trials are rewarded and penalised in those columns' notes. This task's own columns follow.
 #
-# Only what changes from trial to trial: a value fixed for the experiment (the session fields, the curriculum) is in
+# Only what changes from trial to trial: a value fixed for the experiment (the experiment fields, the curriculum) is in
 # Settings\Settings_Task_*.json, whose curriculum (code, version, path) is the stage, and the metric curriculumStage is its
 # code-version; a condition-level value (a sound's level, the track's wheelGain) is in the trial's row of
 # Settings\Settings_Combinations_*.json (trialCombinationId); no column sums the Harp logs, and none repeats another but
@@ -118,7 +118,7 @@ trialConditionId:
   description: The 0-based index of the trial's condition in trialConditions of the task file as run (Settings_Task), which gives its weight, pairs and condition-level values (set), from which its trialType is derived at Go. A repeat keeps the condition of the trial it repeats.
 trialCombinationId:
   type: int
-  description: 'The trial''s row in the experiment''s Settings_Combinations (0-based, session-wide): the combination it was drawn from, one pick of every list (pairs zipped), whose values that differ between combinations or from Settings_Task are the row''s values; the row''s trialConditionId and trialType are this trial''s. A repeat keeps the combination of the trial it repeats.'
+  description: 'The trial''s row in the experiment''s Settings_Combinations (0-based, experiment-wide): the combination it was drawn from, one pick of every list (pairs zipped), whose values that differ between combinations or from Settings_Task are the row''s values; the row''s trialConditionId and trialType are this trial''s. A repeat keeps the combination of the trial it repeats.'
 visualInitialContrast:
   type: double
   description: Grating contrast as the trial starts, as BonVision's Contrast, 1 full contrast; 0 when no grating was shown.

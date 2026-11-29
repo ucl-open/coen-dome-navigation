@@ -12,13 +12,13 @@ What is still to do, then what has been decided and why. Closed work, audit roun
   - The ZapitTrigger line (DO3) on the scope or in the Behavior board and Zapit logs: rises `laserToStimulusSeconds` before the first pip, falls the Zapit file's max ramp-down after the outcome, the masking light lit throughout and Zapit started on the rising edge (`docs\zapit-rig-test.md` step 3). Then a Stop mid-trial, from app-rig-control and from the editor: the masking LEDs go off within a second.
   - Lick thresholds at 0 (every dome's rig.yml): a run with nobody at the spouts, where any lick logged is false; then set rig.yml from it.
   - One StepperDriver-A homing timeout in about 104 launches (001DB): likely a switch or cable.
-  - No experiment ends `completed`: nothing reports `Finished`, so every manifest says `stopped`. Needs a session end (a trial count or duration in the task file).
+  - No experiment ends `completed`: nothing reports `Finished`, so every manifest says `stopped`. Needs an experiment end (a trial count or duration in the task file).
 - Zapit before any optogenetics with a mouse (Pip, Tom, Ainiah): the laser glows at 0 mW (0 V is about 0.4 mW on BLUE-OPTO-2: confirm with a power meter, then fix the laser's zero or Zapit's off voltage); DO3 cabled to Zapit's trigger input on each hardware-triggered rig (photodiode check); laser offset not logged (Zapit's laser output into the board's spare ADC0 would log it at 1 kHz); simulated mode is broken in Zapit 1.0.4, and Zapit switches the rig camera it opens to Mono12 (`camera.connectionIndex: 2` should stop it).
 - Tom's mice move between the four domes: set and Save each mouse's spout positions in its first experiment (a mouse with no file gets rig.yml's `lickSpoutDefaultPosition`).
 - For Tom: the pips play at -58.1 dBFS, quiet because the original scaled them by 0.05 twice (raise them or not); and tell him of 13 Nov 2026: the first pip comes at the lead after the trial start, the quiet waits count from the start of the interval, and no laser after an answer; and of 17 Nov 2026: `penaliseWrongZone` and `trackEndEndsTrial` are gone, so every stage penalises an ending outside the zone and the track's end always ends the trial. Ask him whether stage 2 should penalise a trial that reaches the track's end without a lick (it did not before).
 - app-rig-control (Tom, 10 Nov 2026): a text panel spills outside its window when Show is clicked; note the panel next time.
 - TC005 and TC006 ran visual by the form's Modality until 16 Nov 2026: the task file is auditory alone, so on Setup set their `trialConditions` weights to visual 1, auditory 0, audiovisualCoherent 0 before each experiment, or give their curriculum stage those conditions (since trial conditions, Setup's weight edits are for that launch only, never carried).
-- Migrating every mouse's past sessions into the current format, in its own session (old log readers deleted 15 Nov 2026).
+- Migrating every mouse's past experiments into the current format, in its own session (old log readers deleted 15 Nov 2026).
 
 ## Decided
 

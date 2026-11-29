@@ -13,7 +13,7 @@ taskParameters:
   # (id, code, version, path, label, sha256), and Go refuses a task whose curriculum is empty or malformed. Empty here.
   curriculum:
   # The trial mix, one whole value: each condition's relative chance and what its trials show, its set over the task's
-  # values (any field but x-session-fields': visualStimulus.initialContrasts, 0 no grating; auditoryStimulus.initialLevelDbfs, mute no
+  # values (any field but x-experiment-fields': visualStimulus.initialContrasts, 0 no grating; auditoryStimulus.initialLevelDbfs, mute no
   # tone; ...), every list field one entry per combination (a row of Settings_Combinations, logged trialCombinationId), its
   # pairs picking listed values together; its trialType is derived from its values at Go (x-trial-types: visual,
   # auditory, audiovisualCoherent below). A curriculum stage's conditions replace it; Setup edits
@@ -72,7 +72,7 @@ taskParameters:
     laserToStimulusSeconds: 0.1   # s, signed, whole 0.05 s steps, at most 0.2: the trigger before the first pip (negative: after); the first pip comes max(this, -spouts.stimulusToSpoutsInSeconds unless alwaysIn, 0) after the trial's start in every experiment
     trialsBeforeLaser: 20     # no laser-on trial among the first this many
   spouts:                     # only the left spout counts
-    alwaysIn: true            # true: both spouts stay where Ready put them all session; false: the left spout moves in and out
+    alwaysIn: true            # true: both spouts stay where Ready put them all experiment; false: the left spout moves in and out
     stimulusToSpoutsInSeconds: -0.5   # s from the first pip to the left spout in (-0.5: 0.5 s before, the trial starting that much before the first pip, whole 0.05 s steps; none with alwaysIn); positive at most stimulusToResponseWindowSeconds
     rewardConsumptionSeconds: 1.5   # s into the interval to draw the left spout out after a reward (time to drink; delays nothing); unread with alwaysIn; with any lead, at most itiMinSeconds
   stimulus:                   # when the tone and grating end, whichever comes first

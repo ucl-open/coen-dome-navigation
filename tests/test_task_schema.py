@@ -10,7 +10,7 @@ import pydantic
 import pytest
 import yaml
 from open_rigs.rigs import conditioned_task as ct
-from open_rigs.rigs.conditioned_task import MAX_WEIGHT_SUM, session_field
+from open_rigs.rigs.conditioned_task import MAX_WEIGHT_SUM, experiment_field
 from open_rigs.rigs.conditions import MAX_COMBINATIONS, flatten, unused_paths
 
 from ucl_open_coen_dome_navigation import waveforms
@@ -19,7 +19,7 @@ from ucl_open_coen_dome_navigation.task import (
     LIST_FIELDS,
     REQUIRED_CONDITIONS,
     RULES,
-    SESSION_FIELDS,
+    EXPERIMENT_FIELDS,
     STEP_SECONDS,
     TRIAL_TYPES,
     OptogeneticsSettings,
@@ -116,19 +116,19 @@ def test_the_task_file_s_conditions_show_what_their_old_types_did():
     schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
     assert "modality" not in SCHEMA.read_text(encoding="utf-8").lower()
     params_schema = schema["$defs"]["UclOpenCoenDomeNavigationTaskParameters"]
-    # app-rig-control reads both dome tasks one way: x-session-fields what a condition may not set (TaskSchema.SessionFields,
+    # app-rig-control reads both dome tasks one way: x-experiment-fields what a condition may not set (TaskSchema.ExperimentFields,
     # a C# test holds it to the schema), x-rules the rules, x-trial-types the names, x-required-conditions none (no target),
     # x-max-combinations the cap; every array but an x-whole one is a list field, one entry per combination.
-    assert params_schema["x-session-fields"] == list(SESSION_FIELDS) and "x-condition-fields" not in params_schema
+    assert params_schema["x-experiment-fields"] == list(EXPERIMENT_FIELDS) and "x-condition-fields" not in params_schema
     assert params_schema["x-required-conditions"] == list(REQUIRED_CONDITIONS) == []
     assert params_schema["x-max-combinations"] == MAX_COMBINATIONS == 1024
     assert list(LIST_FIELDS) == ["auditoryStimulus.initialAzimuthsDeg", "stimulusCutoff.trackFractions", "track.lengthsCm", "visualStimulus.initialContrasts"]
     assert "x-whole" not in schema["$defs"]["StimulusCutoff"]["properties"]["stimuli"]
-    # Every path a rule or trial type names is a task field, and none a session field; every session field is one.
+    # Every path a rule or trial type names is a task field, and none an experiment field; every experiment field is one.
     leaves = set(flatten(model.model_dump(by_alias=True, mode="json")))
     named = {path for entry in [*RULES, *TRIAL_TYPES] for path in [*entry.get("if", {}).get("properties", {}), *entry.get("unused", [])]}
-    assert named <= leaves and {session_field(path, SESSION_FIELDS) for path in named} == {None}
-    assert {session_field(leaf, SESSION_FIELDS) for leaf in leaves} - {None} == set(SESSION_FIELDS)
+    assert named <= leaves and {experiment_field(path, EXPERIMENT_FIELDS) for path in named} == {None}
+    assert {experiment_field(leaf, EXPERIMENT_FIELDS) for leaf in leaves} - {None} == set(EXPERIMENT_FIELDS)
     # initialAzimuthsDeg's items a number or "all", oneOf as decision-making's (Bonsai.Sgen's List<object>).
     azimuths = schema["$defs"]["AuditoryStimulus"]["properties"]["initialAzimuthsDeg"]
     assert azimuths["default"] == ["all"] and azimuths["items"] == {"oneOf": [{"type": "number"}, {"const": "all", "type": "string"}]}
@@ -218,8 +218,8 @@ def test_a_stimulus_cutoff_value_outside_the_four_is_refused():
         ([{"weight": -1}], "greater than or equal"),
         ([{"weight": 1000001}], "less than or equal"),
         ([{"weight": 1, "set": {"sizeUl": 2}}], r"sets or pairs sizeUl, which is not a task field"),
-        ([{"weight": 1, "set": {"rngSeed": 2}}], r"sets or pairs rngSeed, a session field \(x-session-fields: rngSeed "),
-        ([{"weight": 1, "set": {"optogenetics.enabled": True}}], r"sets or pairs optogenetics.enabled, a session field \(x-session-fields: optogenetics.enabled "),
+        ([{"weight": 1, "set": {"rngSeed": 2}}], r"sets or pairs rngSeed, an experiment field \(x-experiment-fields: rngSeed "),
+        ([{"weight": 1, "set": {"optogenetics.enabled": True}}], r"sets or pairs optogenetics.enabled, an experiment field \(x-experiment-fields: optogenetics.enabled "),
         ([{"weight": 1, "set": {"optogenetics.laserCapSeconds": 1}}], r"sets or pairs optogenetics.laserCapSeconds, which is not a task field"),
         ([{"weight": 1, "set": {"optogenetics.laserOnProbability": 1}}], r"sets optogenetics.laserOnProbability with optogenetics off"),
         ([{"weight": 1, "set": {"reward.sizeUl": 0}}], r"(?s)with \{.*'reward.sizeUl': 0.*greater than 0"),
@@ -250,7 +250,7 @@ def test_conditions_need_a_weight_and_what_they_set_to_run(conditions, match):
         UclOpenCoenDomeNavigationTaskParameters.model_validate(params)
 
 
-def test_a_condition_may_set_any_field_but_a_session_field_and_every_list_expands():
+def test_a_condition_may_set_any_field_but_a_experiment_field_and_every_list_expands():
     params = task()["taskParameters"]
     params["trialConditions"] = [{"weight": 1, "set": {"track.wheelGain": 2, "track.lengthsCm": [40, 60], "penalty.incorrect.timeoutSeconds": 2,
                                                                               "visualStimulus.trackEndSpatialFrequencyCpd": 0.6, "rewardZoneMinHz": 15000}}]
@@ -272,8 +272,8 @@ def test_combinations_are_ordered_by_path_the_first_changing_fastest():
 
 
 def test_the_committed_task_schema_cs_is_the_schema_s():
-    # TrialDraw reads x-session-fields, x-max-combinations, the list fields and x-trial-types from TaskSchema, generated with the schema.
-    assert (ROOT / "src" / "Extensions" / "TaskSchema.Generated.cs").read_text(encoding="utf-8") == ct.task_schema_cs(SESSION_FIELDS, LIST_FIELDS, TRIAL_TYPES)
+    # TrialDraw reads x-experiment-fields, x-max-combinations, the list fields and x-trial-types from TaskSchema, generated with the schema.
+    assert (ROOT / "src" / "Extensions" / "TaskSchema.Generated.cs").read_text(encoding="utf-8") == ct.task_schema_cs(EXPERIMENT_FIELDS, LIST_FIELDS, TRIAL_TYPES)
 
 
 def test_weights_may_add_to_the_draw_s_int_and_no_more():
@@ -696,10 +696,10 @@ def test_a_condition_sets_its_reward_auto_reward_and_where_the_pips_play():
 
 
 def test_every_sound_s_level_is_a_condition_s_and_the_plan_s_values():
-    # Every sound's level is condition-level (P19), none a session field; the task file's levels are the lab's 5 dB steps
+    # Every sound's level is condition-level (P19), none an experiment field; the task file's levels are the lab's 5 dB steps
     # (stimulus -45, reward tone -45, Tom's, set as lib's default is mute; penalty -35) and the background noise has no task
     # setting (the lab's -60).
-    assert not {"reward", "penalty", "auditoryStimulus"} & {path.split(".")[0] for path in SESSION_FIELDS}
+    assert not {"reward", "penalty", "auditoryStimulus"} & {path.split(".")[0] for path in EXPERIMENT_FIELDS}
     params = task()["taskParameters"]
     assert (params["auditoryStimulus"]["initialLevelDbfs"], params["reward"]["tone"]["levelDbfs"], params["penalty"]["incorrect"]["sound"]["levelDbfs"],
             params["penalty"]["noResponse"]["sound"]["levelDbfs"]) == (-45, -45, -35, -35)

@@ -1251,7 +1251,7 @@ namespace UclOpenCoenDomeNavigationTask
 
     /// <summary>
     /// The spouts (the lab's block, open_rigs.core.task Spouts; OpenRigs.Trials SpoutCommands): only the left spout counts.
-    ///Always in (this task's default): both spouts stay where Ready put them all session, as before the block. Otherwise the left
+    ///Always in (this task's default): both spouts stay where Ready put them all experiment, as before the block. Otherwise the left
     ///spout alone comes in at the SpoutsIn cue, stimulusToSpoutsInSeconds from the first pip (negative: before it, the trial
     ///starting that much earlier; always in, no lead), stays in on a reward and goes out without one, and goes out
     ///rewardConsumptionSeconds into the next interval (time to drink a reward, inside the interval; nothing while always in). A lick counts from the response window's opening (trialStructure.stimulusToResponseWindowSeconds after
@@ -1260,7 +1260,7 @@ namespace UclOpenCoenDomeNavigationTask
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0, YamlDotNet v16.0.0.0)")]
     [System.ComponentModel.DescriptionAttribute(@"The spouts (the lab's block, open_rigs.core.task Spouts; OpenRigs.Trials SpoutCommands): only the left spout counts.
-    Always in (this task's default): both spouts stay where Ready put them all session, as before the block. Otherwise the left
+    Always in (this task's default): both spouts stay where Ready put them all experiment, as before the block. Otherwise the left
     spout alone comes in at the SpoutsIn cue, stimulusToSpoutsInSeconds from the first pip (negative: before it, the trial
     starting that much earlier; always in, no lead), stays in on a reward and goes out without one, and goes out
     rewardConsumptionSeconds into the next interval (time to drink a reward, inside the interval; nothing while always in). A lick counts from the response window's opening (trialStructure.stimulusToResponseWindowSeconds after
@@ -1291,12 +1291,12 @@ namespace UclOpenCoenDomeNavigationTask
         }
     
         /// <summary>
-        /// Always in: both spouts stay where Ready put them for the whole session, never moved by the task (this task's default)
+        /// Always in: both spouts stay where Ready put them for the whole experiment, never moved by the task (this task's default)
         /// </summary>
         [Newtonsoft.Json.JsonPropertyAttribute("alwaysIn")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="alwaysIn")]
-        [System.ComponentModel.DescriptionAttribute("Always in: both spouts stay where Ready put them for the whole session, never mov" +
-            "ed by the task (this task\'s default)")]
+        [System.ComponentModel.DescriptionAttribute("Always in: both spouts stay where Ready put them for the whole experiment, never " +
+            "moved by the task (this task\'s default)")]
         public bool AlwaysIn
         {
             get
@@ -1781,13 +1781,13 @@ namespace UclOpenCoenDomeNavigationTask
         }
     
         /// <summary>
-        /// Condition-level values by dotted path, any field but x-session-fields'; the rest are the task's
+        /// Condition-level values by dotted path, any field but x-experiment-fields'; the rest are the task's
         /// </summary>
         [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("set")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="set")]
-        [System.ComponentModel.DescriptionAttribute("Condition-level values by dotted path, any field but x-session-fields\'; the rest " +
-            "are the task\'s")]
+        [System.ComponentModel.DescriptionAttribute("Condition-level values by dotted path, any field but x-experiment-fields\'; the re" +
+            "st are the task\'s")]
         public object Set
         {
             get
@@ -2185,12 +2185,12 @@ namespace UclOpenCoenDomeNavigationTask
         }
     
         /// <summary>
-        /// The trial mix: each new trial picks one condition at random with the weights as relative chances, independently of every other trial, then one of its combinations: the task's values with the condition's set over them, any field but x-session-fields', each list field one entry; its trialType, derived from its values (x-trial-types), is the trial row's. One whole value: a curriculum stage's conditions replace it; the trialConditionId column is its 0-based index
+        /// The trial mix: each new trial picks one condition at random with the weights as relative chances, independently of every other trial, then one of its combinations: the task's values with the condition's set over them, any field but x-experiment-fields', each list field one entry; its trialType, derived from its values (x-trial-types), is the trial row's. One whole value: a curriculum stage's conditions replace it; the trialConditionId column is its 0-based index
         /// </summary>
         [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("trialConditions", Required=Newtonsoft.Json.Required.Always)]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="trialConditions")]
-        [System.ComponentModel.DescriptionAttribute(@"The trial mix: each new trial picks one condition at random with the weights as relative chances, independently of every other trial, then one of its combinations: the task's values with the condition's set over them, any field but x-session-fields', each list field one entry; its trialType, derived from its values (x-trial-types), is the trial row's. One whole value: a curriculum stage's conditions replace it; the trialConditionId column is its 0-based index")]
+        [System.ComponentModel.DescriptionAttribute(@"The trial mix: each new trial picks one condition at random with the weights as relative chances, independently of every other trial, then one of its combinations: the task's values with the condition's set over them, any field but x-experiment-fields', each list field one entry; its trialType, derived from its values (x-trial-types), is the trial row's. One whole value: a curriculum stage's conditions replace it; the trialConditionId column is its 0-based index")]
         public System.Collections.Generic.List<TrialCondition> TrialConditions
         {
             get
