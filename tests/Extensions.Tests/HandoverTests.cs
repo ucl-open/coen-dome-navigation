@@ -152,7 +152,7 @@ public class HandoverTests
     public void EachGoldenFileWritesSettingsCombinationsThatRebuildEveryCombination()
     {
         // Settings_Combinations (TrialRules.CombinationsJson) for each golden file: a row per combination in build order, each
-        // row's values over the task's own normalised values rebuilding its combination (session fields aside); values only
+        // row's values over the task's own normalised values rebuilding its combination (experiment fields aside); values only
         // at the conditions' set and pairs paths and the list fields (no constant leaks in). Kept in
         // tests\fixtures\combinations, which tests\test_combinations.py holds equal to task.py's condition_combinations;
         // COMBINATIONS_REGEN=1 rewrites them.
@@ -190,7 +190,7 @@ public class HandoverTests
                 foreach (var p in values.Properties()) rebuilt[p.Name] = p.Value;
                 var expected = TaskYaml.Flatten(combinations[n].Item3.Task, TaskSchema.ListFields);
                 CollectionAssert.AreEquivalent(expected.Keys.ToList(), rebuilt.Keys.ToList(), where);
-                foreach (var path in expected.Keys.Where(k => !TaskSchema.SessionFields.Any(f => k == f || k.StartsWith(f + "."))))
+                foreach (var path in expected.Keys.Where(k => !TaskSchema.ExperimentFields.Any(f => k == f || k.StartsWith(f + "."))))
                     Assert.IsTrue(Newtonsoft.Json.Linq.JToken.DeepEquals(expected[path], rebuilt[path]), where + ": " + path);
             }
             var file = Path.Combine(folder, Path.ChangeExtension(golden.Name, ".json"));

@@ -1,6 +1,6 @@
 """The task files app-rig-control writes at launch (tests/fixtures/handover, golden files its tests/test_handover.py writes
 for every stage of the share's curricula): each one this repo's task model takes (the schema, x-rules,
-x-session-fields, x-required-conditions and the x-max-combinations cap, all in model_validate; a stored trialType is
+x-experiment-fields, x-required-conditions and the x-max-combinations cap, all in model_validate; a stored trialType is
 refused, as it is derived: open_rigs.rigs.conditioned_task handover_problems). The C# draw of the same files is
 HandoverTests.cs."""
 

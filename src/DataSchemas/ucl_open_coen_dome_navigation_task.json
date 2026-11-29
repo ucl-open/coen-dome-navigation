@@ -366,11 +366,11 @@
       "type": "object"
     },
     "SpoutsSettings": {
-      "description": "The spouts (the lab's block, open_rigs.core.task Spouts; OpenRigs.Trials SpoutCommands): only the left spout counts.\nAlways in (this task's default): both spouts stay where Ready put them all session, as before the block. Otherwise the left\nspout alone comes in at the SpoutsIn cue, stimulusToSpoutsInSeconds from the first pip (negative: before it, the trial\nstarting that much earlier; always in, no lead), stays in on a reward and goes out without one, and goes out\nrewardConsumptionSeconds into the next interval (time to drink a reward, inside the interval; nothing while always in). A lick counts from the response window's opening (trialStructure.stimulusToResponseWindowSeconds after\nthe first pip), so a positive stimulusToSpoutsInSeconds is at most that (lib's Spouts.check_fits); a negative one, the\ntrial's lead, is in whole 50 ms steps (the pips' grid from the trial start).",
+      "description": "The spouts (the lab's block, open_rigs.core.task Spouts; OpenRigs.Trials SpoutCommands): only the left spout counts.\nAlways in (this task's default): both spouts stay where Ready put them all experiment, as before the block. Otherwise the left\nspout alone comes in at the SpoutsIn cue, stimulusToSpoutsInSeconds from the first pip (negative: before it, the trial\nstarting that much earlier; always in, no lead), stays in on a reward and goes out without one, and goes out\nrewardConsumptionSeconds into the next interval (time to drink a reward, inside the interval; nothing while always in). A lick counts from the response window's opening (trialStructure.stimulusToResponseWindowSeconds after\nthe first pip), so a positive stimulusToSpoutsInSeconds is at most that (lib's Spouts.check_fits); a negative one, the\ntrial's lead, is in whole 50 ms steps (the pips' grid from the trial start).",
       "properties": {
         "alwaysIn": {
           "default": true,
-          "description": "Always in: both spouts stay where Ready put them for the whole session, never moved by the task (this task's default)",
+          "description": "Always in: both spouts stay where Ready put them for the whole experiment, never moved by the task (this task's default)",
           "title": "AlwaysIn",
           "type": "boolean"
         },
@@ -518,7 +518,7 @@
         },
         "set": {
           "additionalProperties": true,
-          "description": "Condition-level values by dotted path, any field but x-session-fields'; the rest are the task's",
+          "description": "Condition-level values by dotted path, any field but x-experiment-fields'; the rest are the task's",
           "title": "Set",
           "type": "object"
         }
@@ -651,7 +651,7 @@
           "title": "Curriculum"
         },
         "trialConditions": {
-          "description": "The trial mix: each new trial picks one condition at random with the weights as relative chances, independently of every other trial, then one of its combinations: the task's values with the condition's set over them, any field but x-session-fields', each list field one entry; its trialType, derived from its values (x-trial-types), is the trial row's. One whole value: a curriculum stage's conditions replace it; the trialConditionId column is its 0-based index",
+          "description": "The trial mix: each new trial picks one condition at random with the weights as relative chances, independently of every other trial, then one of its combinations: the task's values with the condition's set over them, any field but x-experiment-fields', each list field one entry; its trialType, derived from its values (x-trial-types), is the trial row's. One whole value: a curriculum stage's conditions replace it; the trialConditionId column is its 0-based index",
           "items": {
             "$ref": "#/$defs/TrialCondition"
           },
@@ -767,6 +767,13 @@
       ],
       "title": "UclOpenCoenDomeNavigationTaskParameters",
       "type": "object",
+      "x-experiment-fields": [
+        "rngSeed",
+        "curriculum",
+        "trialConditions",
+        "optogenetics.enabled",
+        "optogenetics.zapitConditionsPath"
+      ],
       "x-max-combinations": 1024,
       "x-required-conditions": [],
       "x-rules": [
@@ -839,13 +846,6 @@
             "stimulusCutoff.trackFractions"
           ]
         }
-      ],
-      "x-session-fields": [
-        "rngSeed",
-        "curriculum",
-        "trialConditions",
-        "optogenetics.enabled",
-        "optogenetics.zapitConditionsPath"
       ],
       "x-trial-types": [
         {

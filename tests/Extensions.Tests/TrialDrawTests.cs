@@ -389,8 +389,8 @@ public class TrialDrawTests
             Tuple.Create(new List<TrialCondition>(), "trialConditions needs a condition"),
             Tuple.Create(Conditions(0, 0, 0), "trialConditions needs a condition with a weight above 0"),
             Tuple.Create(Conditions(-1, 2, 0), "trialConditions[0] (visual): its weight is below 0"),
-            Tuple.Create(setting("rngSeed", 2.0), "trialConditions[1] (auditory) sets or pairs rngSeed, a session field (x-session-fields: rngSeed)"),
-            Tuple.Create(setting("optogenetics.enabled", true), "trialConditions[1] (auditory) sets or pairs optogenetics.enabled, a session field (x-session-fields: optogenetics.enabled)"),
+            Tuple.Create(setting("rngSeed", 2.0), "trialConditions[1] (auditory) sets or pairs rngSeed, an experiment field (x-experiment-fields: rngSeed)"),
+            Tuple.Create(setting("optogenetics.enabled", true), "trialConditions[1] (auditory) sets or pairs optogenetics.enabled, an experiment field (x-experiment-fields: optogenetics.enabled)"),
             Tuple.Create(setting("trialStructure.lengthCm", 2.0), "trialConditions[1] (auditory) sets or pairs trialStructure.lengthCm, which is not a task field"),
             Tuple.Create(setting("trialStructure", 2.0), "trialConditions[1] (auditory) sets or pairs trialStructure, which is not a task field"),
             Tuple.Create(setting("rewardZoneMinHz", 2.0), "trialConditions[1] (auditory): the reward zone (2 to 24000 Hz) is not inside the track's tones (2000 to 24000 Hz)"),
@@ -564,11 +564,11 @@ public class TrialDrawTests
     }
 
     [TestMethod]
-    public void TheSessionFieldsAndTheCapAreTheSchemas()
+    public void TheExperimentFieldsAndTheCapAreTheSchemas()
     {
         var schema = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(Path.Combine(Fixture.Repo(), "src", "DataSchemas", "ucl_open_coen_dome_navigation_task.json")));
         var parameters = schema["$defs"]["UclOpenCoenDomeNavigationTaskParameters"];
-        CollectionAssert.AreEqual(TaskSchema.SessionFields, parameters["x-session-fields"].ToObject<string[]>());
+        CollectionAssert.AreEqual(TaskSchema.ExperimentFields, parameters["x-experiment-fields"].ToObject<string[]>());
         Assert.AreEqual(TaskSchema.MaxCombinations, parameters["x-max-combinations"].ToObject<int>());
     }
 

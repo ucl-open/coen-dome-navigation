@@ -10,8 +10,8 @@ made with the tone files (`uv run generate-waveforms`), not the task file's. Eve
 (auditoryStimulus, reward.tone and each penalty kind's sound), each a condition-level value; the background noise is the lab's, at its
 constant level (open_rigs.core.task BACKGROUND_LEVEL_DBFS). The pips are stored at sweep.json's pipLevelDbfs.
 
-What a trial shows and offers is its trial condition's combination: a condition may set any field but the session fields
-(x-session-fields, SESSION_FIELDS), and every list field (LIST_FIELDS: the initial contrasts, the initial azimuths, the track lengths and
+What a trial shows and offers is its trial condition's combination: a condition may set any field but the experiment fields
+(x-experiment-fields, EXPERIMENT_FIELDS), and every list field (LIST_FIELDS: the initial contrasts, the initial azimuths, the track lengths and
 the cutoff fractions) expands into its combinations, one entry each; the draw reads every value per trial from the
 trial's combination (its row of Settings_Combinations the trialCombinationId column). Its trialType, derived from its values
 (TRIAL_TYPES), names it and drives nothing."""
@@ -168,7 +168,7 @@ class StimulusCutoff(TaskBlock):
 
 class SpoutsSettings(Spouts):
     """The spouts (the lab's block, open_rigs.core.task Spouts; OpenRigs.Trials SpoutCommands): only the left spout counts.
-    Always in (this task's default): both spouts stay where Ready put them all session, as before the block. Otherwise the left
+    Always in (this task's default): both spouts stay where Ready put them all experiment, as before the block. Otherwise the left
     spout alone comes in at the SpoutsIn cue, stimulusToSpoutsInSeconds from the first pip (negative: before it, the trial
     starting that much earlier; always in, no lead), stays in on a reward and goes out without one, and goes out
     rewardConsumptionSeconds into the next interval (time to drink a reward, inside the interval; nothing while always in). A lick counts from the response window's opening (trialStructure.stimulusToResponseWindowSeconds after
@@ -176,7 +176,7 @@ class SpoutsSettings(Spouts):
     trial's lead, is in whole 50 ms steps (the pips' grid from the trial start)."""
 
     always_in: Bool = Field(
-        default=True, description="Always in: both spouts stay where Ready put them for the whole session, never moved by the task (this task's default)"
+        default=True, description="Always in: both spouts stay where Ready put them for the whole experiment, never moved by the task (this task's default)"
     )
 
     @model_validator(mode="after")
@@ -225,12 +225,12 @@ class OptogeneticsSettings(Optogenetics):
         return self
 
 
-# The session fields (the schema's x-session-fields; TaskSchema.SessionFields, generated): what cannot change per trial, so
+# The experiment fields (the schema's x-experiment-fields; TaskSchema.ExperimentFields, generated): what cannot change per trial, so
 # a condition may not set it (the path or any path under it). A condition may set every other field: the draw reads it per
 # trial from the trial's combination. A condition's blank takes the stage's, then the task's value.
-_COMMON = ct.COMMON_SESSION_FIELDS
-# The lab's (ct.COMMON_SESSION_FIELDS); this task adds none: every sound's level is condition-level.
-SESSION_FIELDS = dict(_COMMON)
+_COMMON = ct.COMMON_EXPERIMENT_FIELDS
+# The lab's (ct.COMMON_EXPERIMENT_FIELDS); this task adds none: every sound's level is condition-level.
+EXPERIMENT_FIELDS = dict(_COMMON)
 
 
 # Where one setting limits another (the schema's x-rules, JSON Schema over dotted paths; open_rigs.rigs.conditions
@@ -297,8 +297,8 @@ class UclOpenCoenDomeNavigationTaskParameters(TaskParameters, ct.ConditionedTask
 
     A lick first counts from the response window's opening, trialStructure.stimulusToResponseWindowSeconds after the trial's first tone pip. Auto-reward is given on the pip whose tone reaches the reward zone's floor (rewardZoneMinHz), no lick needed, and the trial's licks are ignored (outcomeReason rewardZoneReached); on the other trials only a lick in the zone is rewarded. A trial that runs out of time or track with the tone in the zone, or ends outside the zone, is penalised. The reward is given on the left spout's valve, planned from the valve's calibration (calibration\\RewardValve-Left.json); an uncalibrated valve stops the workflow at Start."""
 
-    model_config = ConfigDict(json_schema_extra=ct.schema_extra(SESSION_FIELDS, RULES, TRIAL_TYPES, REQUIRED_CONDITIONS))
-    SESSION_FIELDS = SESSION_FIELDS
+    model_config = ConfigDict(json_schema_extra=ct.schema_extra(EXPERIMENT_FIELDS, RULES, TRIAL_TYPES, REQUIRED_CONDITIONS))
+    EXPERIMENT_FIELDS = EXPERIMENT_FIELDS
     RULES = RULES
     TRIAL_TYPES = TRIAL_TYPES
     REQUIRED_CONDITIONS = REQUIRED_CONDITIONS
@@ -311,7 +311,7 @@ class UclOpenCoenDomeNavigationTaskParameters(TaskParameters, ct.ConditionedTask
         min_length=1,
         description=(
             "The trial mix: each new trial picks one condition at random with the weights as relative chances, independently of every other "
-            "trial, then one of its combinations: the task's values with the condition's set over them, any field but x-session-fields', each list field one entry; "
+            "trial, then one of its combinations: the task's values with the condition's set over them, any field but x-experiment-fields', each list field one entry; "
             "its trialType, derived from its values (x-trial-types), is the trial row's. One whole value: a curriculum stage's conditions replace it; the trialConditionId column is its 0-based index"
         ),
         json_schema_extra={"x-whole": True},
