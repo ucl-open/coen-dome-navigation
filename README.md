@@ -78,7 +78,7 @@ The dome's hardware, logging and reward come from the lab fork (lib-open-rigs; w
 
 ## Setup
 
-`scripts\deploy.ps1` makes the Python environment (`uv sync --locked`); Bonsai, its packages and the task C# build (`.bonsai\Extensions\Extensions.dll`, from `src\TaskLogic`) come from `.bonsai\Setup.ps1`, which app-rig-setup runs when packages are missing. Rig Control rebuilds the C# at launch when `src\TaskLogic` is newer than the build; opening the workflow in Bonsai directly, run `.bonsai\Setup.ps1` first after a pull or an edit that changes it, or Bonsai loads the old build.
+`scripts\deploy.ps1` makes the Python environment (`uv sync --locked`); Bonsai, its packages and the task C# build (`.bonsai\Extensions\Extensions.dll`, from `src\TaskLogic`) come from `.bonsai\Setup.ps1`, which app-rig-setup runs when packages are missing. Rig Control rebuilds the C# at launch when any `.cs` under `src`, `src\Extensions.csproj` or `.bonsai\Bonsai.config` is newer than the build; opening the workflow in Bonsai directly, run `.bonsai\Setup.ps1` first after a pull or an edit that changes it, or Bonsai loads the old build.
 
 ## Checks
 
