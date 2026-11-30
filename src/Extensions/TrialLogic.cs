@@ -169,8 +169,8 @@ public class TrialRules : ITrialRules<Trial, StimulusFrame, TrialOutcome>, IStim
     /// <summary>The experiment's opto device (optogenetics.device), which ZapitOpto and OptoTrials run it on.</summary>
     public OptoDevice OptoDevice { get { return draw.Opto.Device; } }
 
-    /// <summary>The ZapitTrigger line's pulse width in ms, derived from the task (OptoExperiment.TriggerPulseWidthMs; 0 when the
-    /// line is unused), which OptoTrials writes at Go.</summary>
+    /// <summary>The ZapitTrigger line's pulse width in ms, derived from the task (OptoExperiment.TriggerPulseWidthMs; 0 with device
+    /// none), which OptoTrials writes at Go.</summary>
     public int TriggerPulseWidthMs { get { return draw.Opto.TriggerPulseWidthMs; } }
 
     public Trial Draw(TrialOutcome previous)
