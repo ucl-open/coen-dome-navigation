@@ -1,6 +1,6 @@
-﻿# Local Bonsai extensions
+﻿# Task logic
 
-Bonsai compiles every `*.cs` file here when `src\main.bonsai` loads, as C# 5 (`src\Extensions.csproj` sets `LangVersion` 5): no `$"..."`, `?.`, `nameof`, expression-bodied members or property initialisers. `tests\Extensions.Tests` (MSTest, net472, C# 5) tests them; `scripts\check-workflow.ps1` compiles and runs both. Everything shared between dome workflows lives in lib-open-rigs (see the README's Shared Blocks); only this task's logic is here.
+The workflow's own C#, built by `src\Extensions.csproj` into `.bonsai\Extensions\Extensions.dll`, which Bonsai loads at start. `.bonsai\Setup.ps1` builds it, and Rig Control rebuilds it at launch when a file here is newer; after editing, run `.bonsai\Setup.ps1` before opening the workflow in Bonsai. It isn't in `src\Extensions`, where Bonsai would compile it at every start (~15 s). It is C# 5 (`src\Extensions.csproj` sets `LangVersion` 5), so it still runs as Bonsai scripts: no `$"..."`, `?.`, `nameof`, expression-bodied members or property initialisers. `tests\Extensions.Tests` (MSTest, net472, C# 5) tests them; `scripts\check-workflow.ps1` compiles and runs both. Everything shared between dome workflows lives in lib-open-rigs (see the README's Shared Blocks); only this task's logic is here.
 
 | File | What it holds |
 |---|---|

@@ -275,7 +275,7 @@ def test_combinations_are_ordered_by_path_the_first_changing_fastest():
 
 def test_the_committed_task_schema_cs_is_the_schema_s():
     # TrialDraw reads x-experiment-fields, x-max-combinations, the list fields and x-trial-types from TaskSchema, generated with the schema.
-    assert (ROOT / "src" / "Extensions" / "TaskSchema.Generated.cs").read_text(encoding="utf-8") == ct.task_schema_cs(EXPERIMENT_FIELDS, LIST_FIELDS, TRIAL_TYPES)
+    assert (ROOT / "src" / "TaskLogic" / "TaskSchema.Generated.cs").read_text(encoding="utf-8") == ct.task_schema_cs(EXPERIMENT_FIELDS, LIST_FIELDS, TRIAL_TYPES)
 
 
 def test_weights_may_add_to_the_draw_s_int_and_no_more():
@@ -512,7 +512,7 @@ def test_a_quiet_wait_above_its_maximum_is_refused(key, value, pair):
         row[pair[0]] = pair[1]
     with pytest.raises(pydantic.ValidationError, match="less than or equal to"):
         UclOpenCoenDomeNavigationTaskLogic.model_validate(doc)
-    logic = (ROOT / "src" / "Extensions" / "TrialLogic.cs").read_text(encoding="utf-8-sig")
+    logic = (ROOT / "src" / "TaskLogic" / "TrialLogic.cs").read_text(encoding="utf-8-sig")
     assert "QuietWait.LickProblems" in logic and "QuietWait.WheelProblems" in logic
 
 
@@ -532,7 +532,7 @@ def _property_names(node) -> set[str]:
 
 def test_the_generated_csharp_has_every_schema_field():
     # A field added to the model and schema but not regenerated into C# stops the workflow at Go: run regenerate-schemas.
-    generated = (ROOT / "src" / "Extensions" / "UclOpenCoenDomeNavigationTask.Generated.cs").read_text(encoding="utf-8")
+    generated = (ROOT / "src" / "TaskLogic" / "UclOpenCoenDomeNavigationTask.Generated.cs").read_text(encoding="utf-8")
     names = set(re.findall(r'JsonPropertyAttribute\("([^"]+)"', generated))
     assert names == _property_names(json.loads(SCHEMA.read_text(encoding="utf-8")))
 
@@ -588,7 +588,7 @@ def test_a_large_reward_over_the_cap_is_refused():
 # for the laser's derived cap, the ramp-down and the laser limit; OpenRigs.Opto OptoExperiment checks the same at Go.
 
 PARAMS = yaml.safe_load(TASK.read_text(encoding="utf-8"))["taskParameters"]
-TRIAL_LOGIC = (ROOT / "src" / "Extensions" / "TrialLogic.cs").read_text(encoding="utf-8-sig")
+TRIAL_LOGIC = (ROOT / "src" / "TaskLogic" / "TrialLogic.cs").read_text(encoding="utf-8-sig")
 FILE_OPTO = OptogeneticsSettings.model_validate(PARAMS["optogenetics"]).model_dump()
 
 
