@@ -27,7 +27,6 @@ from open_rigs.core.task import (
     MAX_REWARD_UL,
     Iti,
     LickQuietWait,
-    Optogenetics,
     Penalty,
     ResponseWindow,
     SoundLevelDbfs,
@@ -44,15 +43,12 @@ from open_rigs.core.task import (
 )
 from open_rigs.rigs import conditioned_task as ct
 from open_rigs.rigs.conditioned_task import ALL_SPEAKERS, SoundAzimuth
-from open_rigs.components.zapit import ramp_down_from
-from pydantic import ConfigDict, Field, ValidationInfo, field_validator, model_validator
+from open_rigs.rigs.opto import LaserEndMode, Optogenetics
+from pydantic import ConfigDict, Field, field_validator, model_validator
 
 from ucl_open_coen_dome_navigation import __semver__
 
 STEP_SECONDS = 0.05  # the tone pips are 50 ms apart on the Harp clock (TrialLogic.cs StepSeconds)
-LASER_CAP_MARGIN_SECONDS = 0.25  # how much longer than the max laser (stimulusToResponseWindowSeconds + responseWindowSeconds + laserToStimulusSeconds) the derived cap is (TrialLogic.cs LaserCapMarginSeconds)
-MAX_LEAD_SECONDS = 0.2  # the furthest the trigger may come before the first pip, in whole steps (TrialLogic.cs MaxLeadSeconds)
-UNLIMITED_WINDOW_TRIGGER_AFTER_SECONDS = 2.0  # the furthest after the first pip the trigger may come on a stage without responseWindowSeconds (TrialLogic.cs)
 
 SWEEP_FILE = Path(__file__).resolve().parents[1] / "sounds" / "sweep.json"  # src/sounds/sweep.json
 
@@ -203,26 +199,19 @@ class Stimulus(StimulusTiming):
 
 
 class OptogeneticsSettings(Optogenetics):
-    """Zapit optogenetic stimulation: the lab's block (open_rigs.core.task Optogenetics) and this task's laser timing.
+    """Optogenetics (the lab's block, open_rigs.rigs.opto Optogenetics): device none, zapitBonsai or zapitMatlab, and the
+    laser until the outcome only (LASER_ENDS). The laser starts at the trigger, laserToStimulusSeconds before the first tone
+    pip (stimulus onset; after it if negative), and stops at the trial's outcome, or at a cap derived at Go (the longest
+    stimulusToResponseWindowSeconds plus responseWindowSeconds plus laserToStimulusSeconds any weighted condition can draw, plus
+    0.25 s), so a device needs a response window in every condition. The lead, ramp-down and laser-limit rules are the lib's
+    (OpenRigs.Opto OptoExperiment, open_rigs.rigs.opto optogenetics_problems)."""
 
-    The stimulation sites and ramp-down are set in the Zapit conditions file loaded in Zapit, not here; Bonsai reads
-    the same file to list its conditions and its max ramp-down. "Stimulus" is the tone and grating; the laser is
-    continuous: it starts at the trigger (the trigger line's rising edge on a hardware-triggered rig), laser_to_stimulus_seconds
-    before the first tone pip (after it if negative), in whole 50 ms steps and at most 0.2 s, and Bonsai stops it at the
-    trial's outcome, or at a cap derived at Go (the max stimulusToResponseWindowSeconds plus responseWindowSeconds any condition can draw plus
-    laser_to_stimulus_seconds plus 0.25 s) if that comes first. The trigger line, and the masking light on it, stays high past
-    the outcome for the conditions file's max ramp-down. A trial that ends before its trigger has no laser.
-    """
+    LASER_ENDS = (LaserEndMode.OUTCOME,)
 
-    @model_validator(mode="after")
-    def validate_lead_time(self):
-        # The trigger and the first pip fall on steps, so the lead is a whole number of steps, at most MAX_LEAD_SECONDS
-        steps = self.laser_to_stimulus_seconds / STEP_SECONDS
-        if abs(steps - round(steps)) > 1e-6:
-            raise ValueError(f"laser_to_stimulus_seconds ({self.laser_to_stimulus_seconds}) must be a multiple of the {STEP_SECONDS} s step interval")
-        if self.laser_to_stimulus_seconds > MAX_LEAD_SECONDS + 1e-9:
-            raise ValueError(f"laser_to_stimulus_seconds ({self.laser_to_stimulus_seconds}) must be at most {MAX_LEAD_SECONDS} s")
-        return self
+    laser_end: LaserEndMode = Field(
+        default=LaserEndMode.OUTCOME,
+        description="When the laser and the masking light end: outcome, at the trial's outcome, at most the longest trigger to response window's close plus 0.25 s, derived at Go (this task's only end)",
+    )
 
 
 # The experiment fields (the schema's x-experiment-fields; TaskSchema.ExperimentFields, generated): what cannot change per trial, so
@@ -326,7 +315,7 @@ class UclOpenCoenDomeNavigationTaskParameters(TaskParameters, ct.ConditionedTask
     penalty: Penalty = Field(
         description="What a penalised trial costs by its kind (open_rigs.core.task Penalty): incorrect, a trial ending outside the zone; noResponse, one out of time or track (a miss), which this task penalises, so never null"
     )
-    optogenetics: OptogeneticsSettings = Field(description="Zapit optogenetic stimulation")
+    optogenetics: OptogeneticsSettings = Field(description="Optogenetics: the device (none, zapitBonsai or zapitMatlab) and the laser until the outcome")
     spouts: SpoutsSettings = Field(
         default=SpoutsSettings(stimulus_to_spouts_in_seconds=0.0), description="When the spouts move: always in, or the left spout in before the first pip and out after the reward"
     )
@@ -350,28 +339,6 @@ class UclOpenCoenDomeNavigationTaskParameters(TaskParameters, ct.ConditionedTask
             raise ValueError(
                 f"reward.size_ul ({reward.size_ul} ul) x reward.large_multiplier ({reward.large_multiplier}) is more than {MAX_REWARD_UL} ul, the most one reward may ask for"
             )
-        return self
-
-    @model_validator(mode="after")
-    def _the_laser_has_a_cap(self):
-        # The laser stops at the outcome, capped at responseWindowSeconds + laser_to_stimulus_seconds + 0.25 s (TrialRules'
-        # LaserCapSeconds, derived at Go): with no response window there is no cap to derive.
-        if self.optogenetics.enabled and self.trial_structure.response_window_seconds is None:
-            raise ValueError("optogenetics needs trial_structure.response_window_seconds: the laser's cap is derived from it")
-        return self
-
-    @model_validator(mode="after")
-    def _the_lead_fits(self, info: ValidationInfo):
-        # TrialLogic.cs TrialDraw.Check's same rules; the ramp-down's (TrialDraw.CheckTask, holdMax) when the check runs
-        # where the Zapit conditions file is (open_rigs.rigs.check_task's context), Go's otherwise.
-        self.optogenetics.check_lead_fits(self.trial_structure.iti_min_seconds)
-        self.optogenetics.check_ramp_down_fits(self.trial_structure.iti_min_seconds, ramp_down_from(info))
-        lead = self.optogenetics.laser_to_stimulus_seconds
-        # A negative lead puts the trigger after the first pip, at most the response window's close.
-        s = self.trial_structure
-        after = s.stimulus_to_response_window_seconds + (s.response_window_seconds or UNLIMITED_WINDOW_TRIGGER_AFTER_SECONDS)
-        if -lead > after + 1e-9:
-            raise ValueError(f"optogenetics.laser_to_stimulus_seconds ({lead} s) puts the trigger more than {after:g} s after the first pip")
         return self
 
     @model_validator(mode="after")

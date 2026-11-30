@@ -123,7 +123,28 @@ static class Fixture
 
     public static TrialRules Setup(string taskText, bool hardware = true)
     {
-        return TrialRules.Create(taskText, Sweep(), hardware, path => new ZapitConditionsFile(new[] { "-0.7 1.5;-0.7 -1.5", "1.5 1;1.5 -1", "-4 2.4;-4 -2.4", "0.8 0.71" }, RampDown), Speakers());
+        return Setup(taskText, hardware, RampDown);
+    }
+
+    /// <summary>The rules on a rig (Rig) with MATLAB Zapit's stand-in conditions file at this max ramp-down, ZapitDaq closed.</summary>
+    public static TrialRules Setup(string taskText, bool hardware, double rampDown)
+    {
+        return TrialRules.Create(taskText, Sweep(), RigYml(hardware), null, false, Conditions(rampDown), PulseWidthMs);
+    }
+
+    /// <summary>The stand-in MATLAB Zapit conditions file: four conditions at this max ramp-down.</summary>
+    public static Func<string, ZapitConditionsFile> Conditions(double rampDown)
+    {
+        return path => new ZapitConditionsFile(new[] { "-0.7 1.5;-0.7 -1.5", "1.5 1;1.5 -1", "-4 2.4;-4 -2.4", "0.8 0.71" }, rampDown);
+    }
+
+    /// <summary>rig.yml's ZapitTrigger pulse width, ms: long enough for every laser here (OptoExperiment's trigger-hold rule).</summary>
+    public const double PulseWidthMs = 60000;
+
+    /// <summary>rig.yml: the speakers (Speakers) and a MATLAB Zapit block, hardware triggered or not, without Zapit-Bonsai's fields.</summary>
+    public static LabRig RigYml(bool hardware = true)
+    {
+        return new LabRig { SpeakerArray = Speakers(), Zapit = new OpenRigs.Devices.Rigs.Zapit { HardwareTriggered = hardware } };
     }
 
     public static TrialDraw Draw(UclOpenCoenDomeNavigationTaskParameters task, bool speakers = true)
@@ -133,7 +154,7 @@ static class Fixture
 
     public static TrialDraw Draw(string taskText, bool speakers = true)
     {
-        return new TrialDraw(taskText, Sweep(), path => new ZapitConditionsFile(new[] { "-0.7 1.5;-0.7 -1.5", "1.5 1;1.5 -1", "-4 2.4;-4 -2.4", "0.8 0.71" }, RampDown), speakers ? Speakers() : null);
+        return new TrialDraw(taskText, Sweep(), speakers ? RigYml() : null, null, false, Conditions(RampDown), PulseWidthMs);
     }
 
     /// <summary>rig.yml's speakerArray: left (-90 deg, channel 0), right (90, channel 1) and centre (0, channel 2), all at
@@ -144,9 +165,10 @@ static class Fixture
         return new EqualisedSpeakerArray { Speakers = new Dictionary<string, Speaker> { { "left", at(-90, 0) }, { "right", at(90, 1) }, { "centre", at(0, 2) } } };
     }
 
+    /// <summary>The task on MATLAB Zapit (optogenetics.device zapitMatlab), as the stand-in Rig and its replies are.</summary>
     public static void Opto(UclOpenCoenDomeNavigationTaskParameters task)
     {
-        task.Optogenetics.Enabled = true;
+        task.Optogenetics.Device = OptoDevice.ZapitMatlab;
         task.Optogenetics.ZapitConditionsPath = "conditions.yml";
         task.Optogenetics.LaserPowerMw = 2.0;
     }
@@ -245,8 +267,39 @@ public class TrialDrawTests
         var text = Fixture.Text(Fixture.Task());
         var rig = new LabRig { SpeakerArray = Fixture.Speakers() };   // rig.yml with no zapit block: Zapit is null
         Assert.IsNull(rig.Zapit);
-        var rules = new CheckTaskAtGo().Process(Observable.Return(Tuple.Create(text, rig, Fixture.Sweep()))).Wait();
+        var rules = new CheckTaskAtGo().Process(Observable.Return(Tuple.Create(text, rig, Fixture.Sweep())), Observable.Empty<OpenRigs.Zapit.ZapitBank>(), Observable.Empty<OpenRigs.Devices.Rigs.Zapit>()).Wait();
         Assert.IsNull(rules.Laser);
+        Assert.AreEqual(OpenRigs.Opto.OptoDevice.None, rules.OptoDevice);
+    }
+
+    [TestMethod]
+    public void ZapitBonsaiIsRefusedWhenZapitDaqDidNotOpenAtLaunch()
+    {
+        // OpenRigs.Opto OptoExperiment's refusals: Zapit-Bonsai on a rig.yml without its fields, or with ZapitDaq closed at launch
+        // (the task file then chose another device); MATLAB Zapit with ZapitDaq open.
+        var task = Fixture.Task(4);
+        Fixture.Opto(task);
+        task.Optogenetics.Device = OptoDevice.ZapitBonsai;
+        var text = Fixture.Text(task);
+        StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => TrialRules.Create(text, Fixture.Sweep(), Fixture.RigYml(), null, false, null, Fixture.PulseWidthMs)).Message, "no Zapit-Bonsai fields");
+        var rig = Fixture.RigYml();
+        rig.Zapit.Device = "Dev1";
+        StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => TrialRules.Create(text, Fixture.Sweep(), rig, null, false, null, Fixture.PulseWidthMs)).Message, "launch again with zapitBonsai");
+        Fixture.Opto(task);
+        StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => TrialRules.Create(Fixture.Text(task), Fixture.Sweep(), rig, null, true, Fixture.Conditions(Fixture.RampDown), Fixture.PulseWidthMs)).Message, "launch again with zapitMatlab");
+        Assert.AreEqual(OpenRigs.Opto.OptoDevice.ZapitMatlab, Fixture.Setup(task).OptoDevice);
+    }
+
+    [TestMethod]
+    public void TheTriggerPulseMustOutlastTheLaserOnAHardwareTriggeredRig()
+    {
+        // OptoExperiment's trigger-hold rule: stage 4's 12.35 s cap, the 0.5 s ramp-down and a 1 s margin need a 13850 ms pulse.
+        var task = Fixture.Task(4);
+        Fixture.Opto(task);
+        var text = Fixture.Text(task);
+        StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => TrialRules.Create(text, Fixture.Sweep(), Fixture.RigYml(), null, false, Fixture.Conditions(Fixture.RampDown), 10000)).Message, "make it at least 13850");
+        TrialRules.Create(text, Fixture.Sweep(), Fixture.RigYml(), null, false, Fixture.Conditions(Fixture.RampDown), 15000);
+        TrialRules.Create(text, Fixture.Sweep(), Fixture.RigYml(false), null, false, Fixture.Conditions(Fixture.RampDown), double.NaN);   // software triggered: no line
     }
 
     [TestMethod]
@@ -390,7 +443,7 @@ public class TrialDrawTests
             Tuple.Create(Conditions(0, 0, 0), "trialConditions needs a condition with a weight above 0"),
             Tuple.Create(Conditions(-1, 2, 0), "trialConditions[0] (visual): its weight is below 0"),
             Tuple.Create(setting("rngSeed", 2.0), "trialConditions[1] (auditory) sets or pairs rngSeed, an experiment field (x-experiment-fields: rngSeed)"),
-            Tuple.Create(setting("optogenetics.enabled", true), "trialConditions[1] (auditory) sets or pairs optogenetics.enabled, an experiment field (x-experiment-fields: optogenetics.enabled)"),
+            Tuple.Create(setting("optogenetics.device", "zapitMatlab"), "trialConditions[1] (auditory) sets or pairs optogenetics.device, an experiment field (x-experiment-fields: optogenetics.device)"),
             Tuple.Create(setting("trialStructure.lengthCm", 2.0), "trialConditions[1] (auditory) sets or pairs trialStructure.lengthCm, which is not a task field"),
             Tuple.Create(setting("trialStructure", 2.0), "trialConditions[1] (auditory) sets or pairs trialStructure, which is not a task field"),
             Tuple.Create(setting("rewardZoneMinHz", 2.0), "trialConditions[1] (auditory): the reward zone (2 to 24000 Hz) is not inside the track's tones (2000 to 24000 Hz)"),
@@ -752,8 +805,9 @@ public class TrialDrawTests
         StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => Fixture.Setup(Fixture.Stage(ok, 2))).Message, "without responseWindowSeconds");
         var tight = Fixture.Task(1);
         tight.TrialStructure.ItiMinSeconds = 0.35;
+        tight.Spouts.RewardConsumptionSeconds = 0;   // the lead alone
         tight.Optogenetics.LaserToStimulusSeconds = 0.2;
-        StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => Fixture.Setup(tight)).Message, "reply margin");
+        StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => Fixture.Setup(tight)).Message, "the shortest interval");
     }
 
     [TestMethod]
@@ -1427,18 +1481,18 @@ public class TrialRulesTests
         task.Optogenetics.LaserToStimulusSeconds = 0.05;
         task.TrialConditions = new List<TrialCondition>
         {
-            new TrialCondition { Weight = 1, Set = new Dictionary<object, object> { { "trialStructure.responseWindowSeconds", 8.0 } } },
+            new TrialCondition { Weight = 1, Set = new Dictionary<object, object> { { "trialStructure.responseWindowSeconds", 14.0 } } },   // within the one laser rule: 14 + 2.5 s less the overhead
             new TrialCondition { Weight = 1, Set = new Dictionary<object, object> { { "trialStructure.responseWindowSeconds", 15.0 }, { "optogenetics.laserToStimulusSeconds", 0.15 } } },
             new TrialCondition { Weight = 0, Set = new Dictionary<object, object> { { "trialStructure.responseWindowSeconds", 40.0 } } },   // never drawn: not in the cap
         };
         var draw = Fixture.Draw(task);
-        Assert.AreEqual(15.0 + 0.15 + 0.25, draw.LaserCapSeconds, 1e-9);
-        Assert.AreEqual(Fixture.RampDown, draw.MaxRampDownSeconds);
-        var rules = TrialRules.Create(Fixture.Text(task), Fixture.Sweep(), true, path => new ZapitConditionsFile(new[] { "-0.7 1.5;-0.7 -1.5", "1.5 1;1.5 -1", "-4 2.4;-4 -2.4", "0.8 0.71" }, 0.6), Fixture.Speakers());
-        Assert.AreEqual(0.6, rules.Laser.TriggerHoldSeconds);
+        Assert.AreEqual(15.0 + 0.15 + 0.25, draw.Opto.LaserCapSeconds, 1e-9);
+        Assert.AreEqual(Fixture.RampDown, draw.Opto.Timing.RampDownSeconds);
+        var rules = Fixture.Setup(Fixture.Text(task), true, 0.45);
+        Assert.AreEqual(0.45, rules.Laser.TriggerHoldSeconds);
         Assert.AreEqual(15.0 + 0.15 + 0.25, rules.Laser.LaserCapSeconds, 1e-9);
-        Assert.AreEqual(double.PositiveInfinity, Fixture.Draw(Fixture.Task(4)).LaserCapSeconds, "without optogenetics: no cap");
-        Assert.AreEqual(0.0, Fixture.Draw(Fixture.Task(4)).MaxRampDownSeconds);
+        Assert.AreEqual(double.PositiveInfinity, Fixture.Draw(Fixture.Task(4)).Opto.LaserCapSeconds, "without optogenetics: no cap");
+        Assert.IsNull(Fixture.Draw(Fixture.Task(4)).Opto.Timing);
     }
 
     [TestMethod]
@@ -1448,12 +1502,11 @@ public class TrialRulesTests
         var lead = task.Optogenetics.LaserToStimulusSeconds;
         var maxRampDown = task.TrialStructure.ItiMinSeconds - lead - ZapitTrial.ReplyMarginSeconds;   // 2.2 s
         Fixture.Opto(task);
-        TrialRules.Create(Fixture.Text(task), Fixture.Sweep(), true, path => new ZapitConditionsFile(new[] { "-0.7 1.5;-0.7 -1.5", "1.5 1;1.5 -1", "-4 2.4;-4 -2.4", "0.8 0.71" }, maxRampDown), Fixture.Speakers());   // exactly the max: allowed
-        var message = Assert.ThrowsException<InvalidOperationException>(() => TrialRules.Create(Fixture.Text(task), Fixture.Sweep(), true, path => new ZapitConditionsFile(new[] { "-0.7 1.5;-0.7 -1.5", "1.5 1;1.5 -1", "-4 2.4;-4 -2.4", "0.8 0.71" }, maxRampDown + 0.1), Fixture.Speakers())).Message;
-        StringAssert.Contains(message, "max ramp-down");
+        var message = Assert.ThrowsException<InvalidOperationException>(() => Fixture.Setup(Fixture.Text(task), true, maxRampDown + 0.1)).Message;
+        StringAssert.Contains(message, "Zapit ramp-down");
         StringAssert.Contains(message, "itiMinSeconds - laserToStimulusSeconds");
-        task.Optogenetics.Enabled = false;
-        TrialRules.Create(Fixture.Text(task), Fixture.Sweep(), true, path => new ZapitConditionsFile(new[] { "-0.7 1.5;-0.7 -1.5", "1.5 1;1.5 -1", "-4 2.4;-4 -2.4", "0.8 0.71" }, 99.0), Fixture.Speakers());   // the file is not read without optogenetics
+        task.Optogenetics.Device = OptoDevice.None;
+        Fixture.Setup(Fixture.Text(task), true, 99.0);   // the file is not read without a device
     }
 
     [TestMethod]
@@ -1463,7 +1516,7 @@ public class TrialRulesTests
         Assert.IsNull(task.TrialStructure.ResponseWindowSeconds);
         Fixture.Setup(task);
         Fixture.Opto(task);
-        StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => Fixture.Setup(task)).Message, "optogenetics needs trialStructure.responseWindowSeconds");
+        StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => Fixture.Setup(task)).Message, "optogenetics.laserEnd outcome needs trialStructure.responseWindowSeconds");
     }
 
     [TestMethod]

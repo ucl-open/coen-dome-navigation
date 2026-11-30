@@ -431,32 +431,70 @@ namespace UclOpenCoenDomeNavigationTask
 
 
     /// <summary>
-    /// Zapit optogenetic stimulation: the lab's block (open_rigs.core.task Optogenetics) and this task's laser timing.
-    ///
-    ///The stimulation sites and ramp-down are set in the Zapit conditions file loaded in Zapit, not here; Bonsai reads
-    ///the same file to list its conditions and its max ramp-down. "Stimulus" is the tone and grating; the laser is
-    ///continuous: it starts at the trigger (the trigger line's rising edge on a hardware-triggered rig), laser_to_stimulus_seconds
-    ///before the first tone pip (after it if negative), in whole 50 ms steps and at most 0.2 s, and Bonsai stops it at the
-    ///trial's outcome, or at a cap derived at Go (the max stimulusToResponseWindowSeconds plus responseWindowSeconds any condition can draw plus
-    ///laser_to_stimulus_seconds plus 0.25 s) if that comes first. The trigger line, and the masking light on it, stays high past
-    ///the outcome for the conditions file's max ramp-down. A trial that ends before its trigger has no laser.
+    /// When each trial's laser ends.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0, YamlDotNet v16.0.0.0)")]
-    [System.ComponentModel.DescriptionAttribute(@"Zapit optogenetic stimulation: the lab's block (open_rigs.core.task Optogenetics) and this task's laser timing.
-
-    The stimulation sites and ramp-down are set in the Zapit conditions file loaded in Zapit, not here; Bonsai reads
-    the same file to list its conditions and its max ramp-down. ""Stimulus"" is the tone and grating; the laser is
-    continuous: it starts at the trigger (the trigger line's rising edge on a hardware-triggered rig), laser_to_stimulus_seconds
-    before the first tone pip (after it if negative), in whole 50 ms steps and at most 0.2 s, and Bonsai stops it at the
-    trial's outcome, or at a cap derived at Go (the max stimulusToResponseWindowSeconds plus responseWindowSeconds any condition can draw plus
-    laser_to_stimulus_seconds plus 0.25 s) if that comes first. The trigger line, and the masking light on it, stays high past
-    the outcome for the conditions file's max ramp-down. A trial that ends before its trigger has no laser.")]
-    [Bonsai.WorkflowElementCategoryAttribute(Bonsai.ElementCategory.Source)]
-    [Bonsai.CombinatorAttribute(MethodName="Generate")]
-    public partial class OptogeneticsSettings
+    [Newtonsoft.Json.JsonConverter(typeof(Newtonsoft.Json.Converters.StringEnumConverter))]
+    public enum LaserEndMode
     {
     
-        private bool _enabled;
+        [System.Runtime.Serialization.EnumMemberAttribute(Value="duration")]
+        [YamlDotNet.Serialization.YamlMemberAttribute(Alias="duration")]
+        Duration = 0,
+    
+        [System.Runtime.Serialization.EnumMemberAttribute(Value="stimulusOff")]
+        [YamlDotNet.Serialization.YamlMemberAttribute(Alias="stimulusOff")]
+        StimulusOff = 1,
+    
+        [System.Runtime.Serialization.EnumMemberAttribute(Value="outcome")]
+        [YamlDotNet.Serialization.YamlMemberAttribute(Alias="outcome")]
+        Outcome = 2,
+    }
+
+
+    /// <summary>
+    /// The opto system that runs an experiment's trials, or none.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0, YamlDotNet v16.0.0.0)")]
+    [Newtonsoft.Json.JsonConverter(typeof(Newtonsoft.Json.Converters.StringEnumConverter))]
+    public enum OptoDevice
+    {
+    
+        [System.Runtime.Serialization.EnumMemberAttribute(Value="none")]
+        [YamlDotNet.Serialization.YamlMemberAttribute(Alias="none")]
+        None = 0,
+    
+        [System.Runtime.Serialization.EnumMemberAttribute(Value="zapitBonsai")]
+        [YamlDotNet.Serialization.YamlMemberAttribute(Alias="zapitBonsai")]
+        ZapitBonsai = 1,
+    
+        [System.Runtime.Serialization.EnumMemberAttribute(Value="zapitMatlab")]
+        [YamlDotNet.Serialization.YamlMemberAttribute(Alias="zapitMatlab")]
+        ZapitMatlab = 2,
+    }
+
+
+    /// <summary>
+    /// Optogenetics (the lab's block, open_rigs.rigs.opto Optogenetics): device none, zapitBonsai or zapitMatlab, and the
+    ///laser until the outcome only (LASER_ENDS). The laser starts at the trigger, laserToStimulusSeconds before the first tone
+    ///pip (stimulus onset; after it if negative), and stops at the trial's outcome, or at a cap derived at Go (the longest
+    ///stimulusToResponseWindowSeconds plus responseWindowSeconds plus laserToStimulusSeconds any weighted condition can draw, plus
+    ///0.25 s), so a device needs a response window in every condition. The lead, ramp-down and laser-limit rules are the lib's
+    ///(OpenRigs.Opto OptoExperiment, open_rigs.rigs.opto optogenetics_problems).
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0, YamlDotNet v16.0.0.0)")]
+    [System.ComponentModel.DescriptionAttribute(@"Optogenetics (the lab's block, open_rigs.rigs.opto Optogenetics): device none, zapitBonsai or zapitMatlab, and the
+    laser until the outcome only (LASER_ENDS). The laser starts at the trigger, laserToStimulusSeconds before the first tone
+    pip (stimulus onset; after it if negative), and stops at the trial's outcome, or at a cap derived at Go (the longest
+    stimulusToResponseWindowSeconds plus responseWindowSeconds plus laserToStimulusSeconds any weighted condition can draw, plus
+    0.25 s), so a device needs a response window in every condition. The lead, ramp-down and laser-limit rules are the lib's
+    (OpenRigs.Opto OptoExperiment, open_rigs.rigs.opto optogenetics_problems).")]
+    [Bonsai.WorkflowElementCategoryAttribute(Bonsai.ElementCategory.Source)]
+    [Bonsai.CombinatorAttribute(MethodName="Generate")]
+    public partial class OptogeneticsSettings : @object
+    {
+    
+        private OptoDevice _device;
     
         private string _zapitConditionsPath;
     
@@ -468,48 +506,56 @@ namespace UclOpenCoenDomeNavigationTask
     
         private int _trialsBeforeLaser;
     
+        private LaserEndMode _laserEnd;
+    
+        private double? _laserDurationSeconds;
+    
         public OptogeneticsSettings()
         {
-            _enabled = false;
+            _device = OptoDevice.None;
             _zapitConditionsPath = "";
+            _laserEnd = LaserEndMode.Outcome;
         }
     
-        protected OptogeneticsSettings(OptogeneticsSettings other)
+        protected OptogeneticsSettings(OptogeneticsSettings other) : 
+                base(other)
         {
-            _enabled = other._enabled;
+            _device = other._device;
             _zapitConditionsPath = other._zapitConditionsPath;
             _laserPowerMw = other._laserPowerMw;
             _laserOnProbability = other._laserOnProbability;
             _laserToStimulusSeconds = other._laserToStimulusSeconds;
             _trialsBeforeLaser = other._trialsBeforeLaser;
+            _laserEnd = other._laserEnd;
+            _laserDurationSeconds = other._laserDurationSeconds;
         }
     
         /// <summary>
-        /// Whether this is an optogenetics experiment, Zapit running it: every trial sends it a condition from the conditions file (laser off at 0 mW on laser-off trials: the galvos move and the masking light shows), and the launching app checks Zapit is answering before Go
+        /// The opto system: none; zapitBonsai, ZapitDaq on this rig's NI card (rig.yml's Zapit-Bonsai fields), opened at launch only when the task file then says zapitBonsai; zapitMatlab, MATLAB Zapit over TCP to rig.yml's zapit host and port (goes when MATLAB Zapit is retired)
         /// </summary>
-        [Newtonsoft.Json.JsonPropertyAttribute("enabled")]
-        [YamlDotNet.Serialization.YamlMemberAttribute(Alias="enabled")]
-        [System.ComponentModel.DescriptionAttribute(@"Whether this is an optogenetics experiment, Zapit running it: every trial sends it a condition from the conditions file (laser off at 0 mW on laser-off trials: the galvos move and the masking light shows), and the launching app checks Zapit is answering before Go")]
-        public bool Enabled
+        [Newtonsoft.Json.JsonPropertyAttribute("device")]
+        [YamlDotNet.Serialization.YamlMemberAttribute(Alias="device")]
+        [System.ComponentModel.DescriptionAttribute(@"The opto system: none; zapitBonsai, ZapitDaq on this rig's NI card (rig.yml's Zapit-Bonsai fields), opened at launch only when the task file then says zapitBonsai; zapitMatlab, MATLAB Zapit over TCP to rig.yml's zapit host and port (goes when MATLAB Zapit is retired)")]
+        public OptoDevice Device
         {
             get
             {
-                return _enabled;
+                return _device;
             }
             set
             {
-                _enabled = value;
+                _device = value;
             }
         }
     
         /// <summary>
-        /// Path to the Zapit conditions file loaded in Zapit. Its top-level stimLocations01, stimLocations02, ... entries are the conditions, numbered 1 to N with no gaps. The launching app keeps a copy beside the task file at Go
+        /// Path to the Zapit conditions file. Its top-level stimLocations01, stimLocations02, ... entries are the conditions, numbered 1 to N with no gaps. Required with a device; the launching app keeps a copy beside the task file at Go
         /// </summary>
         [Newtonsoft.Json.JsonPropertyAttribute("zapitConditionsPath")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="zapitConditionsPath")]
-        [System.ComponentModel.DescriptionAttribute("Path to the Zapit conditions file loaded in Zapit. Its top-level stimLocations01," +
-            " stimLocations02, ... entries are the conditions, numbered 1 to N with no gaps. " +
-            "The launching app keeps a copy beside the task file at Go")]
+        [System.ComponentModel.DescriptionAttribute("Path to the Zapit conditions file. Its top-level stimLocations01, stimLocations02" +
+            ", ... entries are the conditions, numbered 1 to N with no gaps. Required with a " +
+            "device; the launching app keeps a copy beside the task file at Go")]
         public string ZapitConditionsPath
         {
             get
@@ -523,11 +569,12 @@ namespace UclOpenCoenDomeNavigationTask
         }
     
         /// <summary>
-        /// Laser power on laser-on trials, in mW, the same for every condition: sent to Zapit with each StartStimulus (overriding the conditions file's power; Zapit's laser calibration turns it into volts) and logged as laserPowerMw (0 on laser-off trials). Required with optogenetics on
+        /// Laser power on laser-on trials, in mW, the same for every condition, logged as laserPowerMw (0 on laser-off trials). Required with a device
         /// </summary>
         [Newtonsoft.Json.JsonPropertyAttribute("laserPowerMw")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="laserPowerMw")]
-        [System.ComponentModel.DescriptionAttribute(@"Laser power on laser-on trials, in mW, the same for every condition: sent to Zapit with each StartStimulus (overriding the conditions file's power; Zapit's laser calibration turns it into volts) and logged as laserPowerMw (0 on laser-off trials). Required with optogenetics on")]
+        [System.ComponentModel.DescriptionAttribute("Laser power on laser-on trials, in mW, the same for every condition, logged as la" +
+            "serPowerMw (0 on laser-off trials). Required with a device")]
         public double? LaserPowerMw
         {
             get
@@ -541,13 +588,13 @@ namespace UclOpenCoenDomeNavigationTask
         }
     
         /// <summary>
-        /// Probability that a trial after trialsBeforeLaser is a laser-on trial, shared equally by every condition in the conditions file; all other trials are laser-off trials, sent a condition with the laser off
+        /// Probability that a trial after trialsBeforeLaser is a laser-on trial, shared equally by every condition in the conditions file; all other trials are sent a condition with the laser off
         /// </summary>
         [Newtonsoft.Json.JsonPropertyAttribute("laserOnProbability", Required=Newtonsoft.Json.Required.Always)]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="laserOnProbability")]
         [System.ComponentModel.DescriptionAttribute("Probability that a trial after trialsBeforeLaser is a laser-on trial, shared equa" +
-            "lly by every condition in the conditions file; all other trials are laser-off tr" +
-            "ials, sent a condition with the laser off")]
+            "lly by every condition in the conditions file; all other trials are sent a condi" +
+            "tion with the laser off")]
         public double LaserOnProbability
         {
             get
@@ -561,11 +608,11 @@ namespace UclOpenCoenDomeNavigationTask
         }
     
         /// <summary>
-        /// Signed, in seconds: the trigger (the ZapitTrigger line) comes this long before the stimulus; 0 with it; negative after it. The trial's start is the end of the interval less the lead, max(this, 0), once the quiet waits hold, and the stimulus comes the lead after the trial's start in every experiment, optogenetics on or off, so timing never reveals Zapit; the trigger only with optogenetics. Zapit is armed during the interval and adds no time. Refused above itiMinSeconds - 0.2 s (Zapit's reply margin); each task adds its own limits
+        /// Signed, in seconds: the trigger (the ZapitTrigger line) comes this long before stimulus onset; 0 with it; negative after it. Whole 0.05 s steps, at most 0.2. The stimulus comes the lead after the trial's start in every experiment, device or not, so timing never reveals the laser
         /// </summary>
         [Newtonsoft.Json.JsonPropertyAttribute("laserToStimulusSeconds", Required=Newtonsoft.Json.Required.Always)]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="laserToStimulusSeconds")]
-        [System.ComponentModel.DescriptionAttribute(@"Signed, in seconds: the trigger (the ZapitTrigger line) comes this long before the stimulus; 0 with it; negative after it. The trial's start is the end of the interval less the lead, max(this, 0), once the quiet waits hold, and the stimulus comes the lead after the trial's start in every experiment, optogenetics on or off, so timing never reveals Zapit; the trigger only with optogenetics. Zapit is armed during the interval and adds no time. Refused above itiMinSeconds - 0.2 s (Zapit's reply margin); each task adds its own limits")]
+        [System.ComponentModel.DescriptionAttribute(@"Signed, in seconds: the trigger (the ZapitTrigger line) comes this long before stimulus onset; 0 with it; negative after it. Whole 0.05 s steps, at most 0.2. The stimulus comes the lead after the trial's start in every experiment, device or not, so timing never reveals the laser")]
         public double LaserToStimulusSeconds
         {
             get
@@ -579,12 +626,12 @@ namespace UclOpenCoenDomeNavigationTask
         }
     
         /// <summary>
-        /// Trials at the experiment's start with no laser-on trial among them (each still sends Zapit a condition, at 0 mW); laserOnProbability applies from the next trial
+        /// Trials at the experiment's start with no laser-on trial among them (each still sent a condition, at 0 mW); laserOnProbability applies from the next trial
         /// </summary>
         [Newtonsoft.Json.JsonPropertyAttribute("trialsBeforeLaser", Required=Newtonsoft.Json.Required.Always)]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="trialsBeforeLaser")]
         [System.ComponentModel.DescriptionAttribute("Trials at the experiment\'s start with no laser-on trial among them (each still se" +
-            "nds Zapit a condition, at 0 mW); laserOnProbability applies from the next trial")]
+            "nt a condition, at 0 mW); laserOnProbability applies from the next trial")]
         public int TrialsBeforeLaser
         {
             get
@@ -594,6 +641,45 @@ namespace UclOpenCoenDomeNavigationTask
             set
             {
                 _trialsBeforeLaser = value;
+            }
+        }
+    
+        /// <summary>
+        /// When the laser and the masking light end: outcome, at the trial's outcome, at most the longest trigger to response window's close plus 0.25 s, derived at Go (this task's only end)
+        /// </summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("laserEnd")]
+        [YamlDotNet.Serialization.YamlMemberAttribute(Alias="laserEnd")]
+        [System.ComponentModel.DescriptionAttribute("When the laser and the masking light end: outcome, at the trial\'s outcome, at mos" +
+            "t the longest trigger to response window\'s close plus 0.25 s, derived at Go (thi" +
+            "s task\'s only end)")]
+        public LaserEndMode LaserEnd
+        {
+            get
+            {
+                return _laserEnd;
+            }
+            set
+            {
+                _laserEnd = value;
+            }
+        }
+    
+        /// <summary>
+        /// How long the laser stays on from the trigger (laserEnd duration), or the most it stays on (stimulusOff); required unless laserEnd is outcome, and absent then
+        /// </summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("laserDurationSeconds")]
+        [YamlDotNet.Serialization.YamlMemberAttribute(Alias="laserDurationSeconds")]
+        [System.ComponentModel.DescriptionAttribute("How long the laser stays on from the trigger (laserEnd duration), or the most it " +
+            "stays on (stimulusOff); required unless laserEnd is outcome, and absent then")]
+        public double? LaserDurationSeconds
+        {
+            get
+            {
+                return _laserDurationSeconds;
+            }
+            set
+            {
+                _laserDurationSeconds = value;
             }
         }
     
@@ -607,28 +693,21 @@ namespace UclOpenCoenDomeNavigationTask
             return System.Reactive.Linq.Observable.Select(source, _ => new OptogeneticsSettings(this));
         }
     
-        protected virtual bool PrintMembers(System.Text.StringBuilder stringBuilder)
+        protected override bool PrintMembers(System.Text.StringBuilder stringBuilder)
         {
-            stringBuilder.Append("Enabled = " + _enabled + ", ");
+            if (base.PrintMembers(stringBuilder))
+            {
+                stringBuilder.Append(", ");
+            }
+            stringBuilder.Append("Device = " + _device + ", ");
             stringBuilder.Append("ZapitConditionsPath = " + _zapitConditionsPath + ", ");
             stringBuilder.Append("LaserPowerMw = " + _laserPowerMw + ", ");
             stringBuilder.Append("LaserOnProbability = " + _laserOnProbability + ", ");
             stringBuilder.Append("LaserToStimulusSeconds = " + _laserToStimulusSeconds + ", ");
-            stringBuilder.Append("TrialsBeforeLaser = " + _trialsBeforeLaser);
+            stringBuilder.Append("TrialsBeforeLaser = " + _trialsBeforeLaser + ", ");
+            stringBuilder.Append("LaserEnd = " + _laserEnd + ", ");
+            stringBuilder.Append("LaserDurationSeconds = " + _laserDurationSeconds);
             return true;
-        }
-    
-        public override string ToString()
-        {
-            System.Text.StringBuilder stringBuilder = new System.Text.StringBuilder();
-            stringBuilder.Append(GetType().Name);
-            stringBuilder.Append(" { ");
-            if (PrintMembers(stringBuilder))
-            {
-                stringBuilder.Append(" ");
-            }
-            stringBuilder.Append("}");
-            return stringBuilder.ToString();
         }
     }
 
@@ -2320,12 +2399,13 @@ namespace UclOpenCoenDomeNavigationTask
         }
     
         /// <summary>
-        /// Zapit optogenetic stimulation
+        /// Optogenetics: the device (none, zapitBonsai or zapitMatlab) and the laser until the outcome
         /// </summary>
         [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("optogenetics", Required=Newtonsoft.Json.Required.Always)]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="optogenetics")]
-        [System.ComponentModel.DescriptionAttribute("Zapit optogenetic stimulation")]
+        [System.ComponentModel.DescriptionAttribute("Optogenetics: the device (none, zapitBonsai or zapitMatlab) and the laser until t" +
+            "he outcome")]
         public OptogeneticsSettings Optogenetics
         {
             get

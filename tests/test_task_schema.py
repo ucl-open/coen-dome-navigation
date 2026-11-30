@@ -14,8 +14,9 @@ from open_rigs.rigs.conditioned_task import MAX_WEIGHT_SUM, experiment_field
 from open_rigs.rigs.conditions import MAX_COMBINATIONS, flatten, unused_paths
 
 from ucl_open_coen_dome_navigation import waveforms
+from open_rigs.rigs.opto import LaserEndMode, OptoDevice
+
 from ucl_open_coen_dome_navigation.task import (
-    LASER_CAP_MARGIN_SECONDS,
     LIST_FIELDS,
     REQUIRED_CONDITIONS,
     RULES,
@@ -219,7 +220,8 @@ def test_a_stimulus_cutoff_value_outside_the_four_is_refused():
         ([{"weight": 1000001}], "less than or equal"),
         ([{"weight": 1, "set": {"sizeUl": 2}}], r"sets or pairs sizeUl, which is not a task field"),
         ([{"weight": 1, "set": {"rngSeed": 2}}], r"sets or pairs rngSeed, an experiment field \(x-experiment-fields: rngSeed "),
-        ([{"weight": 1, "set": {"optogenetics.enabled": True}}], r"sets or pairs optogenetics.enabled, an experiment field \(x-experiment-fields: optogenetics.enabled "),
+        ([{"weight": 1, "set": {"optogenetics.device": "zapitMatlab"}}], r"sets or pairs optogenetics.device, an experiment field \(x-experiment-fields: optogenetics.device "),
+        ([{"weight": 1, "set": {"optogenetics.enabled": True}}], r"sets or pairs optogenetics.enabled, which is not a task field"),
         ([{"weight": 1, "set": {"optogenetics.laserCapSeconds": 1}}], r"sets or pairs optogenetics.laserCapSeconds, which is not a task field"),
         ([{"weight": 1, "set": {"optogenetics.laserOnProbability": 1}}], r"sets optogenetics.laserOnProbability with optogenetics off"),
         ([{"weight": 1, "set": {"reward.sizeUl": 0}}], r"(?s)with \{.*'reward.sizeUl': 0.*greater than 0"),
@@ -373,7 +375,7 @@ def _closed(node):
     return node
 
 
-def test_the_schema_refuses_zapit_ticked_with_no_conditions_path():
+def test_the_schema_refuses_a_device_with_no_conditions_path():
     # app-rig-control checks the task file against the schema, not the model.
     validator = jsonschema.Draft202012Validator(_closed(json.loads(SCHEMA.read_text(encoding="utf-8"))))
 
@@ -383,17 +385,29 @@ def test_the_schema_refuses_zapit_ticked_with_no_conditions_path():
         return [e.message for e in validator.iter_errors(doc)]
 
     assert problems() == []
-    assert problems(enabled=True, laserPowerMw=2.0) == ["'' should be non-empty"]
-    assert problems(enabled=True, zapitConditionsPath=r"C:\Zapit\conditions.yml") == ["None is not of type 'number'"]
-    assert problems(enabled=True, zapitConditionsPath=r"C:\Zapit\conditions.yml", laserPowerMw=2.0) == []
+    assert problems(device="zapitBonsai", laserPowerMw=2.0) == ["'' should be non-empty"]
+    assert problems(device="zapitMatlab", zapitConditionsPath=r"C:\Zapit\conditions.yml") == ["None is not of type 'number'"]
+    assert problems(device="zapitMatlab", zapitConditionsPath=r"C:\Zapit\conditions.yml", laserPowerMw=2.0) == []
+    assert problems(enabled=True)   # the old switch is an unknown key
 
 
-def test_the_optogenetics_block_has_pip_s_names():
-    # No laserCapSeconds (the cap is derived at Go) and no triggerHoldSeconds (read from the Zapit conditions file in C#).
-    names = ["enabled", "zapitConditionsPath", "laserPowerMw", "laserOnProbability", "laserToStimulusSeconds", "trialsBeforeLaser"]
+def test_the_optogenetics_block_has_the_lab_s_names():
+    # The lab's block (open_rigs.rigs.opto Optogenetics): no laserDurationSeconds under outcome, no cap (derived at Go), no old switch.
+    names = ["device", "zapitConditionsPath", "laserPowerMw", "laserOnProbability", "laserToStimulusSeconds", "trialsBeforeLaser", "laserEnd"]
     assert list(task()["taskParameters"]["optogenetics"]) == names
     schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
-    assert not {"laserCapSeconds", "triggerHoldSeconds"} & set(schema["$defs"]["OptogeneticsSettings"]["properties"])
+    assert not {"enabled", "laserCapSeconds", "triggerHoldSeconds"} & set(schema["$defs"]["OptogeneticsSettings"]["properties"])
+
+
+def test_the_laser_ends_only_at_the_outcome():
+    # LASER_ENDS: navigation's laser runs to the outcome; duration and stimulusOff are decision-making's.
+    assert OptogeneticsSettings.LASER_ENDS == (LaserEndMode.OUTCOME,)
+    assert opto().laser_end == LaserEndMode.OUTCOME
+    for end in ("duration", "stimulusOff"):
+        with pytest.raises(pydantic.ValidationError, match="is not this task's"):
+            opto(laser_end=end, laser_duration_seconds=2.5)
+    with pytest.raises(pydantic.ValidationError, match="must be absent with optogenetics.laserEnd outcome"):
+        opto(laser_duration_seconds=2.5)
 
 
 def test_rig_control_keeps_the_zapit_file():
@@ -404,19 +418,37 @@ def test_rig_control_keeps_the_zapit_file():
 def test_the_task_file_s_optogenetics_and_reward_are_the_agreed_ones():
     params = task()["taskParameters"]
     opto = params["optogenetics"]
+    assert (opto["device"], opto["laserEnd"]) == ("none", "outcome")
     assert (opto["laserOnProbability"], opto["trialsBeforeLaser"], opto["laserToStimulusSeconds"]) == (0.4, 20, 0.1)
     assert params["reward"] == {"sizeUl": 3.0, "largeMultiplier": 2, "largeProbability": 0, "tone": {"levelDbfs": -45}}
 
 
-def test_optogenetics_without_a_response_window_is_refused():
-    # The laser's cap is derived at Go from responseWindowSeconds (TrialRules' LaserCapSeconds): a window that never closes has none.
+@pytest.mark.parametrize("device", ["zapitBonsai", "zapitMatlab"])
+def test_a_device_without_a_response_window_is_refused(device):
+    # The laser's cap is derived at Go from responseWindowSeconds: a window that never closes has none.
     doc = task()
     assert doc["taskParameters"]["trialStructure"]["responseWindowSeconds"] is None
-    doc["taskParameters"]["optogenetics"].update(enabled=True, zapitConditionsPath=r"C:\Zapit\conditions.yml", laserPowerMw=2.0)
-    with pytest.raises(pydantic.ValidationError, match="optogenetics needs trial_structure.response_window_seconds"):
+    doc["taskParameters"]["optogenetics"].update(device=device, zapitConditionsPath=r"C:\Zapit\conditions.yml", laserPowerMw=2.0)
+    with pytest.raises(pydantic.ValidationError, match="optogenetics.laserEnd outcome needs trialStructure.responseWindowSeconds"):
         UclOpenCoenDomeNavigationTaskLogic.model_validate(doc)
     doc["taskParameters"]["trialStructure"]["responseWindowSeconds"] = 12
     UclOpenCoenDomeNavigationTaskLogic.model_validate(doc)
+
+
+def test_the_opto_test_file_runs_every_device():
+    # config/task-abstract-corridor-opto-test.yml, for a laser run on a rig: a 12 s response window (stage 3's values) and
+    # a filled curriculum, so it launches with no Mouse Curriculum of its own; each device passes the model and the schema.
+    doc = yaml.safe_load(OPTO_TEST.read_text(encoding="utf-8"))
+    params = doc["taskParameters"]
+    assert params["trialStructure"]["responseWindowSeconds"] == 12 and params["optogenetics"]["laserEnd"] == "outcome"
+    assert params["curriculum"]["code"] == "S03A"
+    UclOpenCoenDomeNavigationTaskLogic.model_validate(doc)
+    params["optogenetics"].update(zapitConditionsPath=r"C:\Zapit\conditions.yml", laserPowerMw=2.0)
+    validator = jsonschema.Draft202012Validator(_closed(json.loads(SCHEMA.read_text(encoding="utf-8"))))
+    for device in ("zapitBonsai", "zapitMatlab"):
+        params["optogenetics"]["device"] = device
+        UclOpenCoenDomeNavigationTaskLogic.model_validate(doc)
+        assert list(validator.iter_errors(doc)) == []
 
 
 @pytest.mark.parametrize(
@@ -535,10 +567,11 @@ def test_a_large_reward_over_the_cap_is_refused():
     with pytest.raises(pydantic.ValidationError, match="greater than 1"):
         UclOpenCoenDomeNavigationTaskParameters.model_validate(params)
 
-# The optogenetics settings' rules: laser_to_stimulus_seconds in whole steps up to 0.2 s, a response window for the laser's
-# derived cap, and TrialLogic.cs checking the same rules.
+# The optogenetics rules, the lib's (open_rigs.rigs.opto): laserToStimulusSeconds in whole steps up to 0.2 s, a response window
+# for the laser's derived cap, the ramp-down and the laser limit; OpenRigs.Opto OptoExperiment checks the same at Go.
 
 PARAMS = yaml.safe_load(TASK.read_text(encoding="utf-8"))["taskParameters"]
+OPTO_TEST = ROOT / "config" / "task-abstract-corridor-opto-test.yml"
 TRIAL_LOGIC = (ROOT / "src" / "Extensions" / "TrialLogic.cs").read_text(encoding="utf-8-sig")
 FILE_OPTO = OptogeneticsSettings.model_validate(PARAMS["optogenetics"]).model_dump()
 
@@ -548,13 +581,13 @@ def opto(**fields) -> OptogeneticsSettings:
     return OptogeneticsSettings(**{**FILE_OPTO, **fields})
 
 
-def params(window=None, **opto):
-    """The task file's parameters with optogenetics on and this response window (None: the file's, none: refused)."""
+def params(window=None, device="zapitMatlab", context=None, **opto):
+    """The task file's parameters with a device and this response window (None: the file's, none: refused)."""
     doc = copy.deepcopy(PARAMS)
-    doc["optogenetics"].update({"enabled": True, "zapitConditionsPath": r"C:\Zapit\conditions.yml", "laserPowerMw": 2.0, **opto})
+    doc["optogenetics"].update({"device": device, "zapitConditionsPath": r"C:\Zapit\conditions.yml", "laserPowerMw": 2.0, **opto})
     if window is not None:
         doc["trialStructure"]["responseWindowSeconds"] = window
-    return UclOpenCoenDomeNavigationTaskParameters.model_validate(doc)
+    return UclOpenCoenDomeNavigationTaskParameters.model_validate(doc, context=context)
 
 
 @pytest.mark.parametrize("seconds", [0.05, 0.1, 0.15, 0.2, 0.0, -0.05, -1.0])
@@ -565,81 +598,80 @@ def test_a_signed_lead_in_whole_steps_up_to_0_2_is_accepted(seconds):
 
 @pytest.mark.parametrize("seconds", [0.07, 0.125, -0.07, 0.25, 1.0])
 def test_other_lead_times_are_refused(seconds):
-    with pytest.raises(pydantic.ValidationError, match="laser_to_stimulus_seconds"):
+    with pytest.raises(pydantic.ValidationError, match="laserToStimulusSeconds"):
         opto(laser_to_stimulus_seconds=seconds)
 
 
 def test_a_trigger_past_the_response_window_is_refused():
-    # A 12 s window from the first pip: the trigger at most 12 s after it; with no window (optogenetics off), at most 2 s.
+    # A 12 s window from the first pip: the trigger at most 12 s after it; with no window (device none), at most 2 s.
     assert params(12, laserToStimulusSeconds=-12.0).optogenetics.laser_to_stimulus_seconds == -12.0
-    with pytest.raises(pydantic.ValidationError, match="after the first pip"):
+    with pytest.raises(pydantic.ValidationError, match="after stimulus onset"):
         params(12, laserToStimulusSeconds=-12.05)
     doc = copy.deepcopy(PARAMS)
     doc["optogenetics"]["laserToStimulusSeconds"] = -2.0
     assert UclOpenCoenDomeNavigationTaskParameters.model_validate(doc).optogenetics.laser_to_stimulus_seconds == -2.0
     doc["optogenetics"]["laserToStimulusSeconds"] = -2.05
-    with pytest.raises(pydantic.ValidationError, match="after the first pip"):
+    with pytest.raises(pydantic.ValidationError, match="after stimulus onset"):
         UclOpenCoenDomeNavigationTaskParameters.model_validate(doc)
 
 
 def test_the_conditions_file_s_ramp_down_given_as_context_must_end_before_the_next_trigger():
-    # On the rig check_task passes the file's largest ramp-down (TrialDraw.CheckTask's holdMax); without it Go decides.
+    # On the rig check_task passes the file's largest ramp-down; without it Go decides. The shipped values (itiMin 2.5, lead 0.1)
+    # hold the line at most 2.5 - 0.1 - 0.2 s past the laser's end.
     from open_rigs.components.zapit import RAMP_DOWN_CONTEXT
-    doc = copy.deepcopy(PARAMS)
-    doc["optogenetics"].update({"enabled": True, "zapitConditionsPath": r"C:\Zapit\conditions.yml", "laserPowerMw": 2.0})
-    doc["trialStructure"]["responseWindowSeconds"] = 12
-    hold = doc["trialStructure"]["itiMinSeconds"] - doc["optogenetics"]["laserToStimulusSeconds"] - 0.2
-    UclOpenCoenDomeNavigationTaskParameters.model_validate(doc, context={RAMP_DOWN_CONTEXT: hold})
-    with pytest.raises(pydantic.ValidationError, match="largest ramp-down"):
-        UclOpenCoenDomeNavigationTaskParameters.model_validate(doc, context={RAMP_DOWN_CONTEXT: hold + 0.05})
-    UclOpenCoenDomeNavigationTaskParameters.model_validate(doc)
+    params(12, context={RAMP_DOWN_CONTEXT: 0.25})
+    with pytest.raises(pydantic.ValidationError, match="Zapit ramp-down"):
+        params(12, context={RAMP_DOWN_CONTEXT: 2.25})
+    params(12)
 
 
-def test_a_lead_needs_zapit_s_reply_margin_inside_the_shortest_interval():
+@pytest.mark.parametrize("device", ["zapitBonsai", "zapitMatlab"])
+def test_navigation_s_12_s_stages_pass_the_one_laser_rule(device):
+    # The plan's section 3: the outcome cap (12.35 s) within the trial end plus itiMin less the device's overhead, on both devices.
+    from open_rigs.components.zapit import RAMP_DOWN_CONTEXT
+    assert params(12, device=device, context={RAMP_DOWN_CONTEXT: 0.25}).optogenetics.device == OptoDevice(device)
+
+
+def test_a_lead_needs_the_arm_time_inside_the_shortest_interval():
     doc = copy.deepcopy(PARAMS)
     doc["trialStructure"]["itiMinSeconds"] = 0.35
     doc["spouts"].update(alwaysIn=False, stimulusToSpoutsInSeconds=0, rewardConsumptionSeconds=0)  # the laser's lead alone
     doc["optogenetics"]["laserToStimulusSeconds"] = 0.2
-    with pytest.raises(pydantic.ValidationError, match="reply margin"):
+    with pytest.raises(pydantic.ValidationError, match="arm time"):
         UclOpenCoenDomeNavigationTaskParameters.model_validate(doc)
     doc["optogenetics"]["laserToStimulusSeconds"] = 0.15
     UclOpenCoenDomeNavigationTaskParameters.model_validate(doc)
 
 
-def test_the_window_rule_only_applies_with_optogenetics_on():
+def test_the_window_rule_only_applies_with_a_device():
     # The laser cap, derived at Go from the window, needs one only when the laser runs.
     doc = copy.deepcopy(PARAMS)
     assert doc["trialStructure"]["responseWindowSeconds"] is None
-    assert UclOpenCoenDomeNavigationTaskParameters.model_validate(doc).optogenetics.enabled is False
+    assert UclOpenCoenDomeNavigationTaskParameters.model_validate(doc).optogenetics.on is False
     doc["trialStructure"]["responseWindowSeconds"] = 30
-    assert UclOpenCoenDomeNavigationTaskParameters.model_validate(doc).optogenetics.enabled is False
+    assert UclOpenCoenDomeNavigationTaskParameters.model_validate(doc).optogenetics.on is False
 
 
-def test_laser_power_is_required_with_optogenetics_on_and_above_0():
-    with pytest.raises(pydantic.ValidationError, match="laser_power_mw"):
-        params(laserPowerMw=None)
+def test_laser_power_is_required_with_a_device_and_above_0():
+    with pytest.raises(pydantic.ValidationError, match="laserPowerMw"):
+        params(12, laserPowerMw=None)
     with pytest.raises(pydantic.ValidationError):
-        params(laserPowerMw=0)
+        params(12, laserPowerMw=0)
     assert opto().laser_power_mw is None
 
 
-def test_trial_logic_cs_uses_the_same_constants():
-    # TrialLogic.cs's own checks of these rules, and the laser-off trials' 0 mW, are tests\Extensions.Tests' (TrialDrawTests.cs).
-    assert float(re.search(r"const double LaserCapMarginSeconds = ([\d.]+);", TRIAL_LOGIC).group(1)) == LASER_CAP_MARGIN_SECONDS
+def test_trial_logic_cs_leaves_the_opto_rules_to_the_lib():
+    # The lead, cap, ramp-down and laser-limit rules are OpenRigs.Opto OptoExperiment's; TrialLogic.cs keeps only the pip step.
     assert float(re.search(r"const double StepSeconds = ([\d.]+);", TRIAL_LOGIC).group(1)) == STEP_SECONDS
-    from ucl_open_coen_dome_navigation import task
-
-    for py, cs in (("MAX_LEAD_SECONDS", "MaxLeadSeconds"), ("UNLIMITED_WINDOW_TRIGGER_AFTER_SECONDS", "UnlimitedWindowTriggerAfterSeconds")):
-        assert float(re.search(rf"const double {cs} = ([\d.]+);", TRIAL_LOGIC).group(1)) == getattr(task, py)
-    # Zapit's reply margin is lib-open-rigs' alone (ZapitTrial.ReplyMarginSeconds, ZAPIT_REPLY_MARGIN_SECONDS).
-    assert "ZapitTrial.ReplyMarginSeconds" in TRIAL_LOGIC
+    assert "OptoExperiment.Create(" in TRIAL_LOGIC
+    for gone in ("LaserCapMarginSeconds", "MaxLeadSeconds", "UnlimitedWindowTriggerAfterSeconds", "ZapitTrial.Draw(", "ZapitTrial.LeadProblem("):
+        assert gone not in TRIAL_LOGIC, gone
 
 
 def test_the_laser_cap_and_trigger_hold_are_not_task_settings():
-    # The cap is derived at Go (TrialDraw.LaserCapSeconds, LASER_CAP_MARGIN_SECONDS past the max window plus lead) and the
-    # trigger hold is read from the Zapit conditions file (its max ramp-down) in C#: neither is a model field or a Python rule.
-    assert not {"laser_max_seconds", "trigger_hold_seconds"} & set(OptogeneticsSettings.model_fields)
-    assert "LaserCapSeconds" in TRIAL_LOGIC and "draw.MaxRampDownSeconds" in TRIAL_LOGIC
+    # The cap is derived at Go (OptoExperiment.LaserCapSeconds) and the trigger hold read from the bank or conditions file:
+    # neither is a model field.
+    assert not {"laser_max_seconds", "trigger_hold_seconds", "laser_cap_seconds"} & set(OptogeneticsSettings.model_fields)
 
 
 @pytest.mark.parametrize("where, key, value", [

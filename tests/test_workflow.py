@@ -22,7 +22,9 @@ TEXT = (ROOT / "src" / "main.bonsai").read_text(encoding="utf-8-sig")
 MAIN = ET.fromstring(TEXT.encode("utf-8"))
 OUTCOME_EFFECTS = "OpenRigs.Trials:TrialOutcomeEffects.bonsai"
 PLAY_REWARD_TONE = "OpenRigs.Audio:PlayRewardTone.bonsai"
-ZAPIT_TRIALS = "OpenRigs.Opto.ZapitMatlab:ZapitTrials.bonsai"
+OPTO_TRIALS = "OpenRigs.Opto:OptoTrials.bonsai"
+CONNECT_OPTO = "OpenRigs.Opto:ConnectOptoForTask.bonsai"
+OPTO_LOGS = "OpenRigs.Opto:ConditionedTaskLogsOpto.bonsai"
 PLAY_PENALTY_FLASH = "OpenRigs.Vision:PlayPenaltyFlash.bonsai"
 
 
@@ -35,7 +37,7 @@ def combinators(element: ET.Element) -> list[str]:
 
 
 def test_no_wall_clock_wait_inside_task_logic():
-    # No wall-clock wait inside TaskLogic: the laser cap's backstop (LaserBackstop), should the board stall, is ZapitTrials'.
+    # No wall-clock wait inside TaskLogic: the laser cap's backstop (LaserBackstop), should the board stall, is ZapitTrials' (in OptoTrials).
     assert lint.wall_clock_waits(WORKFLOW) == []
     assert "ext:RunTrials" in combinators(group("TaskLogic"))
 
@@ -53,9 +55,11 @@ def test_rewarded_follows_the_boards_answer():
 
 def test_the_shared_blocks_replace_the_local_copies():
     includes = {e.get("Path") for e in MAIN.iter(W + "Expression") if e.get(XSI) == "IncludeWorkflow"}
-    assert {"OpenRigs.Devices:DomeHardware.bonsai", lint.REWARDS,
-            "OpenRigs.Devices:ConnectForTask.bonsai", "OpenRigs.Logging:ExperimentLogs.bonsai",
+    assert {"OpenRigs.Devices:DomeHardware.bonsai", lint.REWARDS, CONNECT_OPTO, OPTO_TRIALS, OPTO_LOGS, "OpenRigs.Logging:ExperimentLogs.bonsai",
             lint.LAUNCH_SETTINGS, lint.BACKGROUND_NOISE, lint.EXPERIMENT_RECORDS} <= includes
+    # The opto pieces are OpenRigs.Opto's three includes alone (each Zapit's connect, trials and logs inside them).
+    assert not includes & {"OpenRigs.Devices:ConnectForTask.bonsai", "OpenRigs.Opto.ZapitMatlab:ZapitTrials.bonsai", "OpenRigs.Logging:ConditionedTaskLogs.bonsai",
+                           "OpenRigs.Opto.ZapitBonsai:ConnectForTaskZapitDaq.bonsai"}
     # The speakers and the projector are DomeHardware's (every task has background noise and a screen).
     assert not includes & {lint.SPEAKER_MIXER, lint.PROJECTOR_DISPLAY}
     assert not [p for p in includes if p.startswith("Extensions")]
@@ -75,7 +79,7 @@ def test_the_launch_properties():
     # No MissingCalibration: a reward valve without a calibration always stops the workflow.
     top = MAIN.find(W + "Workflow").find(W + "Nodes")
     exposed = {p.get("Name") for e in top if e.get(XSI) == "ExternalizedMapping" for p in e}
-    assert {"SubjectId", "SessionId", "LaunchId", "TaskPath", "DisplayDevice", "ConfigRoot"} == exposed
+    assert {"SubjectId", "SessionId", "LaunchId", "TaskPath", "DisplayDevice", "ConfigRoot", "LaserCeilingVolts"} == exposed
     assert lint.launch_id_problems(WORKFLOW) == []
 
 
@@ -88,9 +92,9 @@ def test_the_metrics_are_the_view_s():
     (report,) = [i for i, n in enumerate(nodes) if n.find(W + "Combinator") is not None and n.find(W + "Combinator").get(XSI) == "orcl:ReportTrialMetrics"]
     assert TEXT.count("orcl:ReportTrialMetrics") == 1 and "Members" not in ET.tostring(nodes[report], encoding="unicode")
     assert [nodes[a].findtext(W + "Name") for a, b, *_ in edges if b == report] == ["Trial"]
-    # curriculumStage is TaskFile's: the task file's curriculum as code-version, found well formed by CheckTaskAtGo.
+    # curriculumStage is TaskRules': the task file's curriculum as code-version, found well formed by CheckTaskAtGo.
     assert "TrainingStage" not in TEXT and "trainingStage" not in TEXT and "TrainingCodeVersion" not in TEXT
-    nodes, edges = _scope(group("TaskFile"))
+    nodes, edges = _scope(group("TaskRules"))
     (subject,) = [i for i, n in enumerate(nodes) if n.findtext(W + "Name") == "CurriculumStage"]
     (source,) = [a for a, b, *_ in edges if b == subject]
     assert nodes[source].get(XSI) == "MemberSelector" and nodes[source].findtext(W + "Selector") == "CurriculumStage"
@@ -128,19 +132,25 @@ def _picked(nodes: list[ET.Element], i: int) -> str | None:
     return next(nodes[i].iter(TRL_KIND)).text if lint.kind(nodes[i]) == "trl:PickTrialEvents" else None
 
 
-def test_zapit_s_trials_are_the_shared_include_fed_the_rules():
-    # OpenRigs.Opto.ZapitMatlab ZapitTrials, once, given TrialRules: in an optogenetics experiment only (the rules' Laser, so a rig.yml
-    # without a zapit block works) each trial's StartStimulus (at Arm on a hardware-triggered rig, rig.yml's
-    # zapit.hardwareTriggered through the rules' LaserTiming, else at the Trigger), the laser's stop at the outcome, LaserCap or
-    # LaserBackstop, and the ZapitTrigger line raised at Trigger and cleared at TriggerOff. None of it is built here.
+def test_the_opto_devices_are_the_lib_s_includes():
+    # OpenRigs.Opto's ConnectOptoForTask at the top level after DomeHardware (it reads TaskConfig, the board and the trigger line), then
+    # TaskRules, whose CheckTaskAtGo reads its Zapit.Bank and ZapitRig; OptoTrials once in TaskLogic (it subscribes TrialRules
+    # itself and gives them to the device's trials by OptoDevice: each StartStimulus or Arm, the laser's stop at the outcome,
+    # LaserCap or LaserBackstop, the ZapitTrigger line); none of it is built here.
+    top = [n.get("Path") or n.findtext(W + "Name") for n in MAIN.find(W + "Workflow").find(W + "Nodes")]
+    assert top.index("OpenRigs.Devices:DomeHardware.bonsai") < top.index(CONNECT_OPTO) < top.index("TaskRules") < top.index("Audio")
+    assert top.index("TaskFile") < top.index(CONNECT_OPTO)
+    nodes, edges = _scope(group("TaskRules"))
+    (check,) = [i for i, n in enumerate(nodes) if "ext:CheckTaskAtGo" in combinators(n)]
+    assert [nodes[a].findtext(W + "Name") or combinators(nodes[a])[0] for a, b in edges if b == check] == ["rx:Zip", "Zapit.Bank", "ZapitRig"]
     nodes, edges = _scope(group("TaskLogic"))
-    (zapit,) = [i for i, n in enumerate(nodes) if n.get("Path") == ZAPIT_TRIALS]
-    assert [nodes[a].findtext(W + "Name") for a, b in edges if b == zapit] == ["TrialRules"]
-    assert TEXT.count(f'Path="{ZAPIT_TRIALS}"') == 1
+    assert TEXT.count(f'Path="{OPTO_TRIALS}"') == 1
+    (trials,) = [i for i, n in enumerate(nodes) if n.get("Path") == OPTO_TRIALS]
+    assert not [a for a, b in edges if b == trials]
     for built in ('"trl:ZapitTrialCommand"', '"zap:StopZapit"', f'"{lint.SET_ZAPIT_TRIGGER_LINE}"', "<Name>Optogenetics?<", "<Name>LaserBackstop<"):
         assert built not in TEXT, built
     logic = (ROOT / "src" / "Extensions" / "TrialLogic.cs").read_text(encoding="utf-8-sig")
-    assert "x.Item2.Zapit != null && x.Item2.Zapit.HardwareTriggered" in logic and "LaserTiming.UntilOutcome(hardwareTriggered," in logic
+    assert "OptoExperiment.Create(" in logic and "OptoExperiment.TriggerPulseWidthMs(" in logic and "ZapitOpto.Observe<" in logic
 
 
 def test_the_trial_loop_starts_on_the_clock_thread():
@@ -306,6 +316,7 @@ def test_the_sweep_is_read_at_start_and_checked_against_rig_yml_s_rate():
     labels = _labels(nodes, _upstream(edges, sweep))
     assert labels == ["RigConfigs", "SpeakerArray.Device.SampleRate", "ext:LoadSweep"]
     assert "ExperimentGo" not in labels
+    nodes, edges = _scope(group("TaskRules"))
     (setup,) = [i for i, n in enumerate(nodes) if "ext:CheckTaskAtGo" in combinators(n)]
     zip_ = next(a for a, b in edges if b == setup)
     assert [nodes[a].findtext(W + "Name") for a, b in sorted(edges, key=lambda e: e[0]) if b == zip_] == ["TaskText", "RigConfigs", "Sweep"]
@@ -326,7 +337,7 @@ def test_the_waveforms_are_at_the_lab_rig_s_rate():
 
 def test_run_trials_reads_both_lick_streams():
     # The quiet wait before a trial starts holds for a lick on either spout (as coen-dome-decision-making's): RunTrials takes
-    # LickStateLeft as Source4 and LickStateRight as Source5, Zapit's replies Source6.
+    # LickStateLeft as Source4 and LickStateRight as Source5, ZapitDaq's events Source6, MATLAB Zapit's replies Source7.
     logic = group("TaskLogic")
     nodes = [e for e in logic.find(W + "Workflow").find(W + "Nodes")]
     names = {i: (e.findtext(W + "Name") or "") for i, e in enumerate(nodes)}
@@ -334,7 +345,8 @@ def test_run_trials_reads_both_lick_streams():
     feeds = {edge.get("Label"): names[int(edge.get("From"))] for edge in logic.find(W + "Workflow").find(W + "Edges") if int(edge.get("To")) == run}
     assert feeds["Source4"] == "LickStateLeft"
     assert feeds["Source5"] == "LickStateRight"
-    assert feeds["Source6"] == "ZapitReplies"
+    assert feeds["Source6"] == "Zapit.Events"
+    assert feeds["Source7"] == "ZapitReplies"
 
 
 def test_one_grating_subject_sets_the_grating():

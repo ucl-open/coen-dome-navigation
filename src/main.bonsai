@@ -50,7 +50,7 @@
       </Expression>
       <Expression xsi:type="GroupWorkflow">
         <Name>TaskFile</Name>
-        <Description>Reads src\sounds\sweep.json at Start into Sweep (LoadSweep), which stops the workflow at Start naming the file when it is missing or naming both rates when its waveforms' rate is not rig.yml's speakerArray.device.sampleRate; at Go, with the form's edits, into TaskText (OpenRigs.Core TaskFileText: the file's text) and TaskConfig (each read by ReadTask, which keeps a trial condition's set values as numbers), and checks TaskText with rig.yml and the sweep into TrialRules (CheckTaskAtGo, TrialRules.Create, the conditions built over the text as written: a curriculum empty or malformed, a trial condition that cannot be built, its set and pairs over the task's values in every combination, a reward zone outside the sweep, the optogenetics rules, the Zapit conditions file). A real mouse on a rig without hardware triggering is ConnectForTask's refusal.</Description>
+        <Description>Reads src\sounds\sweep.json at Start into Sweep (LoadSweep), which stops the workflow at Start naming the file when it is missing or naming both rates when its waveforms' rate is not rig.yml's speakerArray.device.sampleRate; at Go, with the form's edits, into TaskText (OpenRigs.Core TaskFileText: the file's text) and TaskConfig (each read by ReadTask, which keeps a trial condition's set values as numbers), whose TaskParameters.Optogenetics ConnectOptoForTask reads. TaskRules, after ConnectOptoForTask, checks TaskText at Go and builds the trials' rules.</Description>
         <Workflow>
           <Nodes>
             <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Core:TaskFileText.bonsai" />
@@ -75,53 +75,10 @@
               <Name>Sweep</Name>
               <Description>sweep.json, read at Start (LoadSweep): the sweep the tone files were made for and the rate every waveform was made at, which must be rig.yml's speakerArray.device.sampleRate. The pips' reader takes its rate and pip length from it; CheckTaskAtGo its sweep.</Description>
             </Expression>
-            <Expression xsi:type="SubscribeSubject">
-              <Name>TaskText</Name>
-            </Expression>
-            <Expression xsi:type="SubscribeSubject">
-              <Name>RigConfigs</Name>
-            </Expression>
-            <Expression xsi:type="SubscribeSubject">
-              <Name>Sweep</Name>
-            </Expression>
-            <Expression xsi:type="Combinator">
-              <Combinator xsi:type="rx:Zip" />
-            </Expression>
-            <Expression xsi:type="Combinator">
-              <Name>CheckTaskAtGo</Name>
-              <Description>The task file's text checked once, at Go, with rig.yml and the sweep, and the trials' rules built from it (TrialRules, tested C#): a curriculum empty or malformed, a trial condition that cannot be built, a reward zone outside the sweep, the optogenetics rules and the Zapit conditions file. A problem stops the workflow here, naming each, before the first trial.</Description>
-              <Combinator xsi:type="ext:CheckTaskAtGo" />
-            </Expression>
-            <Expression xsi:type="rx:AsyncSubject">
-              <Name>TrialRules</Name>
-            </Expression>
-            <Expression xsi:type="SubscribeSubject">
-              <Name>TrialRules</Name>
-            </Expression>
-            <Expression xsi:type="MemberSelector">
-              <Selector>CurriculumStage</Selector>
-            </Expression>
-            <Expression xsi:type="rx:AsyncSubject">
-              <Name>CurriculumStage</Name>
-              <Description>The stage as code-version (S03A-k7f2) from the task file's curriculum, found well formed by CheckTaskAtGo.</Description>
-            </Expression>
-            <Expression xsi:type="Combinator">
-              <Combinator xsi:type="orcl:ReportMetric">
-                <orcl:Name>curriculumStage</orcl:Name>
-              </Combinator>
-            </Expression>
           </Nodes>
           <Edges>
             <Edge From="0" To="1" Label="Source1" />
             <Edge From="1" To="2" Label="Source1" />
-            <Edge From="7" To="10" Label="Source1" />
-            <Edge From="8" To="10" Label="Source2" />
-            <Edge From="9" To="10" Label="Source3" />
-            <Edge From="10" To="11" Label="Source1" />
-            <Edge From="11" To="12" Label="Source1" />
-            <Edge From="13" To="14" Label="Source1" />
-            <Edge From="14" To="15" Label="Source1" />
-            <Edge From="15" To="16" Label="Source1" />
             <Edge From="3" To="4" Label="Source1" />
             <Edge From="4" To="5" Label="Source1" />
             <Edge From="5" To="6" Label="Source1" />
@@ -130,7 +87,7 @@
       </Expression>
       <Expression xsi:type="GroupWorkflow">
         <Name>Declarations</Name>
-        <Description>Subjects several groups share: the trial loop's events (TrialEvents), the current trial (Trial), trial rows (TrialRow) and stimulus rows (StimulusStateRow). Zapit's commands and replies are ConnectZapit's, reward requests Rewards' (each RewardValve piece delivers its own).</Description>
+        <Description>Subjects several groups share: the trial loop's events (TrialEvents), the current trial (Trial), trial rows (TrialRow) and stimulus rows (StimulusStateRow). Zapit's commands, events and bank are ConnectOptoForTask's (Zapit.Commands, Zapit.Events, Zapit.Bank on ZapitDaq; ZapitCommands, ZapitReplies on MATLAB Zapit), reward requests Rewards' (each RewardValve piece delivers its own).</Description>
         <Workflow>
           <Nodes>
             <Expression xsi:type="rx:PublishSubject" TypeArguments="trl:TrialEvent(ext:Trial,ext:StimulusFrame,ext:TrialOutcome)">
@@ -159,6 +116,73 @@
       <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Devices:DomeHardware.bonsai">
         <Description>The dome's devices (OpenRigs.Devices DomeHardware: every device as a piece, each logging itself; the cameras triggered once all three acquire; the speakers and their mixer; the projector, DisplayDevice a launch property), with Ready once the Harp clock is set, the spouts are homed, each camera has sent a frame and the mixer has started, and a stop naming what never came after 180 s. Every dome device as a piece, named as in the data (lib-open-rigs Building Blocks): the Ready gate, the timestamp generator's clock, the Behavior board with its reward lines, Zapit line and wheel, both Lickety Splits, the lick spout stage, the three cameras, which start triggering once all three acquire, the speakers (SpeakerMixer) and the projector (ProjectorDisplay, stimuli on DrawStimuli).</Description>
         <WorkflowStages>LabClockChecked</WorkflowStages>
+      </Expression>
+      <Expression xsi:type="ExternalizedMapping">
+        <Property Name="LaserCeilingVolts" Description="The laser ceiling as control volts (ConnectOptoForTask's, for ConnectForTaskZapitDaq): rig.yml's zapit.ceilingMw through the rig's laser curve, lib_zapit's max_control_volts, a launch property from rig-control. ZapitDaq and the Zapit setup refuse any laser volts above it; 0, the default, refuses any laser." />
+      </Expression>
+      <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Opto:ConnectOptoForTask.bonsai">
+        <Description>The opto devices, chosen by the task file's optogenetics.device (OpenRigs.Opto ConnectOptoForTask): Zapit-Bonsai (zapitBonsai), ZapitDaq on the NI card, the Zapit camera and the setup phase from launch on a rig whose rig.yml names zapit.device, only when the task file at launch says zapitBonsai, publishing Optogenetics, OptogeneticsLaserEnabled, ZapitRig, Zapit.Commands, Zapit.Events and Zapit.Bank; MATLAB Zapit (zapitMatlab) over TCP, connected at Go to rig.yml's zapit host and port with the conditions file loaded there checked (ConnectZapit), carrying ZapitCommands and ZapitReplies, its switch published as OptogeneticsMatlab (goes when MATLAB Zapit is retired); and OptogeneticsExperiment, a device chosen, the condition of the conditions file's copy in ExpectedFiles. A real mouse on a rig without hardware triggering is ConnectZapit's refusal.</Description>
+      </Expression>
+      <Expression xsi:type="GroupWorkflow">
+        <Name>TaskRules</Name>
+        <Description>At Go, CheckTaskAtGo checks TaskText once with rig.yml, the sweep, the Zapit bank the setup loaded (Zapit.Bank) and whether ZapitDaq opened at launch (ZapitRig), and publishes the trials' rules (TrialRules) for Audio and TaskLogic, and the stage as CurriculumStage, reported as the metric curriculumStage.</Description>
+        <Workflow>
+          <Nodes>
+            <Expression xsi:type="SubscribeSubject">
+              <Name>TaskText</Name>
+            </Expression>
+            <Expression xsi:type="SubscribeSubject">
+              <Name>RigConfigs</Name>
+            </Expression>
+            <Expression xsi:type="SubscribeSubject">
+              <Name>Sweep</Name>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="rx:Zip" />
+            </Expression>
+            <Expression xsi:type="SubscribeSubject">
+              <Name>Zapit.Bank</Name>
+            </Expression>
+            <Expression xsi:type="SubscribeSubject">
+              <Name>ZapitRig</Name>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Name>CheckTaskAtGo</Name>
+              <Description>The task file's text checked once, at Go, with rig.yml and the sweep, and the trials' rules built from it (TrialRules, tested C#): a curriculum empty or malformed, a trial condition that cannot be built, a reward zone outside the sweep, and the optogenetics rules (OpenRigs.Opto OptoExperiment: the device against rig.yml and what opened at launch (ZapitRig), the lead, the outcome cap, with Zapit-Bonsai the bank the setup loaded (Zapit.Bank, ConnectOptoForTask's: hence after it), with MATLAB Zapit the conditions file, the laser limit and the ZapitTrigger pulse). A problem stops the workflow here, naming each, before the first trial.</Description>
+              <Combinator xsi:type="ext:CheckTaskAtGo" />
+            </Expression>
+            <Expression xsi:type="rx:AsyncSubject">
+              <Name>TrialRules</Name>
+            </Expression>
+            <Expression xsi:type="SubscribeSubject">
+              <Name>TrialRules</Name>
+            </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>CurriculumStage</Selector>
+            </Expression>
+            <Expression xsi:type="rx:AsyncSubject">
+              <Name>CurriculumStage</Name>
+              <Description>The stage as code-version (S03A-k7f2) from the task file's curriculum, found well formed by CheckTaskAtGo.</Description>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="orcl:ReportMetric">
+                <orcl:Name>curriculumStage</orcl:Name>
+              </Combinator>
+            </Expression>
+          </Nodes>
+          <Edges>
+            <Edge From="0" To="3" Label="Source1" />
+            <Edge From="1" To="3" Label="Source2" />
+            <Edge From="2" To="3" Label="Source3" />
+            <Edge From="3" To="6" Label="Source1" />
+            <Edge From="4" To="6" Label="Source2" />
+            <Edge From="5" To="6" Label="Source3" />
+            <Edge From="6" To="7" Label="Source1" />
+            <Edge From="8" To="9" Label="Source1" />
+            <Edge From="9" To="10" Label="Source1" />
+            <Edge From="10" To="11" Label="Source1" />
+          </Edges>
+        </Workflow>
       </Expression>
       <Expression xsi:type="GroupWorkflow">
         <Name>Display</Name>
@@ -275,10 +299,9 @@
       <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Audio:BackgroundNoise.bonsai">
         <Description>The background noise, the lab's one file, rig.yml's speakerArray.backgroundNoise (60 s of white noise, 32-bit float), unequalised on every speaker at the lab's -60 dBFS RMS from Ready (no task setting).</Description>
       </Expression>
-      <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Devices:ConnectForTask.bonsai" />
       <Expression xsi:type="GroupWorkflow">
         <Name>Logging</Name>
-        <Description>Everything else written to the experiment folder (ExperimentLogs, before DomeHardware, makes the folder): ConditionedTaskLogs (OpenRigs.Logging) writes Settings_Task (the task file as JSON), WorkflowData_Trials and Zapit's logs (its replies as Events rows, Settings_ZapitConditions) through TaskLogs, and Settings_Combinations (TrialRules.CombinationsJson) every combination the conditions built at Go, each a row the trial log's trialCombinationId names, with the values that vary, LogWorkflowData the task's own WorkflowData_StimulusState; each device logs itself; Rewards logs each reward (RewardDelivered) and each RewardValve piece its calibration file; ExperimentRecords, last but LiveView, takes the controller's events, records the Harp devices and writes the manifest.</Description>
+        <Description>Everything else written to the experiment folder (ExperimentLogs, before DomeHardware, makes the folder): ConditionedTaskLogsOpto (OpenRigs.Opto) writes Settings_Task (the task file as JSON), WorkflowData_Trials and each ZapitDaq event as an Events row (Event Zapit) through ConditionedTaskLogsZapitDaq, MATLAB Zapit's logs through ZapitLogs (each reply a ZapitReply Events row, and with zapitMatlab Settings_ZapitConditions), and Settings_Combinations (TrialRules.CombinationsJson) every combination the conditions built at Go, each a row the trial log's trialCombinationId names, with the values that vary, LogWorkflowData the task's own WorkflowData_StimulusState; each device logs itself; Rewards logs each reward (RewardDelivered) and each RewardValve piece its calibration file; ExperimentRecords, last but LiveView, takes the controller's events, records the Harp devices and writes the manifest.</Description>
         <Workflow>
           <Nodes>
             <Expression xsi:type="SubscribeSubject">
@@ -299,7 +322,7 @@
                 <task:Formatting>Indented</task:Formatting>
               </Combinator>
             </Expression>
-            <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Logging:ConditionedTaskLogs.bonsai" />
+            <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Opto:ConditionedTaskLogsOpto.bonsai" />
           </Nodes>
           <Edges>
             <Edge From="0" To="1" Label="Source1" />
@@ -340,7 +363,7 @@
       </Expression>
       <Expression xsi:type="GroupWorkflow">
         <Name>TaskLogic</Name>
-        <Description>The task in tested C# (src\Extensions\TrialLogic.cs, tests\Extensions.Tests) on lib-open-rigs' TrialLoop: once the experiment folder exists and the tones are loaded, TrialRules comes on the next Harp clock tick (OnNextTick); RunTrials draws each trial (TrialDraw) at the start of its interval (the last outcome, plus its timeout when penalised), has a hardware-triggered Zapit armed during it (Arm, once the last trigger line has fallen), starts it (Start, step 0: the interval's end less the lead, max(laserToStimulusSeconds, -spouts.stimulusToSpoutsInSeconds unless spouts.alwaysIn, 0), or later until the quiet waits hold, both spouts released), then runs it along the virtual track (VirtualTrack) with a pip every 50 ms from the lead after the trial start, all on the Harp clock (Timestamp), until the outcome. Its events (TrialEvents, each kind picked by PickTrialEvents) drive the hardware here: Start publishes the trial (Trial); OpenRigs.Opto.ZapitMatlab ZapitTrials, in an optogenetics experiment only, sends Zapit the trial's condition at Arm (laser-off trials at 0 mW), raises the ZapitTrigger line at the Trigger, laserToStimulusSeconds before the first pip (after it if negative; on a software-triggered rig it sends the StartStimulus then), stops the laser at the outcome or its cap and clears the line at TriggerOff; RunTrials stops the task if Zapit has not answered by the Trigger; each Update (a pip, after the outcome too until the StimulusOff, IStimulusAfterOutcome) plays the pip and sets the grating (GratingStates, which hides it at the StimulusOff, as StopStimulusSounds stops the pips); every spout move is SpoutCommands' over all the events, into LickSpoutStage.Commands; Outcome (OpenRigs.Trials TrialOutcomeEffects) writes the trial row, rewards (RewardRequests, the left valve) and plays the reward tone at the trial's level (PlayRewardTone) or plays the penalty sound at the trial's level (PlayPenaltySound) and the penalty flash (OpenRigs.Vision PlayPenaltyFlash, at its kind's penalty.&lt;kind&gt;.flash); TriggerOff comes the Zapit conditions file's max ramp-down after the outcome. Zapit adds no time.</Description>
+        <Description>The task in tested C# (src\Extensions\TrialLogic.cs, tests\Extensions.Tests) on lib-open-rigs' TrialLoop: once the experiment folder exists and the tones are loaded, TrialRules comes on the next Harp clock tick (OnNextTick); RunTrials draws each trial (TrialDraw) at the start of its interval (the last outcome, plus its timeout when penalised), has a hardware-triggered Zapit armed during it (Arm, once the last trigger line has fallen), starts it (Start, step 0: the interval's end less the lead, max(laserToStimulusSeconds, -spouts.stimulusToSpoutsInSeconds unless spouts.alwaysIn, 0), or later until the quiet waits hold, both spouts released), then runs it along the virtual track (VirtualTrack) with a pip every 50 ms from the lead after the trial start, all on the Harp clock (Timestamp), until the outcome. Its events (TrialEvents, each kind picked by PickTrialEvents) drive the hardware here: Start publishes the trial (Trial); OpenRigs.Opto OptoTrials, with a device only (optogenetics.device), gives the trial's condition to it at Arm (laser-off trials at 0 mW; ZapitDaq's Arm, or MATLAB Zapit's StartStimulus), raises the ZapitTrigger line at the Trigger, laserToStimulusSeconds before the first pip (after it if negative; MATLAB Zapit on a software-triggered rig is sent the StartStimulus then), stops the laser at the outcome or its cap and clears the line at TriggerOff; RunTrials stops the task if the device has not armed by the Trigger; each Update (a pip, after the outcome too until the StimulusOff, IStimulusAfterOutcome) plays the pip and sets the grating (GratingStates, which hides it at the StimulusOff, as StopStimulusSounds stops the pips); every spout move is SpoutCommands' over all the events, into LickSpoutStage.Commands; Outcome (OpenRigs.Trials TrialOutcomeEffects) writes the trial row, rewards (RewardRequests, the left valve) and plays the reward tone at the trial's level (PlayRewardTone) or plays the penalty sound at the trial's level (PlayPenaltySound) and the penalty flash (OpenRigs.Vision PlayPenaltyFlash, at its kind's penalty.&lt;kind&gt;.flash); TriggerOff comes once the laser's ramp-down has played after the outcome (the bank's, or the MATLAB conditions file's max). Zapit adds no time.</Description>
         <Workflow>
           <Nodes>
             <Expression xsi:type="MemberSelector">
@@ -360,17 +383,17 @@
             </Expression>
             <Expression xsi:type="Combinator">
               <Name>RunTrials</Name>
-              <Description>The trials (TrialRules, tested C#, run by lib-open-rigs' TrialLoop) on the Harp clock: each drawn at its interval's start, a hardware-triggered Zapit armed during it (Arm), started at the interval's end less the lead or later until the quiet waits hold, then run along the virtual track with a pip every 50 ms until the outcome. Inputs: the rules, the clock, the wheel, the licks, Zapit's replies.</Description>
+              <Description>The trials (TrialRules, tested C#, run by lib-open-rigs' TrialLoop on the experiment's opto device, OpenRigs.Opto ZapitOpto) on the Harp clock: each drawn at its interval's start, the device armed during it (Arm), started at the interval's end less the lead or later until the quiet waits hold, then run along the virtual track with a pip every 50 ms until the outcome. With MATLAB Zapit the loop reads ZapitReplies, else ZapitDaq's events. Inputs: the rules, the clock, the wheel, the licks, ZapitDaq's events (Zapit.Events), MATLAB Zapit's replies (ZapitReplies).</Description>
               <Combinator xsi:type="ext:RunTrials" />
             </Expression>
             <Expression xsi:type="MulticastSubject">
               <Name>TrialEvents</Name>
             </Expression>
             <Expression xsi:type="SubscribeSubject">
-              <Name>TrialRules</Name>
+              <Name>Zapit.Events</Name>
             </Expression>
-            <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Opto.ZapitMatlab:ZapitTrials.bonsai">
-              <Description>Zapit's trials from TrialRules, in an optogenetics experiment only (the rules' Laser, LaserTiming.UntilOutcome): each trial's StartStimulus (laser-off trials at 0 mW) at Arm on a hardware-triggered rig, else at the Trigger; the laser stopped once per trial at its outcome, its LaserCap (the cap derived at Go, TrialDraw.LaserCapSeconds, on the Harp clock) or LaserBackstop (the same cap on the computer's clock, should the board stall: the one wall-clock wait); the ZapitTrigger line raised at each Trigger and cleared at each TriggerOff.</Description>
+            <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Opto:OptoTrials.bonsai">
+              <Description>The device's trials from TrialRules (OpenRigs.Opto OptoTrials, by the rules' OptoDevice; none with no device): with Zapit-Bonsai ZapitDaqTrials, each trial armed on ZapitDaq at Arm, the laser early-stopped at its outcome or LaserCap; with MATLAB Zapit ZapitTrials, each trial's StartStimulus (laser-off trials at 0 mW) at Arm on a hardware-triggered rig, else at the Trigger, the laser stopped at its outcome, its LaserCap (the cap derived at Go, OptoExperiment.LaserCapSeconds, on the Harp clock) or LaserBackstop (the same cap on the computer's clock, should the board stall: the one wall-clock wait); either way the ZapitTrigger line raised at each Trigger and cleared at each TriggerOff.</Description>
             </Expression>
             <Expression xsi:type="SubscribeSubject">
               <Name>TrialEvents</Name>
@@ -530,7 +553,8 @@
             <Edge From="2" To="5" Label="Source3" />
             <Edge From="3" To="5" Label="Source4" />
             <Edge From="37" To="5" Label="Source5" />
-            <Edge From="4" To="5" Label="Source6" />
+            <Edge From="7" To="5" Label="Source6" />
+            <Edge From="4" To="5" Label="Source7" />
             <Edge From="5" To="6" Label="Source1" />
             <Edge From="9" To="10" Label="Source1" />
             <Edge From="13" To="14" Label="Source1" />
@@ -553,7 +577,6 @@
             <Edge From="35" To="36" Label="Source1" />
             <Edge From="1" To="36" Label="Source2" />
             <Edge From="36" To="0" Label="Source1" />
-            <Edge From="7" To="8" Label="Source1" />
             <Edge From="13" To="38" Label="Source1" />
             <Edge From="38" To="39" Label="Source1" />
             <Edge From="31" To="29" Label="Source2" />
@@ -575,9 +598,9 @@
         <Description>The lab clock checked at Start (OpenRigs.Logging LabClockReady): a clock that disagrees with the lab's stops the workflow before Ready; it announces LabClockChecked, which ReadyGate waits for (WorkflowStages).</Description>
       </Expression>
       <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Logging:ExperimentRecords.bonsai">
-        <Description>The controller's events (LogControlEvents), every Harp device in rig.yml checked at Start and recorded (RecordHarpDevices: the Behavior board, the timestamp generator, both stepper drivers and both Lickety Splits), and manifest.json (ExperimentManifest: rig.yml, every file it names and this mouse's spout positions ({RigFiles}), schemas\trial-columns.yml and, for WorkflowData_StimulusState, schemas\stimulus-state-columns.yml (StreamColumns), and what the experiment must leave: a folder for each device in rig.yml, the Harp device records, the three settings files, WorkflowData (Trials, Events and StimulusState) and Settings_ZapitConditions in an optogenetics experiment). Last but LiveView, as it finds each device by the subjects published before it.</Description>
+        <Description>The controller's events (LogControlEvents), every Harp device in rig.yml checked at Start and recorded (RecordHarpDevices: the Behavior board, the timestamp generator, both stepper drivers and both Lickety Splits), and manifest.json (ExperimentManifest: rig.yml, every file it names and this mouse's spout positions ({RigFiles}), schemas\trial-columns.yml and, for WorkflowData_StimulusState, schemas\stimulus-state-columns.yml (StreamColumns), and what the experiment must leave: a folder for each device in rig.yml, the Harp device records, the three settings files, WorkflowData (Trials, Events and StimulusState), with a device (OptogeneticsExperiment, ConnectOptoForTask's) Settings_ZapitConditions, with Zapit-Bonsai (Optogenetics) Camera-Zapit and the Zapit bank, sample and scanner fit settings, and with the laser enabled too (OptogeneticsLaserEnabled: rig.yml zapit.ceilingMw above 0) ZapitScanner, the accuracy and the laser curve settings, which only a beam makes). Last but LiveView, as it finds each device by the subjects published before it.</Description>
         <IngestScript />
-        <ExpectedFiles>auto;harp;Settings/Settings_Rig_;Settings/Settings_Task_;Settings/Settings_Combinations_;Settings/Settings_Experiment_;WorkflowData/WorkflowData_Trials_;WorkflowData/WorkflowData_Events_;WorkflowData/WorkflowData_StimulusState_;Settings/Settings_ZapitConditions_?Optogenetics</ExpectedFiles>
+        <ExpectedFiles>auto;harp;Settings/Settings_Rig_;Settings/Settings_Task_;Settings/Settings_Combinations_;Settings/Settings_Experiment_;WorkflowData/WorkflowData_Trials_;WorkflowData/WorkflowData_Events_;WorkflowData/WorkflowData_StimulusState_;Camera-Zapit/?Optogenetics;ZapitScanner/?OptogeneticsLaserEnabled;Settings/Settings_ZapitBank_?Optogenetics;Settings/Settings_ZapitSample_?Optogenetics;Settings/Settings_ZapitScannerFit_?Optogenetics;Settings/Settings_ZapitAccuracy_?OptogeneticsLaserEnabled;Settings/Settings_ZapitLaserCurve_?OptogeneticsLaserEnabled;Settings/Settings_ZapitConditions_?OptogeneticsExperiment</ExpectedFiles>
         <StreamColumns>WorkflowData_StimulusState=schemas\stimulus-state-columns.yml</StreamColumns>
       </Expression>
       <Expression xsi:type="lv:StreamDevices">
@@ -594,6 +617,7 @@
       <Edge From="2" To="6" Label="Source1" />
       <Edge From="5" To="6" Label="Source2" />
       <Edge From="10" To="11" Label="Source1" />
+      <Edge From="12" To="13" Label="Source1" />
     </Edges>
   </Workflow>
 </WorkflowBuilder>

@@ -64,13 +64,14 @@ taskParameters:
       flash:
         brightness: 0
         rateHz: 10
-  optogenetics:               # Zapit; the laser runs from the trigger to the outcome (or its cap, derived at Go), laser-off trials laser off
-    enabled: false
-    zapitConditionsPath: ''   # the Zapit conditions file loaded in Zapit
-    laserPowerMw: null        # mW on laser-on trials, every condition; required with optogenetics on
+  optogenetics:               # the laser runs from the trigger to the outcome (or its cap, derived at Go), laser-off trials at 0 mW
+    device: none              # none, zapitBonsai (ZapitDaq on the rig's NI card) or zapitMatlab (MATLAB Zapit, until it is retired)
+    zapitConditionsPath: ''   # the Zapit conditions file; required with a device
+    laserPowerMw: null        # mW on laser-on trials, every condition; required with a device
     laserOnProbability: 0.4   # laser-on trials after trialsBeforeLaser; the rest are 0 mW; each trial's condition drawn at random
     laserToStimulusSeconds: 0.1   # s, signed, whole 0.05 s steps, at most 0.2: the trigger before the first pip (negative: after); the first pip comes max(this, -spouts.stimulusToSpoutsInSeconds unless alwaysIn, 0) after the trial's start in every experiment
     trialsBeforeLaser: 20     # no laser-on trial among the first this many
+    laserEnd: outcome         # this task's only end: at the outcome, at most the longest trigger to response window's close + 0.25 s; needs responseWindowSeconds with a device
   spouts:                     # only the left spout counts
     alwaysIn: true            # true: both spouts stay where Ready put them all experiment; false: the left spout moves in and out
     stimulusToSpoutsInSeconds: -0.5   # s from the first pip to the left spout in (-0.5: 0.5 s before, the trial starting that much before the first pip, whole 0.05 s steps; none with alwaysIn); positive at most stimulusToResponseWindowSeconds
