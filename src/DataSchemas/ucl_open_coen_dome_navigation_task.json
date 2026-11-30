@@ -111,7 +111,7 @@
       "type": "string"
     },
     "OptoDevice": {
-      "description": "The opto system that runs an experiment's trials, or none.",
+      "description": "The opto system that runs an experiment's trials, or none: none; zapitBonsai, ZapitDaq on this rig's NI card;\nzapitMatlab, record label: MATLAB Zapit ran this (retired 2026); cannot be launched.",
       "enum": [
         "none",
         "zapitBonsai",
@@ -122,7 +122,7 @@
     },
     "OptogeneticsSettings": {
       "additionalProperties": false,
-      "description": "Optogenetics (the lab's block, open_rigs.rigs.opto Optogenetics): device none, zapitBonsai or zapitMatlab, and the\nlaser until the outcome only (LASER_ENDS). The laser starts at the trigger, laserToStimulusSeconds before the first tone\npip (stimulus onset; after it if negative), and stops at the trial's outcome, or at a cap derived at Go (the longest\nstimulusToResponseWindowSeconds plus responseWindowSeconds plus laserToStimulusSeconds any weighted condition can draw, plus\n0.25 s), so a device needs a response window in every condition. The lead, ramp-down and laser-limit rules are the lib's\n(OpenRigs.Opto OptoExperiment, open_rigs.rigs.opto optogenetics_problems).",
+      "description": "Optogenetics (the lab's block, open_rigs.rigs.opto Optogenetics): device none or zapitBonsai (zapitMatlab a record label\nonly, OptoDevice), and the laser until the outcome only (LASER_ENDS). The laser starts at the trigger, laserToStimulusSeconds before the first tone\npip (stimulus onset; after it if negative), and stops at the trial's outcome, or at a cap derived at Go (the longest\nstimulusToResponseWindowSeconds plus responseWindowSeconds plus laserToStimulusSeconds any weighted condition can draw, plus\n0.25 s), so a device needs a response window in every condition. The lead, ramp-down and laser-limit rules are the lib's\n(OpenRigs.Opto OptoExperiment, open_rigs.rigs.opto optogenetics_problems).",
       "if": {
         "additionalProperties": true,
         "properties": {
@@ -141,7 +141,7 @@
         "device": {
           "$ref": "#/$defs/OptoDevice",
           "default": "none",
-          "description": "The opto system: none; zapitBonsai, ZapitDaq on this rig's NI card (rig.yml's Zapit-Bonsai fields), opened at launch only when the task file then says zapitBonsai; zapitMatlab, MATLAB Zapit over TCP to rig.yml's zapit host and port (goes when MATLAB Zapit is retired)",
+          "description": "The opto system: none; zapitBonsai, ZapitDaq on this rig's NI card (rig.yml's Zapit-Bonsai fields), opened at launch only when the task file then says zapitBonsai; zapitMatlab, a record label only (OptoDevice)",
           "title": "Device"
         },
         "zapitConditionsPath": {
@@ -734,7 +734,7 @@
         },
         "optogenetics": {
           "$ref": "#/$defs/OptogeneticsSettings",
-          "description": "Optogenetics: the device (none, zapitBonsai or zapitMatlab) and the laser until the outcome",
+          "description": "Optogenetics: the device (none or zapitBonsai) and the laser until the outcome",
           "title": "Optogenetics"
         },
         "spouts": {

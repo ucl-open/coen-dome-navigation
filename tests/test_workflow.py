@@ -37,7 +37,7 @@ def combinators(element: ET.Element) -> list[str]:
 
 
 def test_no_wall_clock_wait_inside_task_logic():
-    # No wall-clock wait inside TaskLogic: the laser cap's backstop (LaserBackstop), should the board stall, is ZapitTrials' (in OptoTrials).
+    # No wall-clock wait inside TaskLogic: the laser cap is on the Harp clock (LaserCap, in OptoTrials).
     assert lint.wall_clock_waits(WORKFLOW) == []
     assert "ext:RunTrials" in combinators(group("TaskLogic"))
 
@@ -58,8 +58,7 @@ def test_the_shared_blocks_replace_the_local_copies():
     assert {"OpenRigs.Devices:DomeHardware.bonsai", lint.REWARDS, CONNECT_OPTO, OPTO_TRIALS, OPTO_LOGS, "OpenRigs.Logging:ExperimentLogs.bonsai",
             lint.LAUNCH_SETTINGS, lint.BACKGROUND_NOISE, lint.EXPERIMENT_RECORDS} <= includes
     # The opto pieces are OpenRigs.Opto's three includes alone (each Zapit's connect, trials and logs inside them).
-    assert not includes & {"OpenRigs.Devices:ConnectForTask.bonsai", "OpenRigs.Opto.ZapitMatlab:ZapitTrials.bonsai", "OpenRigs.Logging:ConditionedTaskLogs.bonsai",
-                           "OpenRigs.Opto.ZapitBonsai:ConnectForTaskZapitDaq.bonsai"}
+    assert not includes & {"OpenRigs.Logging:ConditionedTaskLogs.bonsai", "OpenRigs.Opto.ZapitBonsai:ConnectForTaskZapitDaq.bonsai"}
     # The speakers and the projector are DomeHardware's (every task has background noise and a screen).
     assert not includes & {lint.SPEAKER_MIXER, lint.PROJECTOR_DISPLAY}
     assert not [p for p in includes if p.startswith("Extensions")]
@@ -135,8 +134,8 @@ def _picked(nodes: list[ET.Element], i: int) -> str | None:
 def test_the_opto_devices_are_the_lib_s_includes():
     # OpenRigs.Opto's ConnectOptoForTask at the top level after DomeHardware (it reads TaskConfig, the board and the trigger line), then
     # TaskRules, whose CheckTaskAtGo reads its Zapit.Bank and ZapitRig; OptoTrials once in TaskLogic (it subscribes TrialRules
-    # itself and gives them to the device's trials by OptoDevice: each StartStimulus or Arm, the laser's stop at the outcome,
-    # LaserCap or LaserBackstop, the ZapitTrigger line); none of it is built here.
+    # itself and gives them to the device's trials by OptoDevice: each Arm, the laser's stop at the outcome or LaserCap, the
+    # ZapitTrigger line); none of it is built here.
     top = [n.get("Path") or n.findtext(W + "Name") for n in MAIN.find(W + "Workflow").find(W + "Nodes")]
     assert top.index("OpenRigs.Devices:DomeHardware.bonsai") < top.index(CONNECT_OPTO) < top.index("TaskRules") < top.index("Audio")
     assert top.index("TaskFile") < top.index(CONNECT_OPTO)
@@ -147,7 +146,7 @@ def test_the_opto_devices_are_the_lib_s_includes():
     assert TEXT.count(f'Path="{OPTO_TRIALS}"') == 1
     (trials,) = [i for i, n in enumerate(nodes) if n.get("Path") == OPTO_TRIALS]
     assert not [a for a, b in edges if b == trials]
-    for built in ('"trl:ZapitTrialCommand"', '"zap:StopZapit"', f'"{lint.SET_ZAPIT_TRIGGER_LINE}"', "<Name>Optogenetics?<", "<Name>LaserBackstop<"):
+    for built in (f'"{lint.SET_ZAPIT_TRIGGER_LINE}"', "<Name>Optogenetics?<", "<Name>LaserCap<"):
         assert built not in TEXT, built
     logic = (ROOT / "src" / "TaskLogic" / "TrialLogic.cs").read_text(encoding="utf-8-sig")
     assert "OptoExperiment.Create(" in logic and "draw.Opto.TriggerPulseWidthMs" in logic and "ZapitOpto.Observe<" in logic
@@ -337,7 +336,7 @@ def test_the_waveforms_are_at_the_lab_rig_s_rate():
 
 def test_run_trials_reads_both_lick_streams():
     # The quiet wait before a trial starts holds for a lick on either spout (as coen-dome-decision-making's): RunTrials takes
-    # LickStateLeft as Source4 and LickStateRight as Source5, ZapitDaq's events Source6, MATLAB Zapit's replies Source7.
+    # LickStateLeft as Source4 and LickStateRight as Source5, ZapitDaq's events Source6, and nothing more (six inputs).
     logic = group("TaskLogic")
     nodes = [e for e in logic.find(W + "Workflow").find(W + "Nodes")]
     names = {i: (e.findtext(W + "Name") or "") for i, e in enumerate(nodes)}
@@ -346,7 +345,7 @@ def test_run_trials_reads_both_lick_streams():
     assert feeds["Source4"] == "LickStateLeft"
     assert feeds["Source5"] == "LickStateRight"
     assert feeds["Source6"] == "Zapit.Events"
-    assert feeds["Source7"] == "ZapitReplies"
+    assert sorted(feeds) == [f"Source{n}" for n in range(1, 7)]
 
 
 def test_one_grating_subject_sets_the_grating():

@@ -18,6 +18,7 @@ trial's combination (its row of Settings_Combinations the trialCombinationId col
 
 import json
 import math
+from enum import StrEnum
 from pathlib import Path
 from typing import Literal
 
@@ -198,9 +199,19 @@ class Stimulus(StimulusTiming):
     )
 
 
+class OptoDevice(StrEnum):
+    """The opto system that runs an experiment's trials, or none: none; zapitBonsai, ZapitDaq on this rig's NI card;
+    zapitMatlab, record label: MATLAB Zapit ran this (retired 2026); cannot be launched."""
+
+    NONE = "none"
+    ZAPIT_BONSAI = "zapitBonsai"
+    # Kept so the experiments MATLAB Zapit ran still validate and load; the lib refuses it at launch and at Go.
+    ZAPIT_MATLAB = "zapitMatlab"
+
+
 class OptogeneticsSettings(Optogenetics):
-    """Optogenetics (the lab's block, open_rigs.rigs.opto Optogenetics): device none, zapitBonsai or zapitMatlab, and the
-    laser until the outcome only (LASER_ENDS). The laser starts at the trigger, laserToStimulusSeconds before the first tone
+    """Optogenetics (the lab's block, open_rigs.rigs.opto Optogenetics): device none or zapitBonsai (zapitMatlab a record label
+    only, OptoDevice), and the laser until the outcome only (LASER_ENDS). The laser starts at the trigger, laserToStimulusSeconds before the first tone
     pip (stimulus onset; after it if negative), and stops at the trial's outcome, or at a cap derived at Go (the longest
     stimulusToResponseWindowSeconds plus responseWindowSeconds plus laserToStimulusSeconds any weighted condition can draw, plus
     0.25 s), so a device needs a response window in every condition. The lead, ramp-down and laser-limit rules are the lib's
@@ -208,6 +219,10 @@ class OptogeneticsSettings(Optogenetics):
 
     LASER_ENDS = (LaserEndMode.OUTCOME,)
 
+    device: OptoDevice = Field(
+        default=OptoDevice.NONE,
+        description="The opto system: none; zapitBonsai, ZapitDaq on this rig's NI card (rig.yml's Zapit-Bonsai fields), opened at launch only when the task file then says zapitBonsai; zapitMatlab, a record label only (OptoDevice)",
+    )
     laser_end: LaserEndMode = Field(
         default=LaserEndMode.OUTCOME,
         description="When the laser and the masking light end: outcome, at the trial's outcome, at most the longest trigger to response window's close plus 0.25 s, derived at Go (this task's only end)",
@@ -315,7 +330,7 @@ class UclOpenCoenDomeNavigationTaskParameters(TaskParameters, ct.ConditionedTask
     penalty: Penalty = Field(
         description="What a penalised trial costs by its kind (open_rigs.core.task Penalty): incorrect, a trial ending outside the zone; noResponse, one out of time or track (a miss), which this task penalises, so never null"
     )
-    optogenetics: OptogeneticsSettings = Field(description="Optogenetics: the device (none, zapitBonsai or zapitMatlab) and the laser until the outcome")
+    optogenetics: OptogeneticsSettings = Field(description="Optogenetics: the device (none or zapitBonsai) and the laser until the outcome")
     spouts: SpoutsSettings = Field(
         default=SpoutsSettings(stimulus_to_spouts_in_seconds=0.0), description="When the spouts move: always in, or the left spout in before the first pip and out after the reward"
     )
