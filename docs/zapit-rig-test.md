@@ -1,6 +1,6 @@
 # Zapit: rig checks before the first optogenetics experiment
 
-Use a `test` mouse throughout; keep the laser shutter closed (or 0 mW) until step 5. Launch `config\task-abstract-corridor-opto-test.yml` (stage 3's 12 s response window, its curriculum filled) and choose `optogenetics.device` on Setup: `none`, `zapitMatlab` (MATLAB Zapit) or `zapitBonsai` (ZapitDaq; chosen in the task file at launch, as ZapitDaq opens only then).
+Use a `test` mouse throughout; keep the laser shutter closed (or 0 mW) until step 5. Launch `config\task-abstract-corridor.yml` on a Mouse Curriculum stage with the 12 s response window (ids 3-5: S03A, S04A, S05A) and choose `optogenetics.device` on Setup: `none`, `zapitMatlab` (MATLAB Zapit) or `zapitBonsai` (ZapitDaq; chosen in the task file at launch, as ZapitDaq opens only then).
 
 ## Before you start
 

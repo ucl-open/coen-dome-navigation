@@ -14,7 +14,7 @@ from open_rigs.rigs.conditioned_task import MAX_WEIGHT_SUM, experiment_field
 from open_rigs.rigs.conditions import MAX_COMBINATIONS, flatten, unused_paths
 
 from ucl_open_coen_dome_navigation import waveforms
-from open_rigs.rigs.opto import LaserEndMode, OptoDevice
+from open_rigs.rigs.opto import BankTiming, LaserEndMode, OptoDevice, optogenetics_problems, trigger_pulse_width_ms
 
 from ucl_open_coen_dome_navigation.task import (
     LIST_FIELDS,
@@ -435,21 +435,37 @@ def test_a_device_without_a_response_window_is_refused(device):
     UclOpenCoenDomeNavigationTaskLogic.model_validate(doc)
 
 
-def test_the_opto_test_file_runs_every_device():
-    # config/task-abstract-corridor-opto-test.yml, for a laser run on a rig: a 12 s response window (stage 3's values) and
-    # a filled curriculum for a run from the editor (a launch needs its own Mouse Curriculum); each device passes the model
-    # and the schema.
-    doc = yaml.safe_load(OPTO_TEST.read_text(encoding="utf-8"))
+# The Mouse Curriculum's 12 s stages (K:\config\curricula\coen-dome-navigation\task-abstract-corridor.conditions.yml, ids 3-5,
+# copied here as the share is not read by tests): the BLUE-OPTO-2 laser run launches the test mouse on one of them with
+# config/task-abstract-corridor.yml and device zapitBonsai set on the form (Pip, 30 Nov 2026).
+TWELVE_SECOND_STAGES = {
+    stage: {"rewardZoneMinHz": 15248, "rewardZoneMaxHz": 21248, "autoRewardProbability": 0.0, "wrongLickLimit": limit,
+            "trialStructure.lickQuietSeconds": 1.0, "trialStructure.responseWindowSeconds": 12.0, "track.wheelGain": 1.0,
+            "track.autoProgressPerSecond": 0.0, "visualStimulus.initialContrasts": [0], "trialConditions": [{"weight": 1, "set": {}}]}
+    for stage, limit in (("S03A", 8), ("S04A", 5), ("S05A", 5))
+}
+
+
+@pytest.mark.parametrize("stage", sorted(TWELVE_SECOND_STAGES))
+@pytest.mark.parametrize("ramp_down, width_ms", [(0.25, 15050), (0.5, 14800)])
+def test_a_12_s_stage_with_zapit_bonsai_passes_go_s_opto_rules(stage, ramp_down, width_ms):
+    # The task file with the stage's values and device zapitBonsai passes the model, the schema and the lib's Go rules
+    # (optogenetics_problems, OptoExperiment.Create's short of the rig) on a bank of this ramp-down, and the ZapitTrigger
+    # width OptoTrials writes at Go is the trial buffer and 1 s (trigger_pulse_width_ms, OptoExperiment.TriggerPulseWidthMs).
+    doc = task()
     params = doc["taskParameters"]
-    assert params["trialStructure"]["responseWindowSeconds"] == 12 and params["optogenetics"]["laserEnd"] == "outcome"
-    assert params["curriculum"]["code"] == "S03A"
+    for path, value in TWELVE_SECOND_STAGES[stage].items():
+        *parents, key = path.split(".")
+        node = params
+        for part in parents:
+            node = node[part]
+        node[key] = value
+    params["curriculum"] = {"id": int(stage[1:3]), "code": stage, "version": "test", "path": "A", "label": stage, "sha256": "none"}
+    params["optogenetics"].update(device="zapitBonsai", zapitConditionsPath=r"C:\Zapit\conditions.yml", laserPowerMw=2.0)
     UclOpenCoenDomeNavigationTaskLogic.model_validate(doc)
-    params["optogenetics"].update(zapitConditionsPath=r"C:\Zapit\conditions.yml", laserPowerMw=2.0)
-    validator = jsonschema.Draft202012Validator(_closed(json.loads(SCHEMA.read_text(encoding="utf-8"))))
-    for device in ("zapitBonsai", "zapitMatlab"):
-        params["optogenetics"]["device"] = device
-        UclOpenCoenDomeNavigationTaskLogic.model_validate(doc)
-        assert list(validator.iter_errors(doc)) == []
+    assert list(jsonschema.Draft202012Validator(_closed(json.loads(SCHEMA.read_text(encoding="utf-8")))).iter_errors(doc)) == []
+    assert optogenetics_problems(params, [params], BankTiming(0.025, ramp_down)) == []
+    assert trigger_pulse_width_ms([params], ramp_down) == (width_ms, "")
 
 
 @pytest.mark.parametrize(
@@ -572,7 +588,6 @@ def test_a_large_reward_over_the_cap_is_refused():
 # for the laser's derived cap, the ramp-down and the laser limit; OpenRigs.Opto OptoExperiment checks the same at Go.
 
 PARAMS = yaml.safe_load(TASK.read_text(encoding="utf-8"))["taskParameters"]
-OPTO_TEST = ROOT / "config" / "task-abstract-corridor-opto-test.yml"
 TRIAL_LOGIC = (ROOT / "src" / "Extensions" / "TrialLogic.cs").read_text(encoding="utf-8-sig")
 FILE_OPTO = OptogeneticsSettings.model_validate(PARAMS["optogenetics"]).model_dump()
 
