@@ -1,21 +1,22 @@
 # yaml-language-server: $schema=../src/DataSchemas/ucl_open_coen_dome_navigation_task.json
 # A test task file for a laser run on a rig (BLUE-OPTO-2 first; Pip, 30 Nov 2026), not for training: task-abstract-corridor.yml
-# with curriculum stage 3's values (Ceiling In: a 12 s response window, so a device's outcome cap can be derived) and a
-# filled curriculum, so it launches with no Mouse Curriculum of its own. Choose the device on Setup (none, zapitBonsai or
-# zapitMatlab) with zapitConditionsPath and laserPowerMw. tests\test_task_schema.py checks it on every device.
+# with curriculum stage 3's values (Ceiling In: a 12 s response window, so a device's outcome cap can be derived). Choose the
+# device on Setup (none, zapitBonsai or zapitMatlab) with zapitConditionsPath and laserPowerMw. tests\test_task_schema.py
+# checks it on every device.
 #
 # The task file: app-rig-control copies it at launch and again at Go with the form's edits, and the workflow reads the
 # copy (TaskPath) at Go. From the editor, the workflow reads this file as it is.
 #
-# The stage is a stage of the lab's Mouse Curriculum
-# (K:\config\curricula\coen-dome-navigation\task-abstract-corridor.conditions.yml, edited on app-rig-control's Mouse
-# Curriculum page): app-rig-control writes that stage's values over the values below at launch and fills curriculum.
-# The values here are the defaults (stage 0's). Not every rule is in the schema: tests\test_task_schema.py checks
+# Its curriculum key puts a launch on app-rig-control's curriculum path for every mouse, the test mouse too: the launch is
+# refused ("Has No Curriculum") until the Mouse Curriculum page has saved
+# K:\config\curricula\coen-dome-navigation\task-abstract-corridor-opto-test.conditions.yml, and its stage then fills
+# curriculum at launch. The filled curriculum below is for a run from the editor, whose Go refuses an empty one. Not every rule is in the schema: tests\test_task_schema.py checks
 # this file against the pydantic model (src\ucl_open_coen_dome_navigation\task.py), which also says what each field does.
 taskParameters:
   rngSeed: null               # null = the workflow draws one at Go; each seed used is a RngSeed event in WorkflowData_Events
   # The curriculum stage these values came from, the task file's only record of the stage: app-rig-control fills it at launch
-  # (id, code, version, path, label, sha256), and Go refuses a task whose curriculum is empty or malformed. Empty here.
+  # (id, code, version, path, label, sha256), and Go refuses a task whose curriculum is empty or malformed. Filled here for
+  # the editor; a launch's stage replaces it.
   curriculum: { id: 3, code: S03A, version: test, path: A, label: Opto Test, sha256: none }
   # The trial mix, one whole value: each condition's relative chance and what its trials show, its set over the task's
   # values (any field but x-experiment-fields': visualStimulus.initialContrasts, 0 no grating; auditoryStimulus.initialLevelDbfs, mute no

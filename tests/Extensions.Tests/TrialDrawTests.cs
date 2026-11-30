@@ -129,7 +129,7 @@ static class Fixture
     /// <summary>The rules on a rig (Rig) with MATLAB Zapit's stand-in conditions file at this max ramp-down, ZapitDaq closed.</summary>
     public static TrialRules Setup(string taskText, bool hardware, double rampDown)
     {
-        return TrialRules.Create(taskText, Sweep(), RigYml(hardware), null, false, Conditions(rampDown), PulseWidthMs);
+        return TrialRules.Create(taskText, Sweep(), RigYml(hardware), null, false, Conditions(rampDown));
     }
 
     /// <summary>The stand-in MATLAB Zapit conditions file: four conditions at this max ramp-down.</summary>
@@ -137,9 +137,6 @@ static class Fixture
     {
         return path => new ZapitConditionsFile(new[] { "-0.7 1.5;-0.7 -1.5", "1.5 1;1.5 -1", "-4 2.4;-4 -2.4", "0.8 0.71" }, rampDown);
     }
-
-    /// <summary>rig.yml's ZapitTrigger pulse width, ms: long enough for every laser here (OptoExperiment's trigger-hold rule).</summary>
-    public const double PulseWidthMs = 60000;
 
     /// <summary>rig.yml: the speakers (Speakers) and a MATLAB Zapit block, hardware triggered or not, without Zapit-Bonsai's fields.</summary>
     public static LabRig RigYml(bool hardware = true)
@@ -154,7 +151,7 @@ static class Fixture
 
     public static TrialDraw Draw(string taskText, bool speakers = true)
     {
-        return new TrialDraw(taskText, Sweep(), speakers ? RigYml() : null, null, false, Conditions(RampDown), PulseWidthMs);
+        return new TrialDraw(taskText, Sweep(), speakers ? RigYml() : null, null, false, Conditions(RampDown));
     }
 
     /// <summary>rig.yml's speakerArray: left (-90 deg, channel 0), right (90, channel 1) and centre (0, channel 2), all at
@@ -281,25 +278,25 @@ public class TrialDrawTests
         Fixture.Opto(task);
         task.Optogenetics.Device = OptoDevice.ZapitBonsai;
         var text = Fixture.Text(task);
-        StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => TrialRules.Create(text, Fixture.Sweep(), Fixture.RigYml(), null, false, null, Fixture.PulseWidthMs)).Message, "no Zapit-Bonsai fields");
+        StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => TrialRules.Create(text, Fixture.Sweep(), Fixture.RigYml(), null, false, null)).Message, "no Zapit-Bonsai fields");
         var rig = Fixture.RigYml();
         rig.Zapit.Device = "Dev1";
-        StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => TrialRules.Create(text, Fixture.Sweep(), rig, null, false, null, Fixture.PulseWidthMs)).Message, "launch again with zapitBonsai");
+        StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => TrialRules.Create(text, Fixture.Sweep(), rig, null, false, null)).Message, "launch again with zapitBonsai");
         Fixture.Opto(task);
-        StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => TrialRules.Create(Fixture.Text(task), Fixture.Sweep(), rig, null, true, Fixture.Conditions(Fixture.RampDown), Fixture.PulseWidthMs)).Message, "launch again with zapitMatlab");
+        StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => TrialRules.Create(Fixture.Text(task), Fixture.Sweep(), rig, null, true, Fixture.Conditions(Fixture.RampDown))).Message, "launch again with zapitMatlab");
         Assert.AreEqual(OpenRigs.Opto.OptoDevice.ZapitMatlab, Fixture.Setup(task).OptoDevice);
     }
 
     [TestMethod]
-    public void TheTriggerPulseMustOutlastTheLaserOnAHardwareTriggeredRig()
+    public void TheTriggerPulseWidthIsDerivedFromTheTask()
     {
-        // OptoExperiment's trigger-hold rule: stage 4's 12.35 s cap, the 0.5 s ramp-down and a 1 s margin need a 13850 ms pulse.
+        // OptoExperiment.TriggerPulseWidthMs, which OptoTrials writes at Go: stage 4 with MATLAB Zapit's 0.5 s ramp-down on a
+        // hardware-triggered rig (a 13.8 s buffer and 1 s: 14800 ms); 0 on a software-triggered one, whose ZapitTrigger line is unused.
         var task = Fixture.Task(4);
         Fixture.Opto(task);
         var text = Fixture.Text(task);
-        StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => TrialRules.Create(text, Fixture.Sweep(), Fixture.RigYml(), null, false, Fixture.Conditions(Fixture.RampDown), 10000)).Message, "make it at least 13850");
-        TrialRules.Create(text, Fixture.Sweep(), Fixture.RigYml(), null, false, Fixture.Conditions(Fixture.RampDown), 15000);
-        TrialRules.Create(text, Fixture.Sweep(), Fixture.RigYml(false), null, false, Fixture.Conditions(Fixture.RampDown), double.NaN);   // software triggered: no line
+        Assert.AreEqual(14800, TrialRules.Create(text, Fixture.Sweep(), Fixture.RigYml(), null, false, Fixture.Conditions(Fixture.RampDown)).TriggerPulseWidthMs);
+        Assert.AreEqual(0, TrialRules.Create(text, Fixture.Sweep(), Fixture.RigYml(false), null, false, Fixture.Conditions(Fixture.RampDown)).TriggerPulseWidthMs);
     }
 
     [TestMethod]

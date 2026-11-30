@@ -114,21 +114,21 @@ public class TrialRules : ITrialRules<Trial, StimulusFrame, TrialOutcome>, IStim
     double cutoffTime;  // the first step's Harp time at which a cutoff left neither the tone nor the grating playing; NaN: none
     bool ended;         // the outcome has come: a stimulus cut off stays off (AfterOutcome)
 
-    /// <summary>The rules for a task file's text on rig.yml (its speakerArray places initialAzimuthsDeg; its zapit block and
-    /// ZapitTrigger pulse the opto checks), with the Zapit bank loaded at Go (null: none), whether ZapitDaq opened at launch,
-    /// MATLAB Zapit's conditions file read by readConditions (null: ZapitConditions.Check reads it) and the rig's ZapitTrigger
-    /// pulse width in ms (OptoExperiment.TriggerPulseWidthMs; NaN: none); throws naming every problem (TrialDraw.CheckTask, OptoExperiment.Create).</summary>
-    public TrialRules(string taskText, Sweep sweep, LabRig rig, ZapitBank bank, bool zapitDaqOpen, Func<string, ZapitConditionsFile> readConditions, double triggerPulseWidthMs)
+    /// <summary>The rules for a task file's text on rig.yml (its speakerArray places initialAzimuthsDeg; its zapit block
+    /// the opto checks), with the Zapit bank loaded at Go (null: none), whether ZapitDaq opened at launch,
+    /// MATLAB Zapit's conditions file read by readConditions (null: ZapitConditions.Check reads it); throws naming every problem
+    /// (TrialDraw.CheckTask, OptoExperiment.Create).</summary>
+    public TrialRules(string taskText, Sweep sweep, LabRig rig, ZapitBank bank, bool zapitDaqOpen, Func<string, ZapitConditionsFile> readConditions)
     {
         this.sweep = sweep;
-        draw = new TrialDraw(taskText, sweep, rig, bank, zapitDaqOpen, readConditions, triggerPulseWidthMs);
+        draw = new TrialDraw(taskText, sweep, rig, bank, zapitDaqOpen, readConditions);
         task = draw.Task;
     }
 
     /// <summary>The rules for a task file's text (TaskText), as the constructor.</summary>
-    public static TrialRules Create(string taskText, Sweep sweep, LabRig rig, ZapitBank bank, bool zapitDaqOpen, Func<string, ZapitConditionsFile> readConditions, double triggerPulseWidthMs)
+    public static TrialRules Create(string taskText, Sweep sweep, LabRig rig, ZapitBank bank, bool zapitDaqOpen, Func<string, ZapitConditionsFile> readConditions)
     {
-        return new TrialRules(taskText, sweep, rig, bank, zapitDaqOpen, readConditions, triggerPulseWidthMs);
+        return new TrialRules(taskText, sweep, rig, bank, zapitDaqOpen, readConditions);
     }
 
     /// <summary>The stage as code-version (S03A-k7f2) from the task file's curriculum, which the check has found well formed.</summary>
@@ -168,6 +168,10 @@ public class TrialRules : ITrialRules<Trial, StimulusFrame, TrialOutcome>, IStim
 
     /// <summary>The experiment's opto device (optogenetics.device), which ZapitOpto and OptoTrials run it on.</summary>
     public OptoDevice OptoDevice { get { return draw.Opto.Device; } }
+
+    /// <summary>The ZapitTrigger line's pulse width in ms, derived from the task (OptoExperiment.TriggerPulseWidthMs; 0 when the
+    /// line is unused), which OptoTrials writes at Go.</summary>
+    public int TriggerPulseWidthMs { get { return draw.Opto.TriggerPulseWidthMs; } }
 
     public Trial Draw(TrialOutcome previous)
     {
@@ -400,11 +404,11 @@ public class TrialDraw
 
     /// <summary>The draw for the task file's text (TaskText), checked by CheckTask, on rig.yml (null: no speakers, no zapit
     /// block), its optogenetics checked by OptoExperiment.Create (see TrialRules' constructor).</summary>
-    public TrialDraw(string taskText, Sweep sweep, LabRig rig, ZapitBank bank, bool zapitDaqOpen, Func<string, ZapitConditionsFile> readConditions, double triggerPulseWidthMs)
+    public TrialDraw(string taskText, Sweep sweep, LabRig rig, ZapitBank bank, bool zapitDaqOpen, Func<string, ZapitConditionsFile> readConditions)
     {
         speakers = rig == null ? null : rig.SpeakerArray;
         conditions = CheckTask(taskText, sweep, speakers, out task);
-        Opto = OptoExperiment.Create(task, conditions, rig, bank, zapitDaqOpen, readConditions, triggerPulseWidthMs);
+        Opto = OptoExperiment.Create(task, conditions, rig, bank, zapitDaqOpen, readConditions);
         if (Opto.Problems.Count > 0) throw new InvalidOperationException("The task cannot be run: " + string.Join("; ", Opto.Problems) + ".");
         Seed = RngSeed.Resolve(task.RngSeed);
         random = new Random(Seed);
@@ -623,7 +627,7 @@ public class ReadTask
 }
 
 [Combinator]
-[Description("Checks the task at Go and makes the rules the trials are drawn from and run by. Inputs: (the task file's text, TaskText; rig.yml; sweep), Zapit's bank (Zapit.Bank) and ZapitRig (a value when ZapitDaq opened at launch); the task is read as ReadTask reads it and its conditions built over the text as written; rig.yml's speakerArray places initialAzimuthsDeg's nearest speaker. Stops the workflow on a task whose curriculum is empty or malformed, a trial condition that cannot be built (its set and pairs over the task's values, every combination), a reward zone outside the track's tones or the optogenetics rules (OpenRigs.Opto OptoExperiment: the device against the rig and what opened at launch, the lead, the outcome cap, the bank or the MATLAB conditions file, the laser limit and the ZapitTrigger pulse). A real mouse on a rig without hardware triggering is lib-open-rigs' ConnectZapit's refusal.")]
+[Description("Checks the task at Go and makes the rules the trials are drawn from and run by. Inputs: (the task file's text, TaskText; rig.yml; sweep), Zapit's bank (Zapit.Bank) and ZapitRig (a value when ZapitDaq opened at launch); the task is read as ReadTask reads it and its conditions built over the text as written; rig.yml's speakerArray places initialAzimuthsDeg's nearest speaker. Stops the workflow on a task whose curriculum is empty or malformed, a trial condition that cannot be built (its set and pairs over the task's values, every combination), a reward zone outside the track's tones or the optogenetics rules (OpenRigs.Opto OptoExperiment: the device against the rig and what opened at launch, the lead, the outcome cap, the bank or the MATLAB conditions file, the laser limit and the ZapitTrigger pulse width, at most 65535 ms). A real mouse on a rig without hardware triggering is lib-open-rigs' ConnectZapit's refusal.")]
 [WorkflowElementCategory(ElementCategory.Transform)]
 public class CheckTaskAtGo
 {
@@ -634,7 +638,7 @@ public class CheckTaskAtGo
         // AsyncSubject settled at launch: a value when ZapitDaq opened, none when it stayed closed.
         var opened = zapitRig.Select(_ => true).Concat(Observable.Return(false)).Take(1);
         return bank.StartWith((ZapitBank)null).CombineLatest(source, (loaded, input) => Tuple.Create(input, loaded)).Take(1)
-            .Zip(opened, (x, daq) => TrialRules.Create(x.Item1.Item1, x.Item1.Item3, x.Item1.Item2, x.Item2, daq, null, OptoExperiment.TriggerPulseWidthMs(x.Item1.Item2)));
+            .Zip(opened, (x, daq) => TrialRules.Create(x.Item1.Item1, x.Item1.Item3, x.Item1.Item2, x.Item2, daq, null));
     }
 }
 

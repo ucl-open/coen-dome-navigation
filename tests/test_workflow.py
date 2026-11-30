@@ -150,7 +150,7 @@ def test_the_opto_devices_are_the_lib_s_includes():
     for built in ('"trl:ZapitTrialCommand"', '"zap:StopZapit"', f'"{lint.SET_ZAPIT_TRIGGER_LINE}"', "<Name>Optogenetics?<", "<Name>LaserBackstop<"):
         assert built not in TEXT, built
     logic = (ROOT / "src" / "Extensions" / "TrialLogic.cs").read_text(encoding="utf-8-sig")
-    assert "OptoExperiment.Create(" in logic and "OptoExperiment.TriggerPulseWidthMs(" in logic and "ZapitOpto.Observe<" in logic
+    assert "OptoExperiment.Create(" in logic and "draw.Opto.TriggerPulseWidthMs" in logic and "ZapitOpto.Observe<" in logic
 
 
 def test_the_trial_loop_starts_on_the_clock_thread():

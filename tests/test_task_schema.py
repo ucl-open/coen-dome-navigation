@@ -437,7 +437,8 @@ def test_a_device_without_a_response_window_is_refused(device):
 
 def test_the_opto_test_file_runs_every_device():
     # config/task-abstract-corridor-opto-test.yml, for a laser run on a rig: a 12 s response window (stage 3's values) and
-    # a filled curriculum, so it launches with no Mouse Curriculum of its own; each device passes the model and the schema.
+    # a filled curriculum for a run from the editor (a launch needs its own Mouse Curriculum); each device passes the model
+    # and the schema.
     doc = yaml.safe_load(OPTO_TEST.read_text(encoding="utf-8"))
     params = doc["taskParameters"]
     assert params["trialStructure"]["responseWindowSeconds"] == 12 and params["optogenetics"]["laserEnd"] == "outcome"

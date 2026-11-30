@@ -236,7 +236,7 @@ wheels = [
 [[package]]
 name = "open-rigs"
 version = "0.0.0"
-source = { git = "https://github.com/Coen-Lab/lib-open-rigs?rev=8e3041fd9031d1fc4cb71ec4b2b2fe0b3d18061f#8e3041fd9031d1fc4cb71ec4b2b2fe0b3d18061f" }
+source = { git = "https://github.com/Coen-Lab/lib-open-rigs?rev=d9c19f92710c3483fa8cf9111eff91ce794a8e93#d9c19f92710c3483fa8cf9111eff91ce794a8e93" }
 dependencies = [
     { name = "jsonschema" },
     { name = "pydantic" },
@@ -558,7 +558,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "numpy" },
-    { name = "open-rigs", git = "https://github.com/Coen-Lab/lib-open-rigs?rev=8e3041fd9031d1fc4cb71ec4b2b2fe0b3d18061f" },
+    { name = "open-rigs", git = "https://github.com/Coen-Lab/lib-open-rigs?rev=d9c19f92710c3483fa8cf9111eff91ce794a8e93" },
 ]
 
 [package.metadata.requires-dev]

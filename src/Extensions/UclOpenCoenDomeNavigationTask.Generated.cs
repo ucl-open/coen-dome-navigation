@@ -491,7 +491,7 @@ namespace UclOpenCoenDomeNavigationTask
     (OpenRigs.Opto OptoExperiment, open_rigs.rigs.opto optogenetics_problems).")]
     [Bonsai.WorkflowElementCategoryAttribute(Bonsai.ElementCategory.Source)]
     [Bonsai.CombinatorAttribute(MethodName="Generate")]
-    public partial class OptogeneticsSettings : @object
+    public partial class OptogeneticsSettings
     {
     
         private OptoDevice _device;
@@ -517,8 +517,7 @@ namespace UclOpenCoenDomeNavigationTask
             _laserEnd = LaserEndMode.Outcome;
         }
     
-        protected OptogeneticsSettings(OptogeneticsSettings other) : 
-                base(other)
+        protected OptogeneticsSettings(OptogeneticsSettings other)
         {
             _device = other._device;
             _zapitConditionsPath = other._zapitConditionsPath;
@@ -693,12 +692,8 @@ namespace UclOpenCoenDomeNavigationTask
             return System.Reactive.Linq.Observable.Select(source, _ => new OptogeneticsSettings(this));
         }
     
-        protected override bool PrintMembers(System.Text.StringBuilder stringBuilder)
+        protected virtual bool PrintMembers(System.Text.StringBuilder stringBuilder)
         {
-            if (base.PrintMembers(stringBuilder))
-            {
-                stringBuilder.Append(", ");
-            }
             stringBuilder.Append("Device = " + _device + ", ");
             stringBuilder.Append("ZapitConditionsPath = " + _zapitConditionsPath + ", ");
             stringBuilder.Append("LaserPowerMw = " + _laserPowerMw + ", ");
@@ -708,6 +703,19 @@ namespace UclOpenCoenDomeNavigationTask
             stringBuilder.Append("LaserEnd = " + _laserEnd + ", ");
             stringBuilder.Append("LaserDurationSeconds = " + _laserDurationSeconds);
             return true;
+        }
+    
+        public override string ToString()
+        {
+            System.Text.StringBuilder stringBuilder = new System.Text.StringBuilder();
+            stringBuilder.Append(GetType().Name);
+            stringBuilder.Append(" { ");
+            if (PrintMembers(stringBuilder))
+            {
+                stringBuilder.Append(" ");
+            }
+            stringBuilder.Append("}");
+            return stringBuilder.ToString();
         }
     }
 

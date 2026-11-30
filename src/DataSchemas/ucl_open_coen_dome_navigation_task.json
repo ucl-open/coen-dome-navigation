@@ -122,66 +122,21 @@
     },
     "OptogeneticsSettings": {
       "additionalProperties": false,
-      "allOf": [
-        {
-          "if": {
-            "properties": {
-              "device": {
-                "enum": [
-                  "zapitBonsai",
-                  "zapitMatlab"
-                ]
-              }
-            },
-            "required": [
-              "device"
-            ]
-          },
-          "then": {
-            "properties": {
-              "zapitConditionsPath": {
-                "minLength": 1
-              },
-              "laserPowerMw": {
-                "type": "number"
-              }
-            },
-            "required": [
-              "laserPowerMw"
+      "description": "Optogenetics (the lab's block, open_rigs.rigs.opto Optogenetics): device none, zapitBonsai or zapitMatlab, and the\nlaser until the outcome only (LASER_ENDS). The laser starts at the trigger, laserToStimulusSeconds before the first tone\npip (stimulus onset; after it if negative), and stops at the trial's outcome, or at a cap derived at Go (the longest\nstimulusToResponseWindowSeconds plus responseWindowSeconds plus laserToStimulusSeconds any weighted condition can draw, plus\n0.25 s), so a device needs a response window in every condition. The lead, ramp-down and laser-limit rules are the lib's\n(OpenRigs.Opto OptoExperiment, open_rigs.rigs.opto optogenetics_problems).",
+      "if": {
+        "additionalProperties": true,
+        "properties": {
+          "device": {
+            "enum": [
+              "zapitBonsai",
+              "zapitMatlab"
             ]
           }
         },
-        {
-          "else": {
-            "properties": {
-              "laserDurationSeconds": {
-                "type": "number"
-              }
-            },
-            "required": [
-              "laserDurationSeconds"
-            ]
-          },
-          "if": {
-            "properties": {
-              "laserEnd": {
-                "const": "outcome"
-              }
-            },
-            "required": [
-              "laserEnd"
-            ]
-          },
-          "then": {
-            "properties": {
-              "laserDurationSeconds": {
-                "type": "null"
-              }
-            }
-          }
-        }
-      ],
-      "description": "Optogenetics (the lab's block, open_rigs.rigs.opto Optogenetics): device none, zapitBonsai or zapitMatlab, and the\nlaser until the outcome only (LASER_ENDS). The laser starts at the trigger, laserToStimulusSeconds before the first tone\npip (stimulus onset; after it if negative), and stops at the trial's outcome, or at a cap derived at Go (the longest\nstimulusToResponseWindowSeconds plus responseWindowSeconds plus laserToStimulusSeconds any weighted condition can draw, plus\n0.25 s), so a device needs a response window in every condition. The lead, ramp-down and laser-limit rules are the lib's\n(OpenRigs.Opto OptoExperiment, open_rigs.rigs.opto optogenetics_problems).",
+        "required": [
+          "device"
+        ]
+      },
       "properties": {
         "device": {
           "$ref": "#/$defs/OptoDevice",
@@ -253,6 +208,20 @@
         "laserToStimulusSeconds",
         "trialsBeforeLaser"
       ],
+      "then": {
+        "additionalProperties": true,
+        "properties": {
+          "zapitConditionsPath": {
+            "minLength": 1
+          },
+          "laserPowerMw": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "laserPowerMw"
+        ]
+      },
       "title": "OptogeneticsSettings",
       "type": "object"
     },

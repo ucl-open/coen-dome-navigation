@@ -12,7 +12,7 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.13.0" />
     <PackageReference Include="MSTest.TestAdapter" Version="3.8.3" />
     <PackageReference Include="MSTest.TestFramework" Version="3.8.3" />
-    <PackageReference Include="OpenRigs.Opto" Version="0.1.1-coen-lab.1" />
+    <PackageReference Include="OpenRigs.Opto" Version="0.1.1-coen-lab.2" />
     <PackageReference Include="OpenRigs.Opto.ZapitBonsai" Version="0.1.1-coen-lab.19" />
   </ItemGroup>
 
