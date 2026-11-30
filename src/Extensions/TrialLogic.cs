@@ -1,9 +1,10 @@
 using Bonsai;
 using OpenRigs.Core;
 using OpenRigs.Trials;
-using OpenRigs.Opto.ZapitMatlab;
+using OpenRigs.Opto;
 using OpenRigs.Devices;
-using OpenRigs.Devices.Zapit;
+using OpenRigs.Devices.Zapit;   // MATLAB Zapit's ZapitReply and conditions file: goes when MATLAB Zapit is retired
+using OpenRigs.Zapit;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -14,6 +15,7 @@ using OpenRigs.Devices.Rigs;
 using UclOpenCoenDomeNavigationTask;
 using YamlDotNet.RepresentationModel;
 using BuiltTrialCondition = OpenRigs.Trials.BuiltTrialCondition<UclOpenCoenDomeNavigationTask.UclOpenCoenDomeNavigationTaskParameters>;
+using OptoDevice = OpenRigs.Opto.OptoDevice;
 
 // The task in tested C#: each trial's draw, its timing and its run along the virtual track, as the rules
 // lib-open-rigs' TrialLoop runs on the Harp clock (RunTrials). main.bonsai drives the hardware from the loop's events;
@@ -89,8 +91,8 @@ public class TrialOutcome : OpenRigs.Trials.TrialOutcome<TrialRow>
 /// <summary>
 /// This task's rules for lib-open-rigs' TrialLoop, with everything fixed for the experiment that the trials are
 /// drawn from and run on. The loop times each trial: its interval from the last outcome plus its timeout when penalised
-/// (trial 1 from the first clock tick), a hardware-triggered Zapit armed during it once the last trial's trigger
-/// line has fallen, the trial start (step 0) at the interval's end less the lead, max(laserToStimulusSeconds,
+/// (trial 1 from the first clock tick), the experiment's opto device (optogenetics.device; OpenRigs.Opto OptoExperiment)
+/// armed during it once the last trial's trigger line has fallen, the trial start (step 0) at the interval's end less the lead, max(laserToStimulusSeconds,
 /// -spouts.stimulusToSpoutsInSeconds unless alwaysIn, 0), or later until the quiet waits hold, the SpoutsIn cue stimulusToSpoutsInSeconds
 /// from the first pip and the SpoutsOut cue spouts.rewardConsumptionSeconds into the next interval (OpenRigs.Trials Spouts), the
 /// trigger laserToStimulusSeconds before the first pip, the first pip the lead after the start, and the StimulusOff
@@ -98,17 +100,13 @@ public class TrialOutcome : OpenRigs.Trials.TrialOutcome<TrialRow>
 /// start's grid, the left spout's licks from the first pip, the end of the track, and the outcome; after the outcome, until
 /// the StimulusOff, the tone and grating go on following the wheel and the auto-progress (AfterOutcome).
 /// </summary>
-public class TrialRules : ITrialRules<Trial, StimulusFrame, TrialOutcome>, IStimulusAfterOutcome<Trial, StimulusFrame>
+public class TrialRules : ITrialRules<Trial, StimulusFrame, TrialOutcome>, IStimulusAfterOutcome<Trial, StimulusFrame>, IOptoRules
 {
     public const double StepSeconds = 0.05;       // task.py STEP_SECONDS
-    public const double LaserCapMarginSeconds = 0.25; // task.py LASER_CAP_MARGIN_SECONDS
-    public const double MaxLeadSeconds = 0.2;            // task.py MAX_LEAD_SECONDS: the furthest the trigger may come before the first pip
-    public const double UnlimitedWindowTriggerAfterSeconds = 2.0; // task.py UNLIMITED_WINDOW_TRIGGER_AFTER_SECONDS: the furthest after the first pip it may come on a stage without responseWindowSeconds
 
     readonly UclOpenCoenDomeNavigationTaskParameters task;
     readonly Sweep sweep;
     readonly TrialDraw draw;
-    readonly LaserTiming laser;
     VirtualTrack track;
     StimulusFrame last;
     int nextStep, wrongLicks;
@@ -116,24 +114,21 @@ public class TrialRules : ITrialRules<Trial, StimulusFrame, TrialOutcome>, IStim
     double cutoffTime;  // the first step's Harp time at which a cutoff left neither the tone nor the grating playing; NaN: none
     bool ended;         // the outcome has come: a stimulus cut off stays off (AfterOutcome)
 
-    /// <summary>The rules for a task file's text; zapitConditions gives a conditions file's count and max ramp-down in
-    /// seconds (null: ZapitConditions.Check reads the file).</summary>
-    public TrialRules(string taskText, Sweep sweep, bool hardwareTriggered, Func<string, ZapitConditionsFile> zapitConditions, EqualisedSpeakerArray speakers = null)
+    /// <summary>The rules for a task file's text on rig.yml (its speakerArray places initialAzimuthsDeg; its zapit block
+    /// the opto checks), with the Zapit bank loaded at Go (null: none), whether ZapitDaq opened at launch,
+    /// MATLAB Zapit's conditions file read by readConditions (null: ZapitConditions.Check reads it); throws naming every problem
+    /// (TrialDraw.CheckTask, OptoExperiment.Create).</summary>
+    public TrialRules(string taskText, Sweep sweep, LabRig rig, ZapitBank bank, bool zapitDaqOpen, Func<string, ZapitConditionsFile> readConditions)
     {
         this.sweep = sweep;
-        draw = new TrialDraw(taskText, sweep, zapitConditions, speakers);
+        draw = new TrialDraw(taskText, sweep, rig, bank, zapitDaqOpen, readConditions);
         task = draw.Task;
-        // Every StartStimulus continuous: the laser on from the trigger until the outcome or LaserCap (the cap derived at
-        // Go), the trigger line (and the masking light on it) held the conditions file's max ramp-down past the outcome,
-        // the next trial armed once it falls.
-        laser = task.Optogenetics.Enabled ? LaserTiming.UntilOutcome(hardwareTriggered, draw.MaxRampDownSeconds, draw.LaserCapSeconds) : null;
     }
 
-    /// <summary>The rules for a task file's text (TaskText) with the sweep, Zapit's hardware triggering and rig.yml's speakerArray
-    /// (null: none, so only initialAzimuthsDeg "all"); throws naming every problem (TrialDraw.CheckTask).</summary>
-    public static TrialRules Create(string taskText, Sweep sweep, bool hardwareTriggered, Func<string, ZapitConditionsFile> zapitConditions, EqualisedSpeakerArray speakers = null)
+    /// <summary>The rules for a task file's text (TaskText), as the constructor.</summary>
+    public static TrialRules Create(string taskText, Sweep sweep, LabRig rig, ZapitBank bank, bool zapitDaqOpen, Func<string, ZapitConditionsFile> readConditions)
     {
-        return new TrialRules(taskText, sweep, hardwareTriggered, zapitConditions, speakers);
+        return new TrialRules(taskText, sweep, rig, bank, zapitDaqOpen, readConditions);
     }
 
     /// <summary>The stage as code-version (S03A-k7f2) from the task file's curriculum, which the check has found well formed.</summary>
@@ -167,8 +162,16 @@ public class TrialRules : ITrialRules<Trial, StimulusFrame, TrialOutcome>, IStim
     /// logged once at trial 1's start (LogRngSeed).</summary>
     public int Seed { get { return draw.Seed; } }
 
-    /// <summary>The laser in an optogenetics experiment (the trigger line only rises in one); null without.</summary>
-    public LaserTiming Laser { get { return laser; } }
+    /// <summary>The laser with a device (OptoExperiment.Laser: until the outcome, at most the cap derived at Go; the trigger line
+    /// only rises with one); null with none.</summary>
+    public LaserTiming Laser { get { return draw.Opto.Laser; } }
+
+    /// <summary>The experiment's opto device (optogenetics.device), which ZapitOpto and OptoTrials run it on.</summary>
+    public OptoDevice OptoDevice { get { return draw.Opto.Device; } }
+
+    /// <summary>The ZapitTrigger line's pulse width in ms, derived from the task (OptoExperiment.TriggerPulseWidthMs; 0 with device
+    /// none), which OptoTrials writes at Go.</summary>
+    public int TriggerPulseWidthMs { get { return draw.Opto.TriggerPulseWidthMs; } }
 
     public Trial Draw(TrialOutcome previous)
     {
@@ -197,8 +200,8 @@ public class TrialRules : ITrialRules<Trial, StimulusFrame, TrialOutcome>, IStim
             LickQuietSeconds = structure.LickQuietSeconds,
             WheelQuietSeconds = structure.WheelQuietSeconds,
             WheelQuietCm = structure.WheelQuietCm,
-            // Every trial of an optogenetics experiment sends Zapit a condition; laser-off trials at 0 mW (Pip, decision 11).
-            Laser = task.Optogenetics.Enabled,
+            // Every trial of an experiment with a device is sent a condition; laser-off trials at 0 mW (Pip, decision 11).
+            Laser = draw.Opto.On,
             ResponseDelaySeconds = structure.StimulusToResponseWindowSeconds,
             ResponseWindowSeconds = structure.ResponseWindowSeconds ?? double.PositiveInfinity,
             // The spouts' cues (SpoutCommands moves them; with alwaysIn only the SpoutsIn cue's SpoutsIn, where they already are, and no lead).
@@ -390,52 +393,23 @@ public class TrialDraw
     readonly EqualisedSpeakerArray speakers;
     readonly List<BuiltTrialCondition> conditions;
     readonly Random random;
-    readonly ZapitConditionsFile zapitConditionsFile;   // null without optogenetics
     int drawn;
 
     /// <summary>The seed the random stream started from: the task's rngSeed, or one drawn when it is null.</summary>
     public int Seed { get; private set; }
 
-    /// <summary>The Zapit conditions file's max ramp-down, in seconds: how long the trigger line is held past the outcome
-    /// (0 without optogenetics).</summary>
-    public double MaxRampDownSeconds { get; private set; }
+    /// <summary>The experiment's optogenetics (OpenRigs.Opto OptoExperiment): the device, the lead, the laser until the outcome
+    /// capped at the longest trigger to response window's close plus 0.25 s, the limits, and each trial's draw.</summary>
+    public OptoExperiment Opto { get; private set; }
 
-    /// <summary>The laser's cap from the trigger, derived at Go: the max responseWindowSeconds + laserToStimulusSeconds any
-    /// weighted combination can draw, plus TrialRules.LaserCapMarginSeconds (infinity without optogenetics).</summary>
-    public double LaserCapSeconds { get; private set; }
-
-    /// <summary>The draw for the task file's text (TaskText), checked by CheckTask; zapitConditions gives a conditions file's
-    /// count and max ramp-down (null: ZapitConditions.Check reads it). With optogenetics, refuses a ramp-down that leaves
-    /// the trigger line up past the next trial's arming in any combination.</summary>
-    public TrialDraw(string taskText, Sweep sweep, Func<string, ZapitConditionsFile> zapitConditions, EqualisedSpeakerArray speakers = null)
+    /// <summary>The draw for the task file's text (TaskText), checked by CheckTask, on rig.yml (null: no speakers, no zapit
+    /// block), its optogenetics checked by OptoExperiment.Create (see TrialRules' constructor).</summary>
+    public TrialDraw(string taskText, Sweep sweep, LabRig rig, ZapitBank bank, bool zapitDaqOpen, Func<string, ZapitConditionsFile> readConditions)
     {
-        this.speakers = speakers;
+        speakers = rig == null ? null : rig.SpeakerArray;
         conditions = CheckTask(taskText, sweep, speakers, out task);
-        var opto = task.Optogenetics;
-        LaserCapSeconds = double.PositiveInfinity;
-        if (opto.Enabled)
-        {
-            var file = zapitConditions != null ? zapitConditions(opto.ZapitConditionsPath) : ZapitConditions.Check(opto.ZapitConditionsPath);
-            zapitConditionsFile = file;
-            MaxRampDownSeconds = file.MaxRampDownSeconds;
-            var weighted = Weighted(conditions).ToList();
-            LaserCapSeconds = weighted.Max(c => c.Task.TrialStructure.StimulusToResponseWindowSeconds + c.Task.TrialStructure.ResponseWindowSeconds.Value + c.Task.Optogenetics.LaserToStimulusSeconds) + TrialRules.LaserCapMarginSeconds;
-            var problems = new List<string>();
-            foreach (var condition in conditions)
-            {
-                foreach (var combination in condition.Combinations)
-                {
-                    var p = combination.Task;
-                    var holdMax = p.TrialStructure.ItiMinSeconds - p.Optogenetics.LaserToStimulusSeconds - ZapitTrial.ReplyMarginSeconds;
-                    if (MaxRampDownSeconds > holdMax + 1e-9)
-                    {
-                        problems.Add(string.Format("{0}: the Zapit conditions file's max ramp-down ({1} s) must be at most {2} s (itiMinSeconds - laserToStimulusSeconds - {3} s): the trigger line is held that long past the outcome, the next trial is armed once it falls, and Zapit's reply needs {3} s before its trigger",
-                            condition.Where + (combination.Picks.Length == 0 ? "" : " with " + combination.Picks), MaxRampDownSeconds, holdMax, ZapitTrial.ReplyMarginSeconds));
-                    }
-                }
-            }
-            if (problems.Count > 0) throw new InvalidOperationException("The task cannot be run: " + string.Join("; ", problems.Distinct()) + ".");
-        }
+        Opto = OptoExperiment.Create(task, conditions, rig, bank, zapitDaqOpen, readConditions);
+        if (Opto.Problems.Count > 0) throw new InvalidOperationException("The task cannot be run: " + string.Join("; ", Opto.Problems) + ".");
         Seed = RngSeed.Resolve(task.RngSeed);
         random = new Random(Seed);
     }
@@ -559,20 +533,11 @@ public class TrialDraw
         foreach (var p in TaskBlocks.AutoRewardProblems(task.AutoRewardProbability)) problems.Add(p);
         foreach (var p in TaskBlocks.LaserOnProbabilityProblems(task.Optogenetics.LaserOnProbability)) problems.Add("optogenetics." + p);
         foreach (var p in TaskBlocks.ResponseWindowProblems(structure.ResponseWindowSeconds)) problems.Add("trialStructure." + p);
-        // The lead: the first pip comes max(laserToStimulusSeconds, 0) after the trial start in every experiment, the
-        // trigger laserToStimulusSeconds before the first pip; whole steps, at most 0.2 s before it, inside the shortest interval
-        // with Zapit's reply margin, and no later after it than the response window.
-        var lead = task.Optogenetics.LaserToStimulusSeconds;
-        var leadSteps = lead / TrialRules.StepSeconds;
-        if (!(Math.Abs(leadSteps - Math.Round(leadSteps)) < 1e-6)) problems.Add("optogenetics.laserToStimulusSeconds must be a whole number of 0.05 s steps");
-        if (lead > TrialRules.MaxLeadSeconds + 1e-9) problems.Add(string.Format("optogenetics.laserToStimulusSeconds ({0} s) must be at most {1} s", lead, TrialRules.MaxLeadSeconds));
-        var leadProblem = ZapitTrial.LeadProblem(lead, structure.ItiMinSeconds);
-        if (leadProblem != null) problems.Add(leadProblem);
+        // The lead's rules (whole 0.05 s steps on the pips' grid, at most 0.2 s, the arm time inside the shortest interval, the
+        // trigger no later than the response window's close) are OptoExperiment.Create's, on every combination and device.
         // The response window opens stimulusToResponseWindowSeconds after the first pip (licks before it not counted).
         var delay = structure.StimulusToResponseWindowSeconds;
         number("trialStructure.stimulusToResponseWindowSeconds", delay, false);
-        var after = delay + (structure.ResponseWindowSeconds ?? TrialRules.UnlimitedWindowTriggerAfterSeconds);
-        if (-lead > after + 1e-9) problems.Add(string.Format("optogenetics.laserToStimulusSeconds ({0} s) puts the trigger more than {1} s after the first pip, past the {2}", lead, after, structure.ResponseWindowSeconds.HasValue ? "close of the response window (stimulusToResponseWindowSeconds + responseWindowSeconds)" : "limit without responseWindowSeconds"));
         // The spouts and the stimulus off, the lab's checks (OpenRigs.Trials Spouts.Problems, StimulusTiming.Problems; task.py's
         // same): a positive stimulusToSpoutsInSeconds at most the response window's opening; a negative one, the trial's lead,
         // in whole steps (the pips' grid); the stimulus off before the soonest next one (its soonest outcome the response
@@ -588,13 +553,7 @@ public class TrialDraw
             problems.Add("stimulusCutoff.stimuli is " + off.Stimuli + " but stimulusCutoff.trackFractions is empty or not all above 0 and at most 1");
         // The reward zone lies in the tones the track plays: above its start, at most its top (Sweep.TrackEndHz, 24 kHz).
         if (!(task.RewardZoneMinHz > sweep.StartHz && task.RewardZoneMinHz < task.RewardZoneMaxHz && task.RewardZoneMaxHz <= sweep.TrackEndHz)) problems.Add(string.Format("the reward zone ({0} to {1} Hz) is not inside the track's tones ({2} to {3} Hz)", task.RewardZoneMinHz, task.RewardZoneMaxHz, sweep.StartHz, sweep.TrackEndHz));
-        var opto = task.Optogenetics;
-        if (opto.Enabled)
-        {
-            if (!(opto.LaserPowerMw > 0)) problems.Add("optogenetics.laserPowerMw must be a power in mW above 0 with optogenetics on");
-            // The laser's cap is derived from the response window (TrialDraw.LaserCapSeconds).
-            if (!structure.ResponseWindowSeconds.HasValue) problems.Add("optogenetics needs trialStructure.responseWindowSeconds: the laser's cap is derived from it");
-        }
+        // The device, power, conditions file and the laser's cap (a response window with a device) are OptoExperiment.Create's.
     }
 
     public Trial Next()
@@ -634,13 +593,8 @@ public class TrialDraw
             t.auditoryInitialAzimuthDeg = speaker.Position.Azimuth;
             t.auditoryInitialElevationDeg = speaker.Position.Elevation;
         }
-        if (task.Optogenetics.Enabled)
-        {
-            // Every trial sends Zapit a condition; laser-off trials at 0 mW (Pip, decision 11).
-            var opto = p.Optogenetics;
-            ZapitTrial.Draw(random, t.trialNumber, zapitConditionsFile, opto.TrialsBeforeLaser, opto.LaserOnProbability, opto.LaserPowerMw.Value,
-                out t.laserCondition, out t.laserPointsMm, out t.laserOn, out t.laserPowerMw);
-        }
+        // With a device every trial is sent a condition, laser-off trials at 0 mW (Pip, decision 11); with none the stream is untouched.
+        Opto.Draw(random, t.trialNumber, p.Optogenetics, out t.laserCondition, out t.laserPointsMm, out t.laserOn, out t.laserPowerMw);
         // The reward: a large one with the combination's largeProbability.
         var large = random.NextDouble() < p.Reward.LargeProbability;
         t.rewardOfferedUl = large ? p.Reward.SizeUl * p.Reward.LargeMultiplier : p.Reward.SizeUl;
@@ -673,24 +627,29 @@ public class ReadTask
 }
 
 [Combinator]
-[Description("Checks the task at Go and makes the rules the trials are drawn from and run by. Input: (the task file's text, TaskText; rig.yml; sweep); the task is read as ReadTask reads it and its conditions built over the text as written; rig.yml's speakerArray places initialAzimuthsDeg's nearest speaker. Stops the workflow on a task whose curriculum is empty or malformed, a trial condition that cannot be built (its set and pairs over the task's values, every combination), a reward zone outside the track's tones or the optogenetics rules (the Zapit conditions file read for its conditions and max ramp-down). A real mouse on a rig without hardware triggering is lib-open-rigs' ConnectZapit's refusal.")]
+[Description("Checks the task at Go and makes the rules the trials are drawn from and run by. Inputs: (the task file's text, TaskText; rig.yml; sweep), Zapit's bank (Zapit.Bank) and ZapitRig (a value when ZapitDaq opened at launch); the task is read as ReadTask reads it and its conditions built over the text as written; rig.yml's speakerArray places initialAzimuthsDeg's nearest speaker. Stops the workflow on a task whose curriculum is empty or malformed, a trial condition that cannot be built (its set and pairs over the task's values, every combination), a reward zone outside the track's tones or the optogenetics rules (OpenRigs.Opto OptoExperiment: the device against the rig and what opened at launch, the lead, the outcome cap, the bank or the MATLAB conditions file, the laser limit and the ZapitTrigger pulse width, at most 65535 ms). A real mouse on a rig without hardware triggering is lib-open-rigs' ConnectZapit's refusal.")]
 [WorkflowElementCategory(ElementCategory.Transform)]
 public class CheckTaskAtGo
 {
-    public IObservable<TrialRules> Process(IObservable<Tuple<string, LabRig, Sweep>> source)
+    public IObservable<TrialRules> Process(IObservable<Tuple<string, LabRig, Sweep>> source, IObservable<ZapitBank> bank, IObservable<OpenRigs.Devices.Rigs.Zapit> zapitRig)
     {
-        return source.Select(x => TrialRules.Create(x.Item1, x.Item3, x.Item2.Zapit != null && x.Item2.Zapit.HardwareTriggered, null, x.Item2.SpeakerArray));
+        // The bank as loaded at Go, null when none was (a rig without Zapit-Bonsai never loads one). Zapit.Bank is a
+        // BehaviorSubject, subscribed first, so its last bank is in hand before the task text comes, once. ZapitRig is an
+        // AsyncSubject settled at launch: a value when ZapitDaq opened, none when it stayed closed.
+        var opened = zapitRig.Select(_ => true).Concat(Observable.Return(false)).Take(1);
+        return bank.StartWith((ZapitBank)null).CombineLatest(source, (loaded, input) => Tuple.Create(input, loaded)).Take(1)
+            .Zip(opened, (x, daq) => TrialRules.Create(x.Item1.Item1, x.Item1.Item3, x.Item1.Item2, x.Item2, daq, null));
     }
 }
 
 [Combinator]
-[Description("Runs the trials (lib-open-rigs TrialLoop) by the task's rules. Inputs: the rules, the Harp clock in seconds, the wheel in cm, the left and right lick states, Zapit's replies. The right spout is not the task's answer, but a lick on it holds the trial start, as the left's does.")]
+[Description("Runs the trials (lib-open-rigs TrialLoop) by the task's rules on the experiment's opto device (OpenRigs.Opto ZapitOpto: MATLAB Zapit on its replies, else ZapitDaq's events). Inputs: the rules, the Harp clock in seconds, the wheel in cm, the left and right lick states, ZapitDaq's events (Zapit.Events), MATLAB Zapit's replies (ZapitReplies). The right spout is not the task's answer, but a lick on it holds the trial start, as the left's does.")]
 [WorkflowElementCategory(ElementCategory.Combinator)]
 public class RunTrials
 {
     public IObservable<TrialEvent<Trial, StimulusFrame, TrialOutcome>> Process(IObservable<TrialRules> rules, IObservable<double> clock,
-        IObservable<double> wheelCm, IObservable<bool> lickLeft, IObservable<bool> lickRight, IObservable<ZapitReply> zapitReplies)
+        IObservable<double> wheelCm, IObservable<bool> lickLeft, IObservable<bool> lickRight, IObservable<ZapitDaqEvent> zapitEvents, IObservable<ZapitReply> zapitReplies)
     {
-        return ZapitMatlabOpto.Observe(rules, clock, new[] { lickLeft, lickRight }, zapitReplies, wheelCm);
+        return ZapitOpto.Observe<Trial, StimulusFrame, TrialOutcome>(rules, clock, new[] { lickLeft, lickRight }, zapitEvents, zapitReplies, wheelCm);
     }
 }
