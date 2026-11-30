@@ -137,7 +137,7 @@ static class Fixture
     /// says zapitBonsai, as ConnectOptoForTask opens it at launch.</summary>
     public static TrialRules Setup(string taskText, double rampDown)
     {
-        return TrialRules.Create(taskText, Sweep(), RigYml(), Bank(rampDown), ZapitDaqOpen(taskText), null);
+        return TrialRules.Create(taskText, Sweep(), RigYml(), Bank(rampDown), ZapitDaqOpen(taskText));
     }
 
     /// <summary>Whether ZapitDaq opened at launch for this task file: its device is zapitBonsai.</summary>
@@ -203,7 +203,7 @@ static class Fixture
 
     public static TrialDraw Draw(string taskText, bool speakers = true)
     {
-        return new TrialDraw(taskText, Sweep(), speakers ? RigYml() : null, Bank(), ZapitDaqOpen(taskText), null);
+        return new TrialDraw(taskText, Sweep(), speakers ? RigYml() : null, Bank(), ZapitDaqOpen(taskText));
     }
 
     /// <summary>rig.yml's speakerArray: left (-90 deg, channel 0), right (90, channel 1) and centre (0, channel 2), all at
@@ -342,10 +342,27 @@ public class TrialDrawTests
         Fixture.Opto(task);
         var text = Fixture.Text(task);
         var bare = new LabRig { SpeakerArray = Fixture.Speakers(), Zapit = new OpenRigs.Devices.Rigs.Zapit() };
-        StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => TrialRules.Create(text, Fixture.Sweep(), bare, Fixture.Bank(), false, null)).Message, "no Zapit-Bonsai fields");
-        StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => TrialRules.Create(text, Fixture.Sweep(), Fixture.RigYml(), Fixture.Bank(), false, null)).Message, "launch again with zapitBonsai");
-        StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => TrialRules.Create(text, Fixture.Sweep(), Fixture.RigYml(), null, true, null)).Message, "no Zapit bank was loaded before Go");
+        StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => TrialRules.Create(text, Fixture.Sweep(), bare, Fixture.Bank(), false)).Message, "no Zapit-Bonsai fields");
+        StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => TrialRules.Create(text, Fixture.Sweep(), Fixture.RigYml(), Fixture.Bank(), false)).Message, "launch again with zapitBonsai");
+        StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => TrialRules.Create(text, Fixture.Sweep(), Fixture.RigYml(), null, true)).Message, "no Zapit bank was loaded before Go");
         Assert.AreEqual(OpenRigs.Opto.OptoDevice.ZapitBonsai, Fixture.Setup(task).OptoDevice);
+    }
+
+    [TestMethod]
+    public void ZapitMatlabIsARecordLabelNeverLaunched()
+    {
+        // zapitMatlab stays in the schema's device enum so old records load (MATLAB Zapit ran them, retired 2026); a task file
+        // that still says it is refused at Go with the lib's message (OpenRigs.Opto), never run as none.
+        var task = Fixture.Task(4);
+        Fixture.Opto(task);
+        task.Optogenetics.Device = OptoDevice.ZapitMatlab;
+        var text = Fixture.Text(task);
+        Assert.AreEqual(OptoDevice.ZapitMatlab, TaskYaml.Read<UclOpenCoenDomeNavigationTaskLogic>(text).TaskParameters.Optogenetics.Device);
+        string refusal = null;
+        try { Fixture.Setup(text); }
+        catch (Exception e) { refusal = e.Message; }
+        Assert.IsNotNull(refusal, "a zapitMatlab task file was run");
+        StringAssert.Contains(refusal, "MATLAB Zapit is retired");
     }
 
     [TestMethod]
