@@ -291,11 +291,11 @@ public class TrialDrawTests
     public void TheTriggerPulseWidthIsDerivedFromTheTask()
     {
         // OptoExperiment.TriggerPulseWidthMs, which OptoTrials writes at Go: stage 4 with MATLAB Zapit's 0.5 s ramp-down on a
-        // hardware-triggered rig (a 13.8 s buffer and 1 s: 14800 ms); 0 on a software-triggered one, whose ZapitTrigger line is unused.
+        // hardware-triggered rig (a 13.8 s buffer, the 0.5 s ramp-down and 1 s: 15300 ms); 0 on a software-triggered one, whose ZapitTrigger line is unused.
         var task = Fixture.Task(4);
         Fixture.Opto(task);
         var text = Fixture.Text(task);
-        Assert.AreEqual(14800, TrialRules.Create(text, Fixture.Sweep(), Fixture.RigYml(), null, false, Fixture.Conditions(Fixture.RampDown)).TriggerPulseWidthMs);
+        Assert.AreEqual(15300, TrialRules.Create(text, Fixture.Sweep(), Fixture.RigYml(), null, false, Fixture.Conditions(Fixture.RampDown)).TriggerPulseWidthMs);
         Assert.AreEqual(0, TrialRules.Create(text, Fixture.Sweep(), Fixture.RigYml(false), null, false, Fixture.Conditions(Fixture.RampDown)).TriggerPulseWidthMs);
     }
 

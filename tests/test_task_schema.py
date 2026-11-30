@@ -447,11 +447,11 @@ TWELVE_SECOND_STAGES = {
 
 
 @pytest.mark.parametrize("stage", sorted(TWELVE_SECOND_STAGES))
-@pytest.mark.parametrize("ramp_down, width_ms", [(0.25, 15050), (0.5, 14800)])
+@pytest.mark.parametrize("ramp_down, width_ms", [(0.25, 15300), (0.5, 15300)])
 def test_a_12_s_stage_with_zapit_bonsai_passes_go_s_opto_rules(stage, ramp_down, width_ms):
     # The task file with the stage's values and device zapitBonsai passes the model, the schema and the lib's Go rules
     # (optogenetics_problems, OptoExperiment.Create's short of the rig) on a bank of this ramp-down, and the ZapitTrigger
-    # width OptoTrials writes at Go is the trial buffer and 1 s (trigger_pulse_width_ms, OptoExperiment.TriggerPulseWidthMs).
+    # width OptoTrials writes at Go is the trial buffer, the ramp-down and 1 s, the same at any ramp-down (trigger_pulse_width_ms, OptoExperiment.TriggerPulseWidthMs).
     doc = task()
     params = doc["taskParameters"]
     for path, value in TWELVE_SECOND_STAGES[stage].items():

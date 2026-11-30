@@ -6,7 +6,7 @@ Use a `test` mouse throughout; keep the laser shutter closed (or 0 mW) until ste
 
 - Zapit (MATLAB): real DAQ, not `start_zapit('simulated', true)` (its simulated DAQ hides stop problems); `tcpServer.enable: true`; calibrated; the conditions file named in the task file loaded. Every condition's `offRampDownDuration_ms` 100 to 500 ms (250 is usual).
 - Zapit-Bonsai: rig.yml's Zapit-Bonsai fields (`zapit.device` and its lines) and the Zapit tab's setup (scanner, sample, bank) done before Go.
-- rig.yml `zapit:` block: host, port, `hardwareTriggered`; the trigger line is the Behavior board line `behaviorBoard.main.wiring` gives `ZapitTrigger` (DO3), `{ discriminatorType: TaskPulse }` in `pulseController.outputs`: the width is the task's, written at Go (OptoExperiment.TriggerPulseWidthMs; 15050 ms for the 12 s stage with a 0.25 s ramp-down), 61000 ms from Start until then. With `hardwareTriggered: true`, it must be cabled to the Zapit DAQ trigger input. Also check rig.yml's lick thresholds and the left valve's calibration (BACKLOG).
+- rig.yml `zapit:` block: host, port, `hardwareTriggered`; the trigger line is the Behavior board line `behaviorBoard.main.wiring` gives `ZapitTrigger` (DO3), `{ discriminatorType: TaskPulse }` in `pulseController.outputs`: the width is the task's, written at Go (OptoExperiment.TriggerPulseWidthMs; 15300 ms for a 12 s stage at any ramp-down), 61000 ms from Start until then. With `hardwareTriggered: true`, it must be cabled to the Zapit DAQ trigger input. Also check rig.yml's lick thresholds and the left valve's calibration (BACKLOG).
 - If app-rig-control refuses to launch over names not in the lab's Data Dictionary, add them on its Lab Names page, with Pip's OK (the dictionary is production config).
 
 ## 1. Optogenetics off
