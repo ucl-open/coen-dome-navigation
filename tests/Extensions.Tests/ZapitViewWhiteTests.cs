@@ -1,63 +1,38 @@
 using System;
-using System.Linq;
+using System.Reactive.Linq;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenCV.Net;
+using OpenRigs.Zapit;
 
 namespace Extensions.Tests
 {
-    // The view's brightening, moved from lib-open-rigs' camera (1 Dec 2026), against the camera's own code before the move.
+    // The view and still against what lib-open-rigs' camera records (OpenRigs.Zapit 0.1.1-coen-lab.28, ZapitFrameDepth.Frame,
+    // the code ZapitPylonCapture runs on every grab, called by reflection as it is internal).
     [TestClass]
     public class ZapitViewWhiteTests
     {
-        // lib-open-rigs main 426e427, src/OpenRigs.Zapit/ZapitFrameDepth.cs: the stretch the camera applied to every Mono12
-        // frame (StretchTop and ToEightBit as they were, written in C# 5; Split's experiment-frame path, its crop as Crop's).
-        static class OldZapitFrameDepth
+        static readonly Assembly Zapit = typeof(ZapitFrame).Assembly;
+        static readonly Type CropState = Zapit.GetType("OpenRigs.Zapit.ZapitCropState", true);
+        static readonly MethodInfo FrameMethod = Zapit.GetType("OpenRigs.Zapit.ZapitFrameDepth", true).GetMethod("Frame", BindingFlags.Public | BindingFlags.Static);
+
+        // The camera's ZapitFrame for a grab, its view and video crops both set to crop (an empty one the whole frame).
+        static ZapitFrame Grab(IplImage image, bool grid, Rect crop, double whiteCounts)
         {
-            const double WhitePercentile = 97.3;
-            const double MinTop = 16;
-
-            static double StretchTop(IplImage image)
-            {
-                if (image.Depth != IplDepth.U16 || image.Channels != 1) return 0;
-                using (var small = new IplImage(new Size(Math.Max(1, image.Width / 8), Math.Max(1, image.Height / 8)), IplDepth.U16, 1))
-                {
-                    CV.Resize(image, small, SubPixelInterpolation.Area);
-                    var raw = new short[small.Width * small.Height];
-                    for (int y = 0; y < small.Height; y++)
-                        Marshal.Copy(small.ImageData + y * small.WidthStep, raw, y * small.Width, small.Width);
-                    var values = Array.ConvertAll(raw, v => (ushort)v);
-                    Array.Sort(values);
-                    return Math.Max(MinTop, values[(int)Math.Round((values.Length - 1) * WhitePercentile / 100.0)]);
-                }
-            }
-
-            static IplImage ToEightBit(IplImage image, double top)
-            {
-                var eight = new IplImage(image.Size, IplDepth.U8, 1);
-                CV.ConvertScale(image, eight, top > 0 ? 255.0 / top : 1.0, 0);
-                return eight;
-            }
-
-            // An experiment frame (no grid run) as the old camera gave it: the shown frame cut to the crop, and the still.
-            public static void Split(IplImage image, Rect crop, out IplImage shown, out IplImage still)
-            {
-                shown = ToEightBit(image, StretchTop(image));
-                still = shown;
-                shown = Cut(shown, crop);
-            }
+            return (ZapitFrame)FrameMethod.Invoke(null, new object[] { image, grid, Crop(crop), Crop(crop), whiteCounts, 1L, 0L });
         }
 
-        static IplImage Cut(IplImage image, Rect crop)
+        static object Crop(Rect crop)
         {
-            if (crop.Width == 0) return image;
-            var cut = new IplImage(new Size(crop.Width, crop.Height), image.Depth, image.Channels);
-            CV.Copy(image.GetSubRect(crop), cut);
-            return cut;
+            var state = Activator.CreateInstance(CropState, true);
+            CropState.GetMethod("Set").Invoke(state, new object[] { crop, 1 });
+            return state;
         }
 
         static byte[] Bytes(IplImage image)
         {
+            Assert.AreEqual(IplDepth.U8, image.Depth);
             var bytes = new byte[image.Width * image.Height];
             for (int y = 0; y < image.Height; y++) Marshal.Copy(image.ImageData + y * image.WidthStep, bytes, y * image.Width, image.Width);
             return bytes;
@@ -82,67 +57,94 @@ namespace Extensions.Tests
             return frame;
         }
 
-        // At the defaults (97.3, 16 counts, margin 1) the view and still are pixel for pixel the old camera's, on dim, bright,
-        // dark (the floor) and odd-sized frames, whole and cropped.
-        [TestMethod]
-        public void AtTheDefaultsTheViewAndStillAreTheOldCamerasPixelForPixel()
+        static readonly Rect Whole = new Rect(0, 0, 0, 0);
+        class Case
         {
-            var cases = new[]
+            public int Width, Height, Skull, Bright;
+            public double White;
+            public Rect Crop;
+        }
+
+        static readonly Case[] Cases =
+        {
+            new Case { Width = 1936, Height = 1216, Skull = 46, Bright = 4095, White = 128, Crop = new Rect(600, 400, 512, 384) },   // B2
+            new Case { Width = 640, Height = 480, Skull = 600, Bright = 4095, White = 4095, Crop = Whole },
+            new Case { Width = 101, Height = 77, Skull = 3000, Bright = 4095, White = 1000, Crop = new Rect(10, 12, 32, 16) },
+            new Case { Width = 64, Height = 48, Skull = 40, Bright = 300, White = 37.5, Crop = new Rect(16, 8, 32, 24) },          // a fractional white
+            new Case { Width = 7, Height = 5, Skull = 200, Bright = 4095, White = 255, Crop = Whole },
+        };
+
+        // At margin 1 the view (cut to the crop) and the still are pixel for pixel the frame the mp4 records, cut to the same crop
+        // and whole, on dim, bright, saturating, odd-sized and fractional-white cases.
+        [TestMethod]
+        public void AtMarginOneTheViewAndStillAreTheRecordingPixelForPixel()
+        {
+            for (int seed = 0; seed < Cases.Length; seed++)
             {
-                new { Width = 1936, Height = 1216, Skull = 46, Bright = 4095, Crop = new Rect(600, 400, 512, 384) },   // B2: peak about 46
-                new { Width = 640, Height = 480, Skull = 600, Bright = 4095, Crop = new Rect(0, 0, 0, 0) },
-                new { Width = 101, Height = 77, Skull = 3000, Bright = 4095, Crop = new Rect(10, 12, 32, 16) },
-                new { Width = 64, Height = 48, Skull = 5, Bright = 5, Crop = new Rect(16, 8, 32, 24) },               // lights off: the floor
-                new { Width = 7, Height = 5, Skull = 200, Bright = 4095, Crop = new Rect(0, 0, 0, 0) },              // smaller than 8 x 8
-            };
-            for (int seed = 0; seed < cases.Length; seed++)
-            {
-                var c = cases[seed];
+                var c = Cases[seed];
                 var frame = Frame(c.Width, c.Height, seed, c.Skull, c.Bright);
-                IplImage oldShown, oldStill;
-                OldZapitFrameDepth.Split(frame, c.Crop, out oldShown, out oldStill);
-                var shown = ZapitViewWhite.Shown(frame, Cut(frame, c.Crop), frame, 97.3, 16, 1.0);
-                Assert.AreEqual(IplDepth.U8, shown.View.Depth);
-                CollectionAssert.AreEqual(Bytes(oldShown), Bytes(shown.View), "view, case " + seed);
-                CollectionAssert.AreEqual(Bytes(oldStill), Bytes(shown.Still), "still, case " + seed);
+                var grab = Grab(frame, false, c.Crop, c.White);
+                var shown = ZapitViewWhite.Shown(grab.View, grab.Still, c.White, 1.0);
+                CollectionAssert.AreEqual(Bytes(grab.Image), Bytes(shown.View), "view, case " + seed);
+                CollectionAssert.AreEqual(Bytes(Grab(frame, false, Whole, c.White).Image), Bytes(shown.Still), "still, case " + seed);
             }
         }
 
-        // The margin multiplies white: each pixel is its count x 255 / (white x margin), so 1.25 shows 80 % as bright (a skull
-        // at 240 of 255 at margin 1 comes to 192); 255 stays the ceiling. An 8-bit still (a grid run's) passes as it is.
+        // The margin is the view's only: at 2 the still is still the recording, and the view is count x 255 / (white x 2).
         [TestMethod]
-        public void TheMarginScalesTheWhite()
+        public void TheMarginScalesTheViewAndNeverTheStill()
         {
-            var frame = Frame(640, 480, 7, 46, 4095);
-            var white = ZapitViewWhite.White(frame, 97.3, 16);
-            var one = Bytes(ZapitViewWhite.Shown(frame, frame, frame, 97.3, 16, 1.0).View);
-            var dimmer = ZapitViewWhite.Shown(frame, frame, frame, 97.3, 16, 1.25);
+            var frame = Frame(640, 480, 7, 200, 4095);
+            var grab = Grab(frame, false, Whole, 128);
+            var shown = ZapitViewWhite.Shown(grab.View, grab.Still, 128, 2.0);
+            CollectionAssert.AreEqual(Bytes(grab.Image), Bytes(shown.Still));
+            CollectionAssert.AreNotEqual(Bytes(grab.Image), Bytes(shown.View));
             var expected = new IplImage(frame.Size, IplDepth.U8, 1);
-            CV.ConvertScale(frame, expected, 255.0 / (white * 1.25), 0);
-            CollectionAssert.AreEqual(Bytes(expected), Bytes(dimmer.View));
-            var counts = new ushort[frame.Width * frame.Height];
-            var raw = new short[frame.Width];
-            for (int y = 0; y < frame.Height; y++)
-            {
-                Marshal.Copy(frame.ImageData + y * frame.WidthStep, raw, 0, frame.Width);
-                for (int x = 0; x < frame.Width; x++) counts[y * frame.Width + x] = (ushort)raw[x];
-            }
-            var dim = Bytes(dimmer.View);
-            for (int i = 0; i < one.Length; i++)
-            {
-                if (counts[i] <= white) Assert.AreEqual(0.8 * one[i], dim[i], 1.0, "pixel " + i);   // unsaturated at margin 1
-                else Assert.IsTrue(dim[i] <= 255 && dim[i] >= Math.Min(255, (int)Math.Round(0.8 * 255) - 1));
-            }
-            Assert.AreEqual(192, ZapitViewWhite.ToEightBit(Single(240 * white / 255.0), white * 1.25)[0, 0].Val0, 1.0);
+            CV.ConvertScale(frame, expected, 255.0 / 256, 0);
+            CollectionAssert.AreEqual(Bytes(expected), Bytes(shown.View));
+            Assert.AreEqual(128, ZapitViewWhite.ToEightBit(Single(128), 256)[0, 0].Val0);
+        }
 
-            var grid = new IplImage(new Size(4, 4), IplDepth.U8, 1);
-            Assert.AreSame(grid, ZapitViewWhite.Shown(frame, frame, grid, 97.3, 16, 1.25).Still);
+        // The combinator: frames before the first margin take 1, later ones the latest margin, on the view alone.
+        [TestMethod]
+        public void TheCombinatorTakesTheLatestMarginForTheView()
+        {
+            var frame = Frame(64, 48, 3, 200, 4095);
+            var grab = Grab(frame, false, Whole, 128);
+            var node = new ZapitViewWhite { RecordingWhiteCounts = 128 };
+            var shown = node.Process(Observable.Return(Tuple.Create(grab.View, grab.Still)), Observable.Return(2.0)).Wait();
+            CollectionAssert.AreEqual(Bytes(ZapitViewWhite.Shown(grab.View, grab.Still, 128, 2.0).View), Bytes(shown.View));
+            CollectionAssert.AreEqual(Bytes(grab.Image), Bytes(shown.Still));
+            var first = node.Process(Observable.Return(Tuple.Create(grab.View, grab.Still)), Observable.Never<double>()).Wait();
+            CollectionAssert.AreEqual(Bytes(grab.Image), Bytes(first.View));
+        }
+
+        // An 8-bit image passes as it is: a Mono8 frame's view and still, and a grid run's still (the camera's counts / 16).
+        [TestMethod]
+        public void AnEightBitImagePassesAsItIs()
+        {
+            var mono8 = new IplImage(new Size(8, 6), IplDepth.U8, 1);
+            var grab = Grab(mono8, false, Whole, 128);
+            var shown = ZapitViewWhite.Shown(grab.View, grab.Still, 128, 2.0);
+            Assert.AreSame(grab.View, shown.View);
+            Assert.AreSame(grab.Still, shown.Still);
+            var grid = Grab(Frame(64, 48, 5, 200, 4095), true, Whole, 128);
+            Assert.AreEqual(IplDepth.U8, grid.Still.Depth);
+            Assert.AreSame(grid.Still, ZapitViewWhite.Shown(grid.View, grid.Still, 128, 2.0).Still);
+        }
+
+        [TestMethod]
+        public void ARecordingWhiteOfZeroIsRefused()
+        {
+            var frame = Frame(8, 8, 1, 10, 10);
+            try { ZapitViewWhite.Shown(frame, frame, 0, 1.0); Assert.Fail("no refusal"); }
+            catch (ArgumentOutOfRangeException) { }
         }
 
         static IplImage Single(double counts)
         {
             var image = new IplImage(new Size(1, 1), IplDepth.U16, 1);
-            image.SetReal(0, Math.Round(counts));
+            image.SetReal(0, counts);
             return image;
         }
     }

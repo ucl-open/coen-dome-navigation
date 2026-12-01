@@ -598,14 +598,14 @@
       </Expression>
       <Expression xsi:type="GroupWorkflow">
         <Name>ZapitView</Name>
-        <Description>The Zapit camera's frames brightened for the eye (ZapitViewWhite, tested C# in src\TaskLogic): lib-open-rigs' camera hands them on raw (Camera-Zapit.Frames, ConnectOptoForTask's) and records its mp4 on a fixed scale itself. White is each whole frame averaged over 8 x 8 pixels at rig.yml's zapit.camera.viewWhitePercentile (default 97.3), at least viewMinWhiteCounts (16), times the white margin (Camera-Zapit.ViewWhiteMargin: rig.yml's viewWhiteMargin at start, then each Zapit-Main.ViewWhiteMargin); the view, cut to the crop, and the setup's still (a grid run's at counts / 16 as it comes) go to 8 bits with it at 255, published as Camera-Zapit.Data (declared in Declarations), which LiveView streams and Zapit's setup saves stills from. Before ExperimentRecords and LiveView, which find each device by the subjects published before them.</Description>
+        <Description>The Zapit camera's frames on the recording's scale (ZapitViewWhite, tested C# in src\TaskLogic): lib-open-rigs' camera hands them on raw (Camera-Zapit.Frames, ConnectOptoForTask's) and records its mp4 with rig.yml's zapit.camera.recordingWhiteCounts (default 4095) as 255. The setup's still goes to 8 bits on that same scale, never the margin, so it is pixel for pixel the recorded frame (a grid run's at counts / 16 as it comes); the view, cut to the crop, with recordingWhiteCounts times the white margin (Camera-Zapit.ViewWhiteMargin: rig.yml's viewWhiteMargin at start, then each Zapit-Main.ViewWhiteMargin) as 255, the recording cut to the crop at margin 1. Published as Camera-Zapit.Data (declared in Declarations), which LiveView streams and Zapit's setup saves stills from. Before ExperimentRecords and LiveView, which find each device by the subjects published before them.</Description>
         <Workflow>
           <Nodes>
             <Expression xsi:type="SubscribeSubject">
               <Name>Camera-Zapit.Frames</Name>
             </Expression>
             <Expression xsi:type="MemberSelector">
-              <Selector>Value.Frame,Value.View,Value.Still</Selector>
+              <Selector>Value.View,Value.Still</Selector>
             </Expression>
             <Expression xsi:type="SubscribeSubject">
               <Name>Camera-Zapit.ViewWhiteMargin</Name>
@@ -614,20 +614,18 @@
               <Name>ZapitRig</Name>
             </Expression>
             <Expression xsi:type="scr:ExpressionTransform">
-              <scr:Name>ViewWhiteSettings</scr:Name>
-              <scr:Description>rig.yml's zapit.camera view white settings, or their defaults with no camera block (the lib allows none).</scr:Description>
-              <scr:Expression>new(Camera == null ? 97.3 : Camera.ViewWhitePercentile as WhitePercentile, Camera == null ? 16.0 : Camera.ViewMinWhiteCounts as MinWhiteCounts)</scr:Expression>
+              <scr:Name>RecordingWhite</scr:Name>
+              <scr:Description>rig.yml's zapit.camera.recordingWhiteCounts, or its default (4095) with no camera block (the lib allows none).</scr:Description>
+              <scr:Expression>new(Camera == null ? 4095.0 : Camera.RecordingWhiteCounts as RecordingWhiteCounts)</scr:Expression>
             </Expression>
             <Expression xsi:type="PropertyMapping">
               <PropertyMappings>
-                <Property Name="WhitePercentile" Selector="WhitePercentile" />
-                <Property Name="MinWhiteCounts" Selector="MinWhiteCounts" />
+                <Property Name="RecordingWhiteCounts" Selector="RecordingWhiteCounts" />
               </PropertyMappings>
             </Expression>
             <Expression xsi:type="Combinator">
               <Combinator xsi:type="ext:ZapitViewWhite">
-                <ext:WhitePercentile>97.3</ext:WhitePercentile>
-                <ext:MinWhiteCounts>16</ext:MinWhiteCounts>
+                <ext:RecordingWhiteCounts>4095</ext:RecordingWhiteCounts>
               </Combinator>
             </Expression>
             <Expression xsi:type="MulticastSubject">
