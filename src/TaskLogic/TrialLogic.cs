@@ -3,7 +3,6 @@ using OpenRigs.Core;
 using OpenRigs.Trials;
 using OpenRigs.Opto;
 using OpenRigs.Devices;
-using OpenRigs.Devices.Zapit;   // MATLAB Zapit's ZapitReply and conditions file: goes when MATLAB Zapit is retired
 using OpenRigs.Zapit;
 using System;
 using System.Collections.Generic;
@@ -115,20 +114,19 @@ public class TrialRules : ITrialRules<Trial, StimulusFrame, TrialOutcome>, IStim
     bool ended;         // the outcome has come: a stimulus cut off stays off (AfterOutcome)
 
     /// <summary>The rules for a task file's text on rig.yml (its speakerArray places initialAzimuthsDeg; its zapit block
-    /// the opto checks), with the Zapit bank loaded at Go (null: none), whether ZapitDaq opened at launch,
-    /// MATLAB Zapit's conditions file read by readConditions (null: ZapitConditions.Check reads it); throws naming every problem
-    /// (TrialDraw.CheckTask, OptoExperiment.Create).</summary>
-    public TrialRules(string taskText, Sweep sweep, LabRig rig, ZapitBank bank, bool zapitDaqOpen, Func<string, ZapitConditionsFile> readConditions)
+    /// the opto checks), with the Zapit bank loaded at Go (null: none) and whether ZapitDaq opened at launch; throws naming every
+    /// problem (TrialDraw.CheckTask, OptoExperiment.Create).</summary>
+    public TrialRules(string taskText, Sweep sweep, LabRig rig, ZapitBank bank, bool zapitDaqOpen)
     {
         this.sweep = sweep;
-        draw = new TrialDraw(taskText, sweep, rig, bank, zapitDaqOpen, readConditions);
+        draw = new TrialDraw(taskText, sweep, rig, bank, zapitDaqOpen);
         task = draw.Task;
     }
 
     /// <summary>The rules for a task file's text (TaskText), as the constructor.</summary>
-    public static TrialRules Create(string taskText, Sweep sweep, LabRig rig, ZapitBank bank, bool zapitDaqOpen, Func<string, ZapitConditionsFile> readConditions)
+    public static TrialRules Create(string taskText, Sweep sweep, LabRig rig, ZapitBank bank, bool zapitDaqOpen)
     {
-        return new TrialRules(taskText, sweep, rig, bank, zapitDaqOpen, readConditions);
+        return new TrialRules(taskText, sweep, rig, bank, zapitDaqOpen);
     }
 
     /// <summary>The stage as code-version (S03A-k7f2) from the task file's curriculum, which the check has found well formed.</summary>
@@ -404,11 +402,11 @@ public class TrialDraw
 
     /// <summary>The draw for the task file's text (TaskText), checked by CheckTask, on rig.yml (null: no speakers, no zapit
     /// block), its optogenetics checked by OptoExperiment.Create (see TrialRules' constructor).</summary>
-    public TrialDraw(string taskText, Sweep sweep, LabRig rig, ZapitBank bank, bool zapitDaqOpen, Func<string, ZapitConditionsFile> readConditions)
+    public TrialDraw(string taskText, Sweep sweep, LabRig rig, ZapitBank bank, bool zapitDaqOpen)
     {
         speakers = rig == null ? null : rig.SpeakerArray;
         conditions = CheckTask(taskText, sweep, speakers, out task);
-        Opto = OptoExperiment.Create(task, conditions, rig, bank, zapitDaqOpen, readConditions);
+        Opto = OptoExperiment.Create(task, conditions, rig, bank, zapitDaqOpen);
         if (Opto.Problems.Count > 0) throw new InvalidOperationException("The task cannot be run: " + string.Join("; ", Opto.Problems) + ".");
         Seed = RngSeed.Resolve(task.RngSeed);
         random = new Random(Seed);
@@ -627,7 +625,7 @@ public class ReadTask
 }
 
 [Combinator]
-[Description("Checks the task at Go and makes the rules the trials are drawn from and run by. Inputs: (the task file's text, TaskText; rig.yml; sweep), Zapit's bank (Zapit.Bank) and ZapitRig (a value when ZapitDaq opened at launch); the task is read as ReadTask reads it and its conditions built over the text as written; rig.yml's speakerArray places initialAzimuthsDeg's nearest speaker. Stops the workflow on a task whose curriculum is empty or malformed, a trial condition that cannot be built (its set and pairs over the task's values, every combination), a reward zone outside the track's tones or the optogenetics rules (OpenRigs.Opto OptoExperiment: the device against the rig and what opened at launch, the lead, the outcome cap, the bank or the MATLAB conditions file, the laser limit and the ZapitTrigger pulse width, at most 65535 ms). A real mouse on a rig without hardware triggering is lib-open-rigs' ConnectZapit's refusal.")]
+[Description("Checks the task at Go and makes the rules the trials are drawn from and run by. Inputs: (the task file's text, TaskText; rig.yml; sweep), Zapit's bank (Zapit.Bank) and ZapitRig (a value when ZapitDaq opened at launch); the task is read as ReadTask reads it and its conditions built over the text as written; rig.yml's speakerArray places initialAzimuthsDeg's nearest speaker. Stops the workflow on a task whose curriculum is empty or malformed, a trial condition that cannot be built (its set and pairs over the task's values, every combination), a reward zone outside the track's tones or the optogenetics rules (OpenRigs.Opto OptoExperiment: the device against the rig and what opened at launch, the lead, the outcome cap, the bank, the laser limit and the ZapitTrigger pulse width, at most 65535 ms).")]
 [WorkflowElementCategory(ElementCategory.Transform)]
 public class CheckTaskAtGo
 {
@@ -638,18 +636,18 @@ public class CheckTaskAtGo
         // AsyncSubject settled at launch: a value when ZapitDaq opened, none when it stayed closed.
         var opened = zapitRig.Select(_ => true).Concat(Observable.Return(false)).Take(1);
         return bank.StartWith((ZapitBank)null).CombineLatest(source, (loaded, input) => Tuple.Create(input, loaded)).Take(1)
-            .Zip(opened, (x, daq) => TrialRules.Create(x.Item1.Item1, x.Item1.Item3, x.Item1.Item2, x.Item2, daq, null));
+            .Zip(opened, (x, daq) => TrialRules.Create(x.Item1.Item1, x.Item1.Item3, x.Item1.Item2, x.Item2, daq));
     }
 }
 
 [Combinator]
-[Description("Runs the trials (lib-open-rigs TrialLoop) by the task's rules on the experiment's opto device (OpenRigs.Opto ZapitOpto: MATLAB Zapit on its replies, else ZapitDaq's events). Inputs: the rules, the Harp clock in seconds, the wheel in cm, the left and right lick states, ZapitDaq's events (Zapit.Events), MATLAB Zapit's replies (ZapitReplies). The right spout is not the task's answer, but a lick on it holds the trial start, as the left's does.")]
+[Description("Runs the trials (lib-open-rigs TrialLoop) by the task's rules on the experiment's opto device (OpenRigs.Opto ZapitOpto, on ZapitDaq's events). Inputs: the rules, the Harp clock in seconds, the wheel in cm, the left and right lick states, ZapitDaq's events (Zapit.Events). The right spout is not the task's answer, but a lick on it holds the trial start, as the left's does.")]
 [WorkflowElementCategory(ElementCategory.Combinator)]
 public class RunTrials
 {
     public IObservable<TrialEvent<Trial, StimulusFrame, TrialOutcome>> Process(IObservable<TrialRules> rules, IObservable<double> clock,
-        IObservable<double> wheelCm, IObservable<bool> lickLeft, IObservable<bool> lickRight, IObservable<ZapitDaqEvent> zapitEvents, IObservable<ZapitReply> zapitReplies)
+        IObservable<double> wheelCm, IObservable<bool> lickLeft, IObservable<bool> lickRight, IObservable<ZapitDaqEvent> zapitEvents)
     {
-        return ZapitOpto.Observe<Trial, StimulusFrame, TrialOutcome>(rules, clock, new[] { lickLeft, lickRight }, zapitEvents, zapitReplies, wheelCm);
+        return ZapitOpto.Observe<Trial, StimulusFrame, TrialOutcome>(rules, clock, new[] { lickLeft, lickRight }, zapitEvents, wheelCm);
     }
 }

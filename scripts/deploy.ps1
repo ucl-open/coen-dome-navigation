@@ -21,9 +21,9 @@ Write-Output "Synchronizing environment..."
 &uv sync --locked
 if ($LASTEXITCODE -ne 0) { Write-Error "uv sync --locked failed (exit code $LASTEXITCODE)."; exit 1 }
 
-if (-not (Test-Path -Path src\Extensions)) {
-    Write-Output "Creating bonsai extensions folder..."
-    New-Item -ItemType Directory -Path src\Extensions | Out-Null
+if (-not (Test-Path -Path src\TaskLogic)) {
+    Write-Output "Creating the task C# folder..."
+    New-Item -ItemType Directory -Path src\TaskLogic | Out-Null
 }
 
 if (-not (Test-Path -Path src\DataSchemas)) {

@@ -9,12 +9,13 @@ import numpy as np
 import pydantic
 import pytest
 import yaml
+from open_rigs.rigs import check_task
 from open_rigs.rigs import conditioned_task as ct
 from open_rigs.rigs.conditioned_task import MAX_WEIGHT_SUM, experiment_field
 from open_rigs.rigs.conditions import MAX_COMBINATIONS, flatten, unused_paths
 
 from ucl_open_coen_dome_navigation import waveforms
-from open_rigs.rigs.opto import BankTiming, LaserEndMode, OptoDevice, optogenetics_problems, trigger_pulse_width_ms
+from open_rigs.rigs.opto import BankTiming, LaserEndMode, optogenetics_problems, trigger_pulse_width_ms
 
 from ucl_open_coen_dome_navigation.task import (
     LIST_FIELDS,
@@ -23,6 +24,7 @@ from ucl_open_coen_dome_navigation.task import (
     EXPERIMENT_FIELDS,
     STEP_SECONDS,
     TRIAL_TYPES,
+    OptoDevice,
     OptogeneticsSettings,
     UclOpenCoenDomeNavigationTaskLogic,
     UclOpenCoenDomeNavigationTaskParameters,
@@ -220,7 +222,7 @@ def test_a_stimulus_cutoff_value_outside_the_four_is_refused():
         ([{"weight": 1000001}], "less than or equal"),
         ([{"weight": 1, "set": {"sizeUl": 2}}], r"sets or pairs sizeUl, which is not a task field"),
         ([{"weight": 1, "set": {"rngSeed": 2}}], r"sets or pairs rngSeed, an experiment field \(x-experiment-fields: rngSeed "),
-        ([{"weight": 1, "set": {"optogenetics.device": "zapitMatlab"}}], r"sets or pairs optogenetics.device, an experiment field \(x-experiment-fields: optogenetics.device "),
+        ([{"weight": 1, "set": {"optogenetics.device": "zapitBonsai"}}], r"sets or pairs optogenetics.device, an experiment field \(x-experiment-fields: optogenetics.device "),
         ([{"weight": 1, "set": {"optogenetics.enabled": True}}], r"sets or pairs optogenetics.enabled, which is not a task field"),
         ([{"weight": 1, "set": {"optogenetics.laserCapSeconds": 1}}], r"sets or pairs optogenetics.laserCapSeconds, which is not a task field"),
         ([{"weight": 1, "set": {"optogenetics.laserOnProbability": 1}}], r"sets optogenetics.laserOnProbability with optogenetics off"),
@@ -275,7 +277,7 @@ def test_combinations_are_ordered_by_path_the_first_changing_fastest():
 
 def test_the_committed_task_schema_cs_is_the_schema_s():
     # TrialDraw reads x-experiment-fields, x-max-combinations, the list fields and x-trial-types from TaskSchema, generated with the schema.
-    assert (ROOT / "src" / "Extensions" / "TaskSchema.Generated.cs").read_text(encoding="utf-8") == ct.task_schema_cs(EXPERIMENT_FIELDS, LIST_FIELDS, TRIAL_TYPES)
+    assert (ROOT / "src" / "TaskLogic" / "TaskSchema.Generated.cs").read_text(encoding="utf-8") == ct.task_schema_cs(EXPERIMENT_FIELDS, LIST_FIELDS, TRIAL_TYPES)
 
 
 def test_weights_may_add_to_the_draw_s_int_and_no_more():
@@ -386,10 +388,43 @@ def test_the_schema_refuses_a_device_with_no_conditions_path():
 
     assert problems() == []
     assert problems(device="zapitBonsai", laserPowerMw=2.0) == ["'' should be non-empty"]
-    assert problems(device="zapitMatlab", zapitConditionsPath=r"C:\Zapit\conditions.yml") == ["None is not of type 'number'"]
-    assert problems(device="zapitMatlab", zapitConditionsPath=r"C:\Zapit\conditions.yml", laserPowerMw=2.0) == []
+    assert problems(device="zapitBonsai", zapitConditionsPath=r"C:\Zapit\conditions.yml") == ["None is not of type 'number'"]
+    assert problems(device="zapitBonsai", zapitConditionsPath=r"C:\Zapit\conditions.yml", laserPowerMw=2.0) == []
     assert problems(enabled=True)   # the old switch is an unknown key
 
+
+def test_zapit_matlab_is_a_record_label_the_schema_still_reads():
+    # MATLAB Zapit ran experiments until 2026: their task files (BLUE-OPTO-2's records, the converted av-dome runs) say
+    # zapitMatlab and still validate against the schema; the enum's description says it cannot be launched (the lib refuses it).
+    validator = jsonschema.Draft202012Validator(_closed(json.loads(SCHEMA.read_text(encoding="utf-8"))))
+    doc = task()
+    doc["taskParameters"]["optogenetics"].update(device="zapitMatlab", zapitConditionsPath=r"C:\Zapit\conditions.yml", laserPowerMw=2.0)
+    assert [e.message for e in validator.iter_errors(doc)] == []
+    enum = json.loads(SCHEMA.read_text(encoding="utf-8"))["$defs"]["OptoDevice"]
+    assert enum["enum"] == ["none", "zapitBonsai", "zapitMatlab"]
+    assert "zapitMatlab, record label: MATLAB Zapit ran this (retired 2026); cannot be launched" in " ".join(enum["description"].split())
+    assert [d.value for d in OptoDevice] == enum["enum"]
+
+
+
+RETIRED = "MATLAB Zapit is retired: set the device to zapitBonsai or none"
+
+
+def _matlab_record() -> dict:
+    params = task()["taskParameters"]
+    params["optogenetics"].update(device="zapitMatlab", zapitConditionsPath=r"C:\Zapit\conditions.yml", laserPowerMw=2.0)
+    return params
+
+
+def test_a_zapit_matlab_record_loads_through_the_task_model_as_it_ran():
+    # Old records read back through the model (summaries, the trial timeline) keep the device they ran with.
+    assert UclOpenCoenDomeNavigationTaskParameters.model_validate(_matlab_record()).optogenetics.device == OptoDevice.ZAPIT_MATLAB
+
+
+def test_a_zapit_matlab_task_file_is_never_launched():
+    # Rig Control's model check at each edit and Launch (open_rigs.rigs.check_task) and the opto rules refuse it in so many words.
+    assert check_task.problems(UclOpenCoenDomeNavigationTaskParameters, _matlab_record()) == [RETIRED]
+    assert optogenetics_problems(_matlab_record(), []) == [RETIRED]
 
 def test_the_optogenetics_block_has_the_lab_s_names():
     # The lab's block (open_rigs.rigs.opto Optogenetics): no laserDurationSeconds under outcome, no cap (derived at Go), no old switch.
@@ -423,12 +458,11 @@ def test_the_task_file_s_optogenetics_and_reward_are_the_agreed_ones():
     assert params["reward"] == {"sizeUl": 3.0, "largeMultiplier": 2, "largeProbability": 0, "tone": {"levelDbfs": -45}}
 
 
-@pytest.mark.parametrize("device", ["zapitBonsai", "zapitMatlab"])
-def test_a_device_without_a_response_window_is_refused(device):
+def test_a_device_without_a_response_window_is_refused():
     # The laser's cap is derived at Go from responseWindowSeconds: a window that never closes has none.
     doc = task()
     assert doc["taskParameters"]["trialStructure"]["responseWindowSeconds"] is None
-    doc["taskParameters"]["optogenetics"].update(device=device, zapitConditionsPath=r"C:\Zapit\conditions.yml", laserPowerMw=2.0)
+    doc["taskParameters"]["optogenetics"].update(device="zapitBonsai", zapitConditionsPath=r"C:\Zapit\conditions.yml", laserPowerMw=2.0)
     with pytest.raises(pydantic.ValidationError, match="optogenetics.laserEnd outcome needs trialStructure.responseWindowSeconds"):
         UclOpenCoenDomeNavigationTaskLogic.model_validate(doc)
     doc["taskParameters"]["trialStructure"]["responseWindowSeconds"] = 12
@@ -512,7 +546,7 @@ def test_a_quiet_wait_above_its_maximum_is_refused(key, value, pair):
         row[pair[0]] = pair[1]
     with pytest.raises(pydantic.ValidationError, match="less than or equal to"):
         UclOpenCoenDomeNavigationTaskLogic.model_validate(doc)
-    logic = (ROOT / "src" / "Extensions" / "TrialLogic.cs").read_text(encoding="utf-8-sig")
+    logic = (ROOT / "src" / "TaskLogic" / "TrialLogic.cs").read_text(encoding="utf-8-sig")
     assert "QuietWait.LickProblems" in logic and "QuietWait.WheelProblems" in logic
 
 
@@ -532,7 +566,7 @@ def _property_names(node) -> set[str]:
 
 def test_the_generated_csharp_has_every_schema_field():
     # A field added to the model and schema but not regenerated into C# stops the workflow at Go: run regenerate-schemas.
-    generated = (ROOT / "src" / "Extensions" / "UclOpenCoenDomeNavigationTask.Generated.cs").read_text(encoding="utf-8")
+    generated = (ROOT / "src" / "TaskLogic" / "UclOpenCoenDomeNavigationTask.Generated.cs").read_text(encoding="utf-8")
     names = set(re.findall(r'JsonPropertyAttribute\("([^"]+)"', generated))
     assert names == _property_names(json.loads(SCHEMA.read_text(encoding="utf-8")))
 
@@ -588,7 +622,7 @@ def test_a_large_reward_over_the_cap_is_refused():
 # for the laser's derived cap, the ramp-down and the laser limit; OpenRigs.Opto OptoExperiment checks the same at Go.
 
 PARAMS = yaml.safe_load(TASK.read_text(encoding="utf-8"))["taskParameters"]
-TRIAL_LOGIC = (ROOT / "src" / "Extensions" / "TrialLogic.cs").read_text(encoding="utf-8-sig")
+TRIAL_LOGIC = (ROOT / "src" / "TaskLogic" / "TrialLogic.cs").read_text(encoding="utf-8-sig")
 FILE_OPTO = OptogeneticsSettings.model_validate(PARAMS["optogenetics"]).model_dump()
 
 
@@ -597,7 +631,7 @@ def opto(**fields) -> OptogeneticsSettings:
     return OptogeneticsSettings(**{**FILE_OPTO, **fields})
 
 
-def params(window=None, device="zapitMatlab", context=None, **opto):
+def params(window=None, device="zapitBonsai", context=None, **opto):
     """The task file's parameters with a device and this response window (None: the file's, none: refused)."""
     doc = copy.deepcopy(PARAMS)
     doc["optogenetics"].update({"device": device, "zapitConditionsPath": r"C:\Zapit\conditions.yml", "laserPowerMw": 2.0, **opto})
@@ -641,11 +675,10 @@ def test_the_conditions_file_s_ramp_down_given_as_context_must_end_before_the_ne
     params(12)
 
 
-@pytest.mark.parametrize("device", ["zapitBonsai", "zapitMatlab"])
-def test_navigation_s_12_s_stages_pass_the_one_laser_rule(device):
-    # The plan's section 3: the outcome cap (12.35 s) within the trial end plus itiMin less the device's overhead, on both devices.
+def test_navigation_s_12_s_stages_pass_the_one_laser_rule():
+    # The plan's section 3: the outcome cap (12.35 s) within the trial end plus itiMin less the device's overhead.
     from open_rigs.components.zapit import RAMP_DOWN_CONTEXT
-    assert params(12, device=device, context={RAMP_DOWN_CONTEXT: 0.25}).optogenetics.device == OptoDevice(device)
+    assert params(12, context={RAMP_DOWN_CONTEXT: 0.25}).optogenetics.device == OptoDevice.ZAPIT_BONSAI
 
 
 def test_a_lead_needs_the_arm_time_inside_the_shortest_interval():

@@ -35,10 +35,6 @@ namespace UclOpenCoenDomeNavigationTask
         [JsonIgnore, YamlIgnore]
         public bool ZapitBonsai { get { return Device == OptoDevice.ZapitBonsai; } }
 
-        /// <summary>Whether the device is MATLAB Zapit (ConnectOptoForTask's OptogeneticsMatlab).</summary>
-        [JsonIgnore, YamlIgnore]
-        public bool ZapitMatlab { get { return Device == OptoDevice.ZapitMatlab; } }
-
         OpenRigs.Opto.OptoDevice IOptogenetics.Device { get { return OptoChoices.Parse<OpenRigs.Opto.OptoDevice>(Device); } }
         OpenRigs.Opto.LaserEndMode IOptogenetics.LaserEnd { get { return OptoChoices.Parse<OpenRigs.Opto.LaserEndMode>(LaserEnd); } }
         string IOptogenetics.ZapitConditionsPath { get { return ZapitConditionsPath; } }

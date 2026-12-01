@@ -37,7 +37,7 @@ def combinators(element: ET.Element) -> list[str]:
 
 
 def test_no_wall_clock_wait_inside_task_logic():
-    # No wall-clock wait inside TaskLogic: the laser cap's backstop (LaserBackstop), should the board stall, is ZapitTrials' (in OptoTrials).
+    # No wall-clock wait inside TaskLogic: the laser cap is on the Harp clock (LaserCap, in OptoTrials).
     assert lint.wall_clock_waits(WORKFLOW) == []
     assert "ext:RunTrials" in combinators(group("TaskLogic"))
 
@@ -58,12 +58,11 @@ def test_the_shared_blocks_replace_the_local_copies():
     assert {"OpenRigs.Devices:DomeHardware.bonsai", lint.REWARDS, CONNECT_OPTO, OPTO_TRIALS, OPTO_LOGS, "OpenRigs.Logging:ExperimentLogs.bonsai",
             lint.LAUNCH_SETTINGS, lint.BACKGROUND_NOISE, lint.EXPERIMENT_RECORDS} <= includes
     # The opto pieces are OpenRigs.Opto's three includes alone (each Zapit's connect, trials and logs inside them).
-    assert not includes & {"OpenRigs.Devices:ConnectForTask.bonsai", "OpenRigs.Opto.ZapitMatlab:ZapitTrials.bonsai", "OpenRigs.Logging:ConditionedTaskLogs.bonsai",
-                           "OpenRigs.Opto.ZapitBonsai:ConnectForTaskZapitDaq.bonsai"}
+    assert not includes & {"OpenRigs.Logging:ConditionedTaskLogs.bonsai", "OpenRigs.Opto.ZapitBonsai:ConnectForTaskZapitDaq.bonsai"}
     # The speakers and the projector are DomeHardware's (every task has background noise and a screen).
     assert not includes & {lint.SPEAKER_MIXER, lint.PROJECTOR_DISPLAY}
     assert not [p for p in includes if p.startswith("Extensions")]
-    assert sorted(p.name for p in (ROOT / "src" / "Extensions").iterdir()) == [
+    assert sorted(p.name for p in (ROOT / "src" / "TaskLogic").iterdir()) == [
         "Curriculum.cs", "README.md", "Sweep.cs", "TaskSchema.Generated.cs", "TrialCondition.cs", "TrialLogic.cs", "TrialRow.cs",
         "UclOpenCoenDomeNavigationTask.Generated.cs", "UclOpenCoenDomeNavigationTaskParameters.cs"]
     assert "Disable" not in {e.get(XSI) for e in MAIN.iter(W + "Expression")}
@@ -135,8 +134,8 @@ def _picked(nodes: list[ET.Element], i: int) -> str | None:
 def test_the_opto_devices_are_the_lib_s_includes():
     # OpenRigs.Opto's ConnectOptoForTask at the top level after DomeHardware (it reads TaskConfig, the board and the trigger line), then
     # TaskRules, whose CheckTaskAtGo reads its Zapit.Bank and ZapitRig; OptoTrials once in TaskLogic (it subscribes TrialRules
-    # itself and gives them to the device's trials by OptoDevice: each StartStimulus or Arm, the laser's stop at the outcome,
-    # LaserCap or LaserBackstop, the ZapitTrigger line); none of it is built here.
+    # itself and gives them to the device's trials by OptoDevice: each Arm, the laser's stop at the outcome or LaserCap, the
+    # ZapitTrigger line); none of it is built here.
     top = [n.get("Path") or n.findtext(W + "Name") for n in MAIN.find(W + "Workflow").find(W + "Nodes")]
     assert top.index("OpenRigs.Devices:DomeHardware.bonsai") < top.index(CONNECT_OPTO) < top.index("TaskRules") < top.index("Audio")
     assert top.index("TaskFile") < top.index(CONNECT_OPTO)
@@ -147,9 +146,9 @@ def test_the_opto_devices_are_the_lib_s_includes():
     assert TEXT.count(f'Path="{OPTO_TRIALS}"') == 1
     (trials,) = [i for i, n in enumerate(nodes) if n.get("Path") == OPTO_TRIALS]
     assert not [a for a, b in edges if b == trials]
-    for built in ('"trl:ZapitTrialCommand"', '"zap:StopZapit"', f'"{lint.SET_ZAPIT_TRIGGER_LINE}"', "<Name>Optogenetics?<", "<Name>LaserBackstop<"):
+    for built in (f'"{lint.SET_ZAPIT_TRIGGER_LINE}"', "<Name>Optogenetics?<", "<Name>LaserCap<"):
         assert built not in TEXT, built
-    logic = (ROOT / "src" / "Extensions" / "TrialLogic.cs").read_text(encoding="utf-8-sig")
+    logic = (ROOT / "src" / "TaskLogic" / "TrialLogic.cs").read_text(encoding="utf-8-sig")
     assert "OptoExperiment.Create(" in logic and "draw.Opto.TriggerPulseWidthMs" in logic and "ZapitOpto.Observe<" in logic
 
 
@@ -185,7 +184,7 @@ def test_the_speakers_and_the_mixer_are_the_shared_block_s():
     # OpenRigs.Audio's SpeakerMixer loads rig.yml's speakers once into Speakers (every filter checked, so a speaker without
     # one stops the workflow at Start, naming it) and starts the mixer no sooner than 3 s after Start.
     assert lint.speaker_mixer_problems(WORKFLOW) == []
-    assert "RequireSpeakerFilters" not in TEXT and "RequireSpeakerFilters" not in (ROOT / "src" / "Extensions" / "Sweep.cs").read_text(encoding="utf-8")
+    assert "RequireSpeakerFilters" not in TEXT and "RequireSpeakerFilters" not in (ROOT / "src" / "TaskLogic" / "Sweep.cs").read_text(encoding="utf-8")
 
 def _speaker_buffer(nodes: list[ET.Element], upstream: set[int]) -> ET.Element:
     found = [c for i in upstream for c in nodes[i].iter(W + "Combinator") if c.get(XSI) == "aud:SpeakerBuffer"]
@@ -227,7 +226,7 @@ def test_the_pips_and_the_reward_tone_play_equalised_on_every_speaker():
     inner = {label: a for a, b, label in labelled if b == feeds["Source3"]}
     assert [name(inner[k]) for k in ("Source1", "Source2")] == ["Speakers", "rx:ToList"]
     assert "aud:SpeakerBuffer" not in labels and "dsp:Tile" not in labels
-    sweep = (ROOT / "src" / "Extensions" / "Sweep.cs").read_text(encoding="utf-8-sig")
+    sweep = (ROOT / "src" / "TaskLogic" / "Sweep.cs").read_text(encoding="utf-8-sig")
     assert "speakers.Layout(pip, null, 1, true, true)" in sweep
 
 
@@ -304,7 +303,7 @@ def test_every_device_is_opened_by_its_piece():
 def test_each_trial_s_sound_carries_its_sync_copy():
     # rig.yml's syncChannel at syncGain for each pip (SpeakerSet.Layout's syncCopy, kept unscaled at any amplitude: PipSetTests),
     # as coen-dome-decision-making's stimulus.
-    sweep = (ROOT / "src" / "Extensions" / "Sweep.cs").read_text(encoding="utf-8-sig")
+    sweep = (ROOT / "src" / "TaskLogic" / "Sweep.cs").read_text(encoding="utf-8-sig")
     assert "speakers.Layout(pip, null, 1, true, true)" in sweep and "ext:LayOutPips" in _labels(*_audio_chain("StimulusSoundBuffers"))
 
 
@@ -337,7 +336,7 @@ def test_the_waveforms_are_at_the_lab_rig_s_rate():
 
 def test_run_trials_reads_both_lick_streams():
     # The quiet wait before a trial starts holds for a lick on either spout (as coen-dome-decision-making's): RunTrials takes
-    # LickStateLeft as Source4 and LickStateRight as Source5, ZapitDaq's events Source6, MATLAB Zapit's replies Source7.
+    # LickStateLeft as Source4 and LickStateRight as Source5, ZapitDaq's events Source6, and nothing more (six inputs).
     logic = group("TaskLogic")
     nodes = [e for e in logic.find(W + "Workflow").find(W + "Nodes")]
     names = {i: (e.findtext(W + "Name") or "") for i, e in enumerate(nodes)}
@@ -346,7 +345,7 @@ def test_run_trials_reads_both_lick_streams():
     assert feeds["Source4"] == "LickStateLeft"
     assert feeds["Source5"] == "LickStateRight"
     assert feeds["Source6"] == "Zapit.Events"
-    assert feeds["Source7"] == "ZapitReplies"
+    assert sorted(feeds) == [f"Source{n}" for n in range(1, 7)]
 
 
 def test_one_grating_subject_sets_the_grating():
@@ -377,5 +376,5 @@ def test_the_penalty_flash_is_the_shared_include_fed_each_outcome():
     (flash,) = [i for i, n in enumerate(nodes) if n.get("Path") == PLAY_PENALTY_FLASH]
     assert [nodes[a].get("Path") for a, b in edges if b == flash] == [OUTCOME_EFFECTS]
     assert [nodes[b].findtext(W + "Name") for a, b in edges if a == flash] == ["Rewarded?"]
-    logic = (ROOT / "src" / "Extensions" / "TrialLogic.cs").read_text(encoding="utf-8-sig")
+    logic = (ROOT / "src" / "TaskLogic" / "TrialLogic.cs").read_text(encoding="utf-8-sig")
     assert "public PenaltyFlashRules PenaltyFlashes" in logic

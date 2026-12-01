@@ -20,7 +20,7 @@ def test_every_outcome_reason_the_rules_write_is_listed():
     # The outcomeReason values trial-columns.yml lists are the ones TrialLogic.cs writes.
     root = Path(__file__).parents[1]
     listed = yaml.safe_load((root / "schemas" / "trial-columns.yml").read_text(encoding="utf-8"))["outcomeReason"]["values"]
-    code = (root / "src" / "Extensions" / "TrialLogic.cs").read_text(encoding="utf-8")
+    code = (root / "src" / "TaskLogic" / "TrialLogic.cs").read_text(encoding="utf-8")
     written = set(re.findall(r'End\(trial, "(\w+)"', code))
     assert sorted(listed) == sorted(written)
 
@@ -30,7 +30,7 @@ def test_the_combination_is_logged_beside_the_condition():
     root = Path(__file__).parents[1]
     names = list(yaml.safe_load((root / "schemas" / "trial-columns.yml").read_text(encoding="utf-8")))
     assert names[names.index("trialConditionId") + 1] == "trialCombinationId"
-    row = (root / "src" / "Extensions" / "TrialRow.cs").read_text(encoding="utf-8")
+    row = (root / "src" / "TaskLogic" / "TrialRow.cs").read_text(encoding="utf-8")
     assert re.search(r"int trialConditionId;.*\n\s+public int trialCombinationId;", row)
 
 
@@ -47,10 +47,10 @@ def test_the_trial_types_are_the_ones_x_trial_types_derives():
 
 def test_the_stimulus_state_columns_are_the_row_s_fields():
     # schemas/stimulus-state-columns.yml describes WorkflowData_StimulusState: harpTime, then StimulusStateRow's public fields
-    # (src/Extensions/Sweep.cs) in order, each with a type and a description.
+    # (src/TaskLogic/Sweep.cs) in order, each with a type and a description.
     root = Path(__file__).parents[1]
     columns = yaml.safe_load((root / "schemas" / "stimulus-state-columns.yml").read_text(encoding="utf-8"))
-    code = (root / "src" / "Extensions" / "Sweep.cs").read_text(encoding="utf-8-sig")
+    code = (root / "src" / "TaskLogic" / "Sweep.cs").read_text(encoding="utf-8-sig")
     body = re.search(r"public class StimulusStateRow\s*\{(.*?)\n\}", code, re.S).group(1)
     fields = re.findall(r"^\s*public \w+ (\w+);", body, re.M)
     assert fields and list(columns) == ["harpTime", *fields]

@@ -1,5 +1,5 @@
 # What each WorkflowData_StimulusState column this workflow writes means, in trial-columns.yml's format: one row per tone pip
-# (every 50 ms from a trial's first pip to its outcome), StimulusStateRow in src\Extensions\Sweep.cs, in its order after
+# (every 50 ms from a trial's first pip to its outcome), StimulusStateRow in src\TaskLogic\Sweep.cs, in its order after
 # harpTime. A run stopped mid-trial leaves these rows for its last trial (open_rigs.rigs.trials summarise reads
 # trialNumber, auditoryLevelDbfs and visualContrast). The names must also be in the lab's Data Dictionary (its stream columns).
 

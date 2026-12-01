@@ -453,7 +453,8 @@ namespace UclOpenCoenDomeNavigationTask
 
 
     /// <summary>
-    /// The opto system that runs an experiment's trials, or none.
+    /// The opto system that runs an experiment's trials, or none: none; zapitBonsai, ZapitDaq on this rig's NI card;
+    ///zapitMatlab, record label: MATLAB Zapit ran this (retired 2026); cannot be launched.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0, YamlDotNet v16.0.0.0)")]
     [Newtonsoft.Json.JsonConverter(typeof(Newtonsoft.Json.Converters.StringEnumConverter))]
@@ -475,16 +476,16 @@ namespace UclOpenCoenDomeNavigationTask
 
 
     /// <summary>
-    /// Optogenetics (the lab's block, open_rigs.rigs.opto Optogenetics): device none, zapitBonsai or zapitMatlab, and the
-    ///laser until the outcome only (LASER_ENDS). The laser starts at the trigger, laserToStimulusSeconds before the first tone
+    /// Optogenetics (the lab's block, open_rigs.rigs.opto Optogenetics): device none or zapitBonsai (zapitMatlab a record label
+    ///only, OptoDevice), and the laser until the outcome only (LASER_ENDS). The laser starts at the trigger, laserToStimulusSeconds before the first tone
     ///pip (stimulus onset; after it if negative), and stops at the trial's outcome, or at a cap derived at Go (the longest
     ///stimulusToResponseWindowSeconds plus responseWindowSeconds plus laserToStimulusSeconds any weighted condition can draw, plus
     ///0.25 s), so a device needs a response window in every condition. The lead, ramp-down and laser-limit rules are the lib's
     ///(OpenRigs.Opto OptoExperiment, open_rigs.rigs.opto optogenetics_problems).
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0, YamlDotNet v16.0.0.0)")]
-    [System.ComponentModel.DescriptionAttribute(@"Optogenetics (the lab's block, open_rigs.rigs.opto Optogenetics): device none, zapitBonsai or zapitMatlab, and the
-    laser until the outcome only (LASER_ENDS). The laser starts at the trigger, laserToStimulusSeconds before the first tone
+    [System.ComponentModel.DescriptionAttribute(@"Optogenetics (the lab's block, open_rigs.rigs.opto Optogenetics): device none or zapitBonsai (zapitMatlab a record label
+    only, OptoDevice), and the laser until the outcome only (LASER_ENDS). The laser starts at the trigger, laserToStimulusSeconds before the first tone
     pip (stimulus onset; after it if negative), and stops at the trial's outcome, or at a cap derived at Go (the longest
     stimulusToResponseWindowSeconds plus responseWindowSeconds plus laserToStimulusSeconds any weighted condition can draw, plus
     0.25 s), so a device needs a response window in every condition. The lead, ramp-down and laser-limit rules are the lib's
@@ -530,11 +531,13 @@ namespace UclOpenCoenDomeNavigationTask
         }
     
         /// <summary>
-        /// The opto system: none; zapitBonsai, ZapitDaq on this rig's NI card (rig.yml's Zapit-Bonsai fields), opened at launch only when the task file then says zapitBonsai; zapitMatlab, MATLAB Zapit over TCP to rig.yml's zapit host and port (goes when MATLAB Zapit is retired)
+        /// The opto system: none; zapitBonsai, ZapitDaq on this rig's NI card (rig.yml's Zapit-Bonsai fields), opened at launch only when the task file then says zapitBonsai; zapitMatlab, a record label only (OptoDevice)
         /// </summary>
         [Newtonsoft.Json.JsonPropertyAttribute("device")]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="device")]
-        [System.ComponentModel.DescriptionAttribute(@"The opto system: none; zapitBonsai, ZapitDaq on this rig's NI card (rig.yml's Zapit-Bonsai fields), opened at launch only when the task file then says zapitBonsai; zapitMatlab, MATLAB Zapit over TCP to rig.yml's zapit host and port (goes when MATLAB Zapit is retired)")]
+        [System.ComponentModel.DescriptionAttribute("The opto system: none; zapitBonsai, ZapitDaq on this rig\'s NI card (rig.yml\'s Zap" +
+            "it-Bonsai fields), opened at launch only when the task file then says zapitBonsa" +
+            "i; zapitMatlab, a record label only (OptoDevice)")]
         public OptoDevice Device
         {
             get
@@ -2407,13 +2410,12 @@ namespace UclOpenCoenDomeNavigationTask
         }
     
         /// <summary>
-        /// Optogenetics: the device (none, zapitBonsai or zapitMatlab) and the laser until the outcome
+        /// Optogenetics: the device (none or zapitBonsai) and the laser until the outcome
         /// </summary>
         [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("optogenetics", Required=Newtonsoft.Json.Required.Always)]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="optogenetics")]
-        [System.ComponentModel.DescriptionAttribute("Optogenetics: the device (none, zapitBonsai or zapitMatlab) and the laser until t" +
-            "he outcome")]
+        [System.ComponentModel.DescriptionAttribute("Optogenetics: the device (none or zapitBonsai) and the laser until the outcome")]
         public OptogeneticsSettings Optogenetics
         {
             get
