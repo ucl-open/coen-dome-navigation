@@ -2,13 +2,12 @@ using System;
 using System.ComponentModel;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
-using System.Runtime.InteropServices;
 using Bonsai;
 using OpenCV.Net;
 
-// The Zapit camera's frames brightened for the eye, the task's Camera-Zapit.Data: what StreamDevices streams (View) and
-// Zapit's setup saves (Still). lib-open-rigs' camera hands them on raw (Camera-Zapit.Frames); coen-dome-decision-making has the
-// same class, until the method is settled and moves into a lab package.
+// The Zapit camera's frames on the recording's scale, the task's Camera-Zapit.Data: what StreamDevices streams (View) and
+// Zapit's setup saves (Still). lib-open-rigs' camera hands them on raw (Camera-Zapit.Frames) and records its mp4 with
+// rig.yml zapit.camera.recordingWhiteCounts as 255; coen-dome-decision-making has the same class, until it moves into a lab package.
 public class ZapitShownFrame
 {
     public IplImage View;
@@ -17,20 +16,16 @@ public class ZapitShownFrame
 
 [Combinator]
 [WorkflowElementCategory(ElementCategory.Combinator)]
-[Description("The Zapit camera's raw Frame, View and Still (Camera-Zapit.Frames) brightened for the eye: white is the whole frame averaged over 8 x 8 pixels at WhitePercentile, at least MinWhiteCounts, times the latest white margin (Camera-Zapit.ViewWhiteMargin); a 16-bit View and Still go to 8 bits with that white at 255, saturating. An 8-bit image (Mono8, or a grid run's still at counts / 16) passes as it is.")]
+[Description("The Zapit camera's raw View and Still (Camera-Zapit.Frames) on the recording's scale, the same for every frame: a 16-bit Still goes to 8 bits with RecordingWhiteCounts at 255 (rounded, saturating), pixel for pixel what the mp4 records, never the margin; a 16-bit View with RecordingWhiteCounts times the latest white margin (Camera-Zapit.ViewWhiteMargin) at 255, so at margin 1 it is the recording cut to the crop. An 8-bit image (Mono8, or a grid run's still at counts / 16) passes as it is.")]
 public class ZapitViewWhite
 {
-    double whitePercentile = 97.3;
-    double minWhiteCounts = 16;
+    double recordingWhiteCounts = 4095;
 
-    [Description("The percentile of the whole frame, averaged over 8 x 8 pixels, put at white before the margin (rig.yml zapit.camera.viewWhitePercentile).")]
-    public double WhitePercentile { get { return whitePercentile; } set { whitePercentile = value; } }
+    [Description("The Mono12 count the recording shows as 255 (rig.yml zapit.camera.recordingWhiteCounts); 4095 is the camera's whole range.")]
+    public double RecordingWhiteCounts { get { return recordingWhiteCounts; } set { recordingWhiteCounts = value; } }
 
-    [Description("The least white, in Mono12 counts, so a dark frame is not stretched up to noise (rig.yml zapit.camera.viewMinWhiteCounts).")]
-    public double MinWhiteCounts { get { return minWhiteCounts; } set { minWhiteCounts = value; } }
-
-    // Each frame (Frame, View, Still) brightened with the latest margin; frames before the first margin take 1.
-    public IObservable<ZapitShownFrame> Process(IObservable<Tuple<IplImage, IplImage, IplImage>> frames, IObservable<double> margins)
+    // Each frame (View, Still) on the scale, the view with the latest margin (1 before the first).
+    public IObservable<ZapitShownFrame> Process(IObservable<Tuple<IplImage, IplImage>> frames, IObservable<double> margins)
     {
         return Observable.Create<ZapitShownFrame>(observer =>
         {
@@ -41,39 +36,25 @@ public class ZapitViewWhite
             {
                 double m;
                 lock (gate) m = margin;
-                return Shown(frame.Item1, frame.Item2, frame.Item3, WhitePercentile, MinWhiteCounts, m);
+                return Shown(frame.Item1, frame.Item2, RecordingWhiteCounts, m);
             }).Subscribe(observer);
             return new CompositeDisposable(marginSubscription, frameSubscription);
         });
     }
 
-    // The view and still brightened with one white, from the whole frame.
-    public static ZapitShownFrame Shown(IplImage frame, IplImage view, IplImage still, double percentile, double minWhiteCounts, double margin)
+    // The view with white = recordingWhiteCounts x margin at 255; the still on the recording's scale, never the margin.
+    public static ZapitShownFrame Shown(IplImage view, IplImage still, double recordingWhiteCounts, double margin)
     {
-        var white = frame != null && frame.Depth == IplDepth.U16 ? White(frame, percentile, minWhiteCounts) * margin : 0;
-        return new ZapitShownFrame { View = ToEightBit(view, white), Still = ToEightBit(still, white) };
+        if (!(recordingWhiteCounts > 0))
+            throw new ArgumentOutOfRangeException("recordingWhiteCounts", recordingWhiteCounts, "The recording's white must be above 0 counts (rig.yml zapit.camera.recordingWhiteCounts).");
+        return new ZapitShownFrame { View = ToEightBit(view, recordingWhiteCounts * margin), Still = ToEightBit(still, recordingWhiteCounts) };
     }
 
-    // The whole frame averaged over 8 x 8 pixels (OpenCV's area resize) at the percentile, at least minWhiteCounts.
-    public static double White(IplImage frame, double percentile, double minWhiteCounts)
-    {
-        if (frame.Depth != IplDepth.U16 || frame.Channels != 1) return minWhiteCounts;
-        using (var small = new IplImage(new Size(Math.Max(1, frame.Width / 8), Math.Max(1, frame.Height / 8)), IplDepth.U16, 1))
-        {
-            CV.Resize(frame, small, SubPixelInterpolation.Area);
-            var raw = new short[small.Width * small.Height];
-            for (int y = 0; y < small.Height; y++)   // a row at a time: the indexer per pixel is too slow at 30 frames/s
-                Marshal.Copy(small.ImageData + y * small.WidthStep, raw, y * small.Width, small.Width);
-            var values = Array.ConvertAll(raw, v => (ushort)v);
-            Array.Sort(values);
-            return Math.Max(minWhiteCounts, values[(int)Math.Round((values.Length - 1) * percentile / 100.0)]);
-        }
-    }
-
-    // A 16-bit image to 8 bits with white at 255 (rounded, saturating); an 8-bit one, or null, as it is.
+    // A 16-bit image to 8 bits with white at 255 (rounded, saturating), as lib-open-rigs' ZapitFrameDepth.ToEightBit
+    // records it; an 8-bit one, or null, as it is.
     public static IplImage ToEightBit(IplImage image, double white)
     {
-        if (image == null || image.Depth != IplDepth.U16 || !(white > 0)) return image;
+        if (image == null || image.Depth != IplDepth.U16) return image;
         var eight = new IplImage(image.Size, IplDepth.U8, 1);
         CV.ConvertScale(image, eight, 255.0 / white, 0);
         return eight;
