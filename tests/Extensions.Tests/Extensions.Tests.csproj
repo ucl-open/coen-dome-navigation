@@ -17,7 +17,7 @@
     <!-- ZapitViewWhiteTests: the frame lib-open-rigs' camera records, the same package the workflow runs -->
     <PackageReference Include="OpenRigs.Zapit" Version="0.1.1-coen-lab.28" />
     <PackageReference Include="OpenRigs.Opto" Version="0.1.1-coen-lab.7" />
-    <PackageReference Include="OpenRigs.Opto.ZapitBonsai" Version="0.1.1-coen-lab.24" />
+    <PackageReference Include="OpenRigs.Opto.ZapitBonsai" Version="0.1.1-coen-lab.25" />
   </ItemGroup>
 
   <ItemGroup>
