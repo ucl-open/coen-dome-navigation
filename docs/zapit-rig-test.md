@@ -4,7 +4,7 @@ Use a `test` mouse throughout; keep the laser shutter closed (or 0 mW) until ste
 
 ## Before you start
 
-- Zapit-Bonsai: rig.yml's Zapit-Bonsai fields (`zapit.device` and its lines) and the Zapit tab's setup (scanner, sample, bank) done before Go.
+- Zapit-Bonsai: rig.yml's Zapit-Bonsai fields (`zapit.device` and its lines) and the Zapit tab's setup (scanner, sample, bank) and the Zapit camera's video crop (`Zapit-Main.VideoCrop`, the recorded frame's crop, taken until Go) done before Go: Go stops the workflow unless the metric `Zapit-Main.VideoCrop` reads `Cropped #n ...` or `Full Frame #n`.
 - The trigger line is the Behavior board line `behaviorBoard.main.wiring` gives `ZapitTrigger` (DO3), `{ discriminatorType: TaskPulse }` in `pulseController.outputs`: the width is the task's, written at Go (OptoExperiment.TriggerPulseWidthMs; 15300 ms for a 12 s stage at any ramp-down), 61000 ms from Start until then. It must be cabled to the Zapit DAQ trigger input. Also check rig.yml's lick thresholds and the left valve's calibration (BACKLOG).
 - If app-rig-control refuses to launch over names not in the lab's Data Dictionary, add them on its Lab Names page, with Pip's OK (the dictionary is production config).
 
@@ -25,6 +25,7 @@ Same, `optogenetics.device: zapitBonsai`, chosen before launch, with `zapitCondi
 ## 3. Failures (each should stop the experiment with a message)
 
 - Zapit's setup not run (no bank loaded), at Go.
+- No video crop confirmed (`Zapit-Main.VideoCrop` not sent, or refused), at Go.
 - `zapitBonsai` chosen on Setup after a launch with another device (ZapitDaq stayed closed), at Go.
 - A task file with `optogenetics.device: zapitMatlab` (an old record carried forward), at launch.
 
