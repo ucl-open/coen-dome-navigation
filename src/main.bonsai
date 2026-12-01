@@ -613,13 +613,15 @@
             <Expression xsi:type="SubscribeSubject">
               <Name>ZapitRig</Name>
             </Expression>
-            <Expression xsi:type="MemberSelector">
-              <Selector>Camera.ViewWhitePercentile,Camera.ViewMinWhiteCounts</Selector>
+            <Expression xsi:type="scr:ExpressionTransform">
+              <scr:Name>ViewWhiteSettings</scr:Name>
+              <scr:Description>rig.yml's zapit.camera view white settings, or their defaults with no camera block (the lib allows none).</scr:Description>
+              <scr:Expression>new(Camera == null ? 97.3 : Camera.ViewWhitePercentile as WhitePercentile, Camera == null ? 16.0 : Camera.ViewMinWhiteCounts as MinWhiteCounts)</scr:Expression>
             </Expression>
             <Expression xsi:type="PropertyMapping">
               <PropertyMappings>
-                <Property Name="WhitePercentile" Selector="Item1" />
-                <Property Name="MinWhiteCounts" Selector="Item2" />
+                <Property Name="WhitePercentile" Selector="WhitePercentile" />
+                <Property Name="MinWhiteCounts" Selector="MinWhiteCounts" />
               </PropertyMappings>
             </Expression>
             <Expression xsi:type="Combinator">
