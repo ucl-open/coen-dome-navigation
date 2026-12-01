@@ -64,7 +64,8 @@ def test_the_shared_blocks_replace_the_local_copies():
     assert not [p for p in includes if p.startswith("Extensions")]
     assert sorted(p.name for p in (ROOT / "src" / "TaskLogic").iterdir()) == [
         "Curriculum.cs", "README.md", "Sweep.cs", "TaskSchema.Generated.cs", "TrialCondition.cs", "TrialLogic.cs", "TrialRow.cs",
-        "UclOpenCoenDomeNavigationTask.Generated.cs", "UclOpenCoenDomeNavigationTaskParameters.cs"]
+        "UclOpenCoenDomeNavigationTask.Generated.cs", "UclOpenCoenDomeNavigationTaskParameters.cs",
+        "ZapitViewWhite.cs"]  # the Zapit view's brightening, until it moves into a lab package (BACKLOG)
     assert "Disable" not in {e.get(XSI) for e in MAIN.iter(W + "Expression")}
 
 
