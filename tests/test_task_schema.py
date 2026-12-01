@@ -9,6 +9,7 @@ import numpy as np
 import pydantic
 import pytest
 import yaml
+from open_rigs.rigs import check_task
 from open_rigs.rigs import conditioned_task as ct
 from open_rigs.rigs.conditioned_task import MAX_WEIGHT_SUM, experiment_field
 from open_rigs.rigs.conditions import MAX_COMBINATIONS, flatten, unused_paths
@@ -404,6 +405,26 @@ def test_zapit_matlab_is_a_record_label_the_schema_still_reads():
     assert "zapitMatlab, record label: MATLAB Zapit ran this (retired 2026); cannot be launched" in " ".join(enum["description"].split())
     assert [d.value for d in OptoDevice] == enum["enum"]
 
+
+
+RETIRED = "MATLAB Zapit is retired: set the device to zapitBonsai or none"
+
+
+def _matlab_record() -> dict:
+    params = task()["taskParameters"]
+    params["optogenetics"].update(device="zapitMatlab", zapitConditionsPath=r"C:\Zapit\conditions.yml", laserPowerMw=2.0)
+    return params
+
+
+def test_a_zapit_matlab_record_loads_through_the_task_model_as_it_ran():
+    # Old records read back through the model (summaries, the trial timeline) keep the device they ran with.
+    assert UclOpenCoenDomeNavigationTaskParameters.model_validate(_matlab_record()).optogenetics.device == OptoDevice.ZAPIT_MATLAB
+
+
+def test_a_zapit_matlab_task_file_is_never_launched():
+    # Rig Control's model check at each edit and Launch (open_rigs.rigs.check_task) and the opto rules refuse it in so many words.
+    assert check_task.problems(UclOpenCoenDomeNavigationTaskParameters, _matlab_record()) == [RETIRED]
+    assert optogenetics_problems(_matlab_record(), []) == [RETIRED]
 
 def test_the_optogenetics_block_has_the_lab_s_names():
     # The lab's block (open_rigs.rigs.opto Optogenetics): no laserDurationSeconds under outcome, no cap (derived at Go), no old switch.
