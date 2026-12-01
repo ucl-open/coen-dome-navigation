@@ -9,10 +9,10 @@
     <PackageReference Include="OpenCV.Net" Version="3.4.2" />
     <PackageReference Include="OpenRigs.Core" Version="0.1.1-coen-lab.47" />
     <PackageReference Include="OpenRigs.Audio" Version="0.1.1-coen-lab.26" />
-    <PackageReference Include="OpenRigs.Devices" Version="0.1.1-coen-lab.89" />
+    <PackageReference Include="OpenRigs.Devices" Version="0.1.1-coen-lab.90" />
     <PackageReference Include="OpenRigs.Trials" Version="0.1.1-coen-lab.29" />
     <PackageReference Include="OpenRigs.Opto" Version="0.1.1-coen-lab.7" />
-    <PackageReference Include="OpenRigs.Opto.ZapitBonsai" Version="0.1.1-coen-lab.23" />
+    <PackageReference Include="OpenRigs.Opto.ZapitBonsai" Version="0.1.1-coen-lab.24" />
   </ItemGroup>
 
 </Project>

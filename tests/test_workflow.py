@@ -64,7 +64,8 @@ def test_the_shared_blocks_replace_the_local_copies():
     assert not [p for p in includes if p.startswith("Extensions")]
     assert sorted(p.name for p in (ROOT / "src" / "TaskLogic").iterdir()) == [
         "Curriculum.cs", "README.md", "Sweep.cs", "TaskSchema.Generated.cs", "TrialCondition.cs", "TrialLogic.cs", "TrialRow.cs",
-        "UclOpenCoenDomeNavigationTask.Generated.cs", "UclOpenCoenDomeNavigationTaskParameters.cs"]
+        "UclOpenCoenDomeNavigationTask.Generated.cs", "UclOpenCoenDomeNavigationTaskParameters.cs",
+        "ZapitViewWhite.cs"]  # the Zapit view's brightening, until it moves into a lab package (BACKLOG)
     assert "Disable" not in {e.get(XSI) for e in MAIN.iter(W + "Expression")}
 
 
@@ -378,3 +379,29 @@ def test_the_penalty_flash_is_the_shared_include_fed_each_outcome():
     assert [nodes[b].findtext(W + "Name") for a, b in edges if a == flash] == ["Rewarded?"]
     logic = (ROOT / "src" / "TaskLogic" / "TrialLogic.cs").read_text(encoding="utf-8-sig")
     assert "public PenaltyFlashRules PenaltyFlashes" in logic
+
+
+def test_the_zapit_view_brightens_the_camera_s_frames_before_the_live_view():
+    # Audit 1 Dec 2026: ZapitViewWhite takes the camera's raw Frame, View and Still (Camera-Zapit.Frames) as Source1 and the
+    # white margin (Camera-Zapit.ViewWhiteMargin) as Source2, its settings mapped from ZapitRig (ViewWhiteSettings), into
+    # Camera-Zapit.Data; the group comes after ConnectOptoForTask and before ExperimentRecords and LiveView, which find
+    # each device by the subjects published before them.
+    top = [n.get("Path") or n.findtext(W + "Name") for n in MAIN.find(W + "Workflow").find(W + "Nodes")]
+    assert top.index("OpenRigs.Opto:ConnectOptoForTask.bonsai") < top.index("ZapitView") < top.index(lint.EXPERIMENT_RECORDS) < top.index("LiveView")
+    (view,) = [n for n in MAIN.find(W + "Workflow").find(W + "Nodes") if n.findtext(W + "Name") == "ZapitView"]
+    nodes, edges = lint.scope(view)
+    (white,) = [i for i, n in enumerate(nodes) if lint.kind(n) == "ext:ZapitViewWhite"]
+
+    def source(i: int) -> str:
+        """The subject a node's input chain starts from."""
+        while nodes[i].get(XSI) != "SubscribeSubject":
+            (i,) = [a for a, b, _ in edges if b == i]
+        return nodes[i].findtext(W + "Name")
+
+    inputs = {label: a for a, b, label in edges if b == white}
+    assert {label: source(a) for label, a in inputs.items()} == {
+        "Source1": "Camera-Zapit.Frames", "Source2": "Camera-Zapit.ViewWhiteMargin", "Source3": "ZapitRig"}
+    assert nodes[inputs["Source1"]].findtext(W + "Selector") == "Value.Frame,Value.View,Value.Still"
+    assert nodes[inputs["Source3"]].get(XSI) == "PropertyMapping"
+    (out,) = [b for a, b, _ in edges if a == white]
+    assert nodes[out].get(XSI) == "MulticastSubject" and nodes[out].findtext(W + "Name") == "Camera-Zapit.Data"
