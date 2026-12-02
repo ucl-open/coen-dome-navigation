@@ -12,7 +12,7 @@
     <PackageReference Include="OpenRigs.Devices" Version="0.1.1-coen-lab.91" />
     <PackageReference Include="OpenRigs.Trials" Version="0.1.1-coen-lab.29" />
     <PackageReference Include="OpenRigs.Opto" Version="0.1.1-coen-lab.7" />
-    <PackageReference Include="OpenRigs.Opto.ZapitBonsai" Version="0.1.1-coen-lab.25" />
+    <PackageReference Include="OpenRigs.Opto.ZapitBonsai" Version="0.1.1-coen-lab.26" />
   </ItemGroup>
 
 </Project>
