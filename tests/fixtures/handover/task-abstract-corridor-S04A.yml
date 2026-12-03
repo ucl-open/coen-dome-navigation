@@ -4,15 +4,13 @@ taskParameters:
   curriculum:
     id: 4
     code: S04A
-    version: a6xd
+    version: skta
     path: A
     label: Fewer Errors
     sha256: handover
   trialConditions:
   - weight: 1
-    set:
-      visualStimulus.initialContrasts:
-      - 0
+    set: {}
   trialStructure:
     itiMinSeconds: 2.5
     itiMaxSeconds: 3.5
@@ -23,7 +21,7 @@ taskParameters:
     wheelQuietCm: 0
   visualStimulus:
     initialContrasts:
-    - 1.0
+    - 0
     initialSpatialFrequencyCpd: 0.03
     trackEndSpatialFrequencyCpd: 0.3
   auditoryStimulus:

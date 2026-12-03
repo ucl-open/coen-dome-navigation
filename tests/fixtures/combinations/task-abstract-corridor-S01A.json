@@ -6,8 +6,7 @@
       "trialType": "auditory",
       "conditionWeight": 1,
       "values": {
-        "track.lengthsCm": 80.0,
-        "visualStimulus.initialContrasts": 0.0
+        "track.lengthsCm": 80.0
       }
     },
     {
@@ -16,8 +15,7 @@
       "trialType": "auditory",
       "conditionWeight": 1,
       "values": {
-        "track.lengthsCm": 100.0,
-        "visualStimulus.initialContrasts": 0.0
+        "track.lengthsCm": 100.0
       }
     },
     {
@@ -26,8 +24,7 @@
       "trialType": "auditory",
       "conditionWeight": 1,
       "values": {
-        "track.lengthsCm": 120.0,
-        "visualStimulus.initialContrasts": 0.0
+        "track.lengthsCm": 120.0
       }
     }
   ]

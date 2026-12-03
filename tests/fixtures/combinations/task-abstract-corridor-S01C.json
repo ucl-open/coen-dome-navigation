@@ -1,0 +1,31 @@
+{
+  "rows": [
+    {
+      "trialCombinationId": 0,
+      "trialConditionId": 0,
+      "trialType": "audiovisualCoherent",
+      "conditionWeight": 1,
+      "values": {
+        "track.lengthsCm": 80.0
+      }
+    },
+    {
+      "trialCombinationId": 1,
+      "trialConditionId": 0,
+      "trialType": "audiovisualCoherent",
+      "conditionWeight": 1,
+      "values": {
+        "track.lengthsCm": 100.0
+      }
+    },
+    {
+      "trialCombinationId": 2,
+      "trialConditionId": 0,
+      "trialType": "audiovisualCoherent",
+      "conditionWeight": 1,
+      "values": {
+        "track.lengthsCm": 120.0
+      }
+    }
+  ]
+}

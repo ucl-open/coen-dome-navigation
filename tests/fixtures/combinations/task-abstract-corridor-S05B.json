@@ -1,0 +1,103 @@
+{
+  "rows": [
+    {
+      "trialCombinationId": 0,
+      "trialConditionId": 0,
+      "trialType": "visual",
+      "conditionWeight": 84,
+      "values": {
+        "stimulusCutoff.stimuli": "none",
+        "stimulusCutoff.trackFractions": 1.0,
+        "track.lengthsCm": 80.0
+      }
+    },
+    {
+      "trialCombinationId": 1,
+      "trialConditionId": 0,
+      "trialType": "visual",
+      "conditionWeight": 84,
+      "values": {
+        "stimulusCutoff.stimuli": "none",
+        "stimulusCutoff.trackFractions": 1.0,
+        "track.lengthsCm": 100.0
+      }
+    },
+    {
+      "trialCombinationId": 2,
+      "trialConditionId": 0,
+      "trialType": "visual",
+      "conditionWeight": 84,
+      "values": {
+        "stimulusCutoff.stimuli": "none",
+        "stimulusCutoff.trackFractions": 1.0,
+        "track.lengthsCm": 120.0
+      }
+    },
+    {
+      "trialCombinationId": 3,
+      "trialConditionId": 1,
+      "trialType": "visualTruncated",
+      "conditionWeight": 16,
+      "values": {
+        "stimulusCutoff.stimuli": "both",
+        "stimulusCutoff.trackFractions": 0.4,
+        "track.lengthsCm": 80.0
+      }
+    },
+    {
+      "trialCombinationId": 4,
+      "trialConditionId": 1,
+      "trialType": "visualTruncated",
+      "conditionWeight": 16,
+      "values": {
+        "stimulusCutoff.stimuli": "both",
+        "stimulusCutoff.trackFractions": 0.6,
+        "track.lengthsCm": 80.0
+      }
+    },
+    {
+      "trialCombinationId": 5,
+      "trialConditionId": 1,
+      "trialType": "visualTruncated",
+      "conditionWeight": 16,
+      "values": {
+        "stimulusCutoff.stimuli": "both",
+        "stimulusCutoff.trackFractions": 0.4,
+        "track.lengthsCm": 100.0
+      }
+    },
+    {
+      "trialCombinationId": 6,
+      "trialConditionId": 1,
+      "trialType": "visualTruncated",
+      "conditionWeight": 16,
+      "values": {
+        "stimulusCutoff.stimuli": "both",
+        "stimulusCutoff.trackFractions": 0.6,
+        "track.lengthsCm": 100.0
+      }
+    },
+    {
+      "trialCombinationId": 7,
+      "trialConditionId": 1,
+      "trialType": "visualTruncated",
+      "conditionWeight": 16,
+      "values": {
+        "stimulusCutoff.stimuli": "both",
+        "stimulusCutoff.trackFractions": 0.4,
+        "track.lengthsCm": 120.0
+      }
+    },
+    {
+      "trialCombinationId": 8,
+      "trialConditionId": 1,
+      "trialType": "visualTruncated",
+      "conditionWeight": 16,
+      "values": {
+        "stimulusCutoff.stimuli": "both",
+        "stimulusCutoff.trackFractions": 0.6,
+        "track.lengthsCm": 120.0
+      }
+    }
+  ]
+}

@@ -4,19 +4,15 @@ taskParameters:
   curriculum:
     id: 5
     code: S05A
-    version: 3hk7
+    version: 88g7
     path: A
     label: Stimulus Cutoff
     sha256: handover
   trialConditions:
   - weight: 84
-    set:
-      visualStimulus.initialContrasts:
-      - 0
+    set: {}
   - weight: 16
     set:
-      visualStimulus.initialContrasts:
-      - 0
       stimulusCutoff.stimuli: both
       stimulusCutoff.trackFractions:
       - 0.4
@@ -31,7 +27,7 @@ taskParameters:
     wheelQuietCm: 0
   visualStimulus:
     initialContrasts:
-    - 1.0
+    - 0
     initialSpatialFrequencyCpd: 0.03
     trackEndSpatialFrequencyCpd: 0.3
   auditoryStimulus:
