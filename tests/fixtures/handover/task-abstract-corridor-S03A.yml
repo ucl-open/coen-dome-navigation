@@ -4,15 +4,13 @@ taskParameters:
   curriculum:
     id: 3
     code: S03A
-    version: b9xt
+    version: 82pf
     path: A
     label: Ceiling In
     sha256: handover
   trialConditions:
   - weight: 1
-    set:
-      visualStimulus.initialContrasts:
-      - 0
+    set: {}
   trialStructure:
     itiMinSeconds: 2.5
     itiMaxSeconds: 3.5
@@ -23,7 +21,7 @@ taskParameters:
     wheelQuietCm: 0
   visualStimulus:
     initialContrasts:
-    - 1.0
+    - 0
     initialSpatialFrequencyCpd: 0.03
     trackEndSpatialFrequencyCpd: 0.3
   auditoryStimulus:
