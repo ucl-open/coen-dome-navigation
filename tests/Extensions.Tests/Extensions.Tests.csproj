@@ -12,9 +12,7 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.13.0" />
     <PackageReference Include="MSTest.TestAdapter" Version="3.8.3" />
     <PackageReference Include="MSTest.TestFramework" Version="3.8.3" />
-    <!-- ZapitViewSettingsTests: main.bonsai's RecordingWhite built as Bonsai builds it -->
-    <PackageReference Include="Bonsai.Scripting.Expressions" Version="2.10.0" />
-    <!-- ZapitViewWhiteTests: the frame lib-open-rigs' camera records, the same package the workflow runs -->
+    <!-- The Zapit bank the tests load, the same package the workflow runs -->
     <PackageReference Include="OpenRigs.Zapit" Version="0.1.1-coen-lab.29" />
     <PackageReference Include="OpenRigs.Opto" Version="0.1.1-coen-lab.7" />
     <PackageReference Include="OpenRigs.Opto.ZapitBonsai" Version="0.1.1-coen-lab.26" />

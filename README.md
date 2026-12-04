@@ -27,7 +27,7 @@ The lab's trial optogenetics (lib-open-rigs' `OpenRigs.Opto`, the same block, Go
 
 | Path | What |
 |---|---|
-| `src\main.bonsai` | The workflow, top level in data-flow order: ReadLabRig, ExperimentControl, LaunchSettings, TaskFile, Declarations, ExperimentLogs, DomeHardware, Display, Audio, BackgroundNoise, ConnectForTask, Logging, Status, Rewards, RewardValve-Left, RewardValve-Right, TaskLogic, LabClockReady, ZapitView (the Zapit camera's view and stills on the recording's scale, `ZapitViewWhite`), ExperimentRecords, LiveView; launch properties SubjectId, SessionId, LaunchId, TaskPath, DisplayDevice and ConfigRoot |
+| `src\main.bonsai` | The workflow, top level in data-flow order: ReadLabRig, ExperimentControl, LaunchSettings, TaskFile, Declarations, ExperimentLogs, DomeHardware, Display, Audio, BackgroundNoise, ConnectForTask, Logging, Status, Rewards, RewardValve-Left, RewardValve-Right, TaskLogic, LabClockReady, ExperimentRecords, LiveView; launch properties SubjectId, SessionId, LaunchId, TaskPath, DisplayDevice and ConfigRoot |
 | `src\TaskLogic` | The task in tested C# (`tests\Extensions.Tests`): each trial's draw, timing and run along the virtual track, the rules lib-open-rigs' `TrialLoop` runs on the Harp clock (`TrialLogic.cs`), its row (`TrialRow.cs`) and the tone sweep (`Sweep.cs`); its README lists each file's classes |
 | `config\task-abstract-corridor.yml` | The task file app-rig-control copies at launch and again at Go with the form's edits, read at Go |
 | `schemas\trial-columns.yml` | What each `WorkflowData_Trials` column means |

@@ -102,9 +102,6 @@
             <Expression xsi:type="rx:BehaviorSubject" TypeArguments="ext:Trial">
               <rx:Name>Trial</rx:Name>
             </Expression>
-            <Expression xsi:type="rx:PublishSubject" TypeArguments="ext:ZapitShownFrame">
-              <rx:Name>Camera-Zapit.Data</rx:Name>
-            </Expression>
           </Nodes>
           <Edges>
           </Edges>
@@ -595,55 +592,6 @@
       </Expression>
       <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Logging:LabClockReady.bonsai">
         <Description>The lab clock checked at Start (OpenRigs.Logging LabClockReady): a clock that disagrees with the lab's stops the workflow before Ready; it announces LabClockChecked, which ReadyGate waits for (WorkflowStages).</Description>
-      </Expression>
-      <Expression xsi:type="GroupWorkflow">
-        <Name>ZapitView</Name>
-        <Description>The Zapit camera's frames on the recording's scale (ZapitViewWhite, tested C# in src\TaskLogic): lib-open-rigs' camera hands them on raw (Camera-Zapit.Frames, ConnectOptoForTask's) and records its mp4 with rig.yml's zapit.camera.recordingWhiteCounts (default 4095) as 255. The setup's still goes to 8 bits on that same scale, never the margin, so it is pixel for pixel the recorded frame (a grid run's at counts / 16 as it comes); the view, cut to the crop, with recordingWhiteCounts times the white margin (Camera-Zapit.ViewWhiteMargin: rig.yml's viewWhiteMargin at start, then each Zapit-Main.ViewWhiteMargin) as 255, the recording cut to the crop at margin 1. Published as Camera-Zapit.Data (declared in Declarations), which LiveView streams and Zapit's setup saves stills from. Before ExperimentRecords and LiveView, which find each device by the subjects published before them.</Description>
-        <Workflow>
-          <Nodes>
-            <Expression xsi:type="SubscribeSubject">
-              <Name>Camera-Zapit.Frames</Name>
-            </Expression>
-            <Expression xsi:type="MemberSelector">
-              <Selector>Value.View,Value.Still</Selector>
-            </Expression>
-            <Expression xsi:type="SubscribeSubject">
-              <Name>Camera-Zapit.ViewWhiteMargin</Name>
-            </Expression>
-            <Expression xsi:type="SubscribeSubject">
-              <Name>ZapitRig</Name>
-            </Expression>
-            <Expression xsi:type="scr:ExpressionTransform">
-              <scr:Name>RecordingWhite</scr:Name>
-              <scr:Description>rig.yml's zapit.camera.recordingWhiteCounts, or its default (4095) with no camera block (the lib allows none).</scr:Description>
-              <scr:Expression>new(Camera == null ? 4095.0 : Camera.RecordingWhiteCounts as RecordingWhiteCounts)</scr:Expression>
-            </Expression>
-            <Expression xsi:type="PropertyMapping">
-              <PropertyMappings>
-                <Property Name="RecordingWhiteCounts" Selector="RecordingWhiteCounts" />
-              </PropertyMappings>
-            </Expression>
-            <Expression xsi:type="Combinator">
-              <Combinator xsi:type="ext:ZapitViewWhite">
-                <ext:RecordingWhiteCounts>4095</ext:RecordingWhiteCounts>
-              </Combinator>
-            </Expression>
-            <Expression xsi:type="MulticastSubject">
-              <Name>Camera-Zapit.Data</Name>
-            </Expression>
-            <Expression xsi:type="WorkflowOutput" />
-          </Nodes>
-          <Edges>
-            <Edge From="0" To="1" Label="Source1" />
-            <Edge From="3" To="4" Label="Source1" />
-            <Edge From="4" To="5" Label="Source1" />
-            <Edge From="1" To="6" Label="Source1" />
-            <Edge From="2" To="6" Label="Source2" />
-            <Edge From="5" To="6" Label="Source3" />
-            <Edge From="6" To="7" Label="Source1" />
-            <Edge From="7" To="8" Label="Source1" />
-          </Edges>
-        </Workflow>
       </Expression>
       <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Logging:ExperimentRecords.bonsai">
         <Description>The controller's events (LogControlEvents), every Harp device in rig.yml checked at Start and recorded (RecordHarpDevices: the Behavior board, the timestamp generator, both stepper drivers and both Lickety Splits), and manifest.json (ExperimentManifest: rig.yml, every file it names and this mouse's spout positions ({RigFiles}), schemas\trial-columns.yml and, for WorkflowData_StimulusState, schemas\stimulus-state-columns.yml (StreamColumns), and what the experiment must leave: a folder for each device in rig.yml, the Harp device records, the three settings files, WorkflowData (Trials, Events and StimulusState), with a device (OptogeneticsExperiment, ConnectOptoForTask's) Settings_ZapitConditions, with Zapit-Bonsai (Optogenetics) Camera-Zapit and the Zapit bank, sample and scanner fit settings, and with the laser enabled too (OptogeneticsLaserEnabled: rig.yml zapit.ceilingMw above 0) ZapitScanner, the accuracy and the laser curve settings, which only a beam makes). Last but LiveView, as it finds each device by the subjects published before it.</Description>
