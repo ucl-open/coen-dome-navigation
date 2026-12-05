@@ -29,10 +29,21 @@ def _leaves(value: object, at: str = "") -> dict:
     return {path: v for k, child in value.items() for path, v in _leaves(child, f"{at}.{k}" if at else k).items()}
 
 
-def test_each_golden_file_holds_the_task_file_s_values_where_its_stage_sets_none():
+def _expected(sets: object, config: dict) -> dict:
+    """{path: value} a golden's leaves are held to: config's, with each path the stage sets taken from the stage's value
+    (a mapping or a list; _leaves of it) over config's leaves at, under or above that path."""
+    out = dict(config)
+    for path, value in sets.items():
+        out = {p: v for p, v in out.items() if not (p == path or p.startswith(path + ".") or path.startswith(p + "."))}
+        out.update(_leaves(value, path))
+    return out
+
+
+def test_each_golden_file_holds_the_curriculum_s_value_where_its_stage_sets_one_and_the_task_file_s_elsewhere():
     """S7-H1 (4 Dec 2026): coen-dome-decision-making's PR #20 changed a task file default and its goldens kept the old
-    one. Every value of a golden outside curriculum and what its stage sets (set-by-curriculum.json,
-    written with the goldens) is its config/<task>.yml's."""
+    one.
+    Every leaf of a golden outside curriculum is the value its stage sets at that path (set-by-curriculum.json,
+    {golden: {path: value}}, written with the goldens), else its config/<task>.yml's."""
     folder = FIXTURES / "handover"
     sets = json.loads((folder / "set-by-curriculum.json").read_text(encoding="utf-8"))
     goldens = sorted(folder.glob("*.yml"))
@@ -40,10 +51,18 @@ def test_each_golden_file_holds_the_task_file_s_values_where_its_stage_sets_none
     problems = []
     for path in goldens:
         task = path.stem.rsplit("-", 1)[0]
-        own = {"curriculum", *sets[path.name]}
-        golden, config = ({p: v for p, v in _leaves(yaml.safe_load(f.read_text(encoding="utf-8"))["taskParameters"]).items()
-                           if not any(p == s or p.startswith(s + ".") or s.startswith(p + ".") for s in own)}
-                          for f in (path, CONFIG / f"{task}.yml"))
-        problems += [f"{path.name} {p}: {golden.get(p, 'absent')} in the golden, {config.get(p, 'absent')} in config/{task}.yml"
-                     for p in sorted(golden.keys() | config.keys()) if golden.get(p, "absent") != config.get(p, "absent")]
-    assert not problems, "The goldens are out of date with config: " + REGENERATE + "\n" + "\n".join(problems)
+        golden, config = (_leaves({k: v for k, v in yaml.safe_load(f.read_text(encoding="utf-8"))["taskParameters"].items()
+                                   if k != "curriculum"}) for f in (path, CONFIG / f"{task}.yml"))
+        if isinstance(sets[path.name], list):
+            # The old format (paths only), until app-rig-control writes {path: value}: a listed path is skipped, any path
+            # equal to, under or above it. This fallback can go once app-rig-control writes the new format (and the
+            # goldens here are regenerated with it), so neither repo goes red whichever merges first.
+            skip = sets[path.name]
+            keep = lambda p: not any(p == s or p.startswith(s + ".") or s.startswith(p + ".") for s in skip)  # noqa: E731
+            golden, config = ({p: v for p, v in leaves.items() if keep(p)} for leaves in (golden, config))
+            want, where = config, f"config/{task}.yml"
+        else:
+            want, where = _expected(sets[path.name], config), f"the stage's set or config/{task}.yml"
+        problems += [f"{path.name} {p}: {golden.get(p, 'absent')} in the golden, {want.get(p, 'absent')} in {where}"
+                     for p in sorted(golden.keys() | want.keys()) if golden.get(p, "absent") != want.get(p, "absent")]
+    assert not problems, "The goldens are out of date with config or the curriculum: " + REGENERATE + "\n" + "\n".join(problems)
