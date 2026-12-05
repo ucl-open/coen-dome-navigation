@@ -31,7 +31,7 @@ def _leaves(value: object, at: str = "") -> dict:
 
 def test_each_golden_file_holds_the_task_file_s_values_where_its_stage_sets_none():
     """S7-H1 (4 Dec 2026): coen-dome-decision-making's PR #20 changed a task file default and its goldens kept the old
-    one. Every value of a golden outside curriculum, trialConditions and what its stage sets (set-by-curriculum.json,
+    one. Every value of a golden outside curriculum and what its stage sets (set-by-curriculum.json,
     written with the goldens) is its config/<task>.yml's."""
     folder = FIXTURES / "handover"
     sets = json.loads((folder / "set-by-curriculum.json").read_text(encoding="utf-8"))
@@ -40,7 +40,7 @@ def test_each_golden_file_holds_the_task_file_s_values_where_its_stage_sets_none
     problems = []
     for path in goldens:
         task = path.stem.rsplit("-", 1)[0]
-        own = {"curriculum", "trialConditions", *sets[path.name]}
+        own = {"curriculum", *sets[path.name]}
         golden, config = ({p: v for p, v in _leaves(yaml.safe_load(f.read_text(encoding="utf-8"))["taskParameters"]).items()
                            if not any(p == s or p.startswith(s + ".") or s.startswith(p + ".") for s in own)}
                           for f in (path, CONFIG / f"{task}.yml"))
