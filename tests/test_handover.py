@@ -47,22 +47,16 @@ def test_each_golden_file_holds_the_curriculum_s_value_where_its_stage_sets_one_
     folder = FIXTURES / "handover"
     sets = json.loads((folder / "set-by-curriculum.json").read_text(encoding="utf-8"))
     goldens = sorted(folder.glob("*.yml"))
+    assert isinstance(sets, dict), f"set-by-curriculum.json is not a mapping of golden to {{path: value}}: {REGENERATE}"
     assert goldens and sorted(sets) == [p.name for p in goldens], f"set-by-curriculum.json does not name each golden: {REGENERATE}"
+    not_mappings = sorted(name for name, v in sets.items() if not isinstance(v, dict))
+    assert not not_mappings, f"set-by-curriculum.json needs a {{path: value}} mapping for each golden, not for {not_mappings}: {REGENERATE}"
     problems = []
     for path in goldens:
         task = path.stem.rsplit("-", 1)[0]
         golden, config = (_leaves({k: v for k, v in yaml.safe_load(f.read_text(encoding="utf-8"))["taskParameters"].items()
                                    if k != "curriculum"}) for f in (path, CONFIG / f"{task}.yml"))
-        if isinstance(sets[path.name], list):
-            # The old format (paths only), until app-rig-control writes {path: value}: a listed path is skipped, any path
-            # equal to, under or above it. This fallback can go once app-rig-control writes the new format (and the
-            # goldens here are regenerated with it), so neither repo goes red whichever merges first.
-            skip = sets[path.name]
-            keep = lambda p: not any(p == s or p.startswith(s + ".") or s.startswith(p + ".") for s in skip)  # noqa: E731
-            golden, config = ({p: v for p, v in leaves.items() if keep(p)} for leaves in (golden, config))
-            want, where = config, f"config/{task}.yml"
-        else:
-            want, where = _expected(sets[path.name], config), f"the stage's set or config/{task}.yml"
+        want, where = _expected(sets[path.name], config), f"the stage's set or config/{task}.yml"
         problems += [f"{path.name} {p}: {golden.get(p, 'absent')} in the golden, {want.get(p, 'absent')} in {where}"
                      for p in sorted(golden.keys() | want.keys()) if golden.get(p, "absent") != want.get(p, "absent")]
     assert not problems, "The goldens are out of date with config or the curriculum: " + REGENERATE + "\n" + "\n".join(problems)
