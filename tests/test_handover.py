@@ -47,8 +47,10 @@ def test_each_golden_file_holds_the_curriculum_s_value_where_its_stage_sets_one_
     folder = FIXTURES / "handover"
     sets = json.loads((folder / "set-by-curriculum.json").read_text(encoding="utf-8"))
     goldens = sorted(folder.glob("*.yml"))
+    assert isinstance(sets, dict), f"set-by-curriculum.json is not a mapping of golden to {{path: value}}: {REGENERATE}"
     assert goldens and sorted(sets) == [p.name for p in goldens], f"set-by-curriculum.json does not name each golden: {REGENERATE}"
-    assert all(isinstance(v, dict) for v in sets.values()), f"set-by-curriculum.json lists only paths (the old format): {REGENERATE}"
+    not_mappings = sorted(name for name, v in sets.items() if not isinstance(v, dict))
+    assert not not_mappings, f"set-by-curriculum.json needs a {{path: value}} mapping for each golden, not for {not_mappings}: {REGENERATE}"
     problems = []
     for path in goldens:
         task = path.stem.rsplit("-", 1)[0]
