@@ -1,270 +1,530 @@
 {
   "task-abstract-corridor-S00A.yml": {
-    "autoRewardProbability": 1.0,
-    "rewardZoneMaxHz": 24000,
-    "rewardZoneMinHz": 18000,
-    "track.autoProgressPerSecond": 0.04,
-    "track.wheelGain": 8.0,
+    "autoRewardProbability": [
+      1.0
+    ],
+    "rewardZoneMaxHz": [
+      24000
+    ],
+    "rewardZoneMinHz": [
+      18000
+    ],
+    "track.autoProgressPerSecond": [
+      0.04
+    ],
+    "track.wheelGain": [
+      8.0
+    ],
     "trialConditions": [
       {
         "set": {},
         "weight": 1
       }
     ],
-    "trialStructure.lickQuietSeconds": 0,
-    "trialStructure.responseWindowSeconds": null,
-    "visualStimulus.initialContrasts": [
+    "trialStructure.lickQuietSeconds": [
       0
     ],
-    "wrongLickLimit": 0
+    "trialStructure.responseWindowSeconds": [
+      null
+    ],
+    "visualStimulus.initialContrast": [
+      0
+    ],
+    "wrongLickLimit": [
+      0
+    ]
   },
   "task-abstract-corridor-S00B.yml": {
-    "auditoryStimulus.initialLevelDbfs": "mute",
-    "autoRewardProbability": 1.0,
-    "rewardZoneMaxHz": 24000,
-    "rewardZoneMinHz": 18000,
-    "track.autoProgressPerSecond": 0.04,
-    "track.wheelGain": 8.0,
+    "auditoryStimulus.initialLevelDbfs": [
+      "mute"
+    ],
+    "autoRewardProbability": [
+      1.0
+    ],
+    "rewardZoneMaxHz": [
+      24000
+    ],
+    "rewardZoneMinHz": [
+      18000
+    ],
+    "track.autoProgressPerSecond": [
+      0.04
+    ],
+    "track.wheelGain": [
+      8.0
+    ],
     "trialConditions": [
       {
         "set": {},
         "weight": 1
       }
     ],
-    "trialStructure.lickQuietSeconds": 0,
-    "trialStructure.responseWindowSeconds": null,
-    "wrongLickLimit": 0
+    "trialStructure.lickQuietSeconds": [
+      0
+    ],
+    "trialStructure.responseWindowSeconds": [
+      null
+    ],
+    "wrongLickLimit": [
+      0
+    ]
   },
   "task-abstract-corridor-S00C.yml": {
-    "autoRewardProbability": 1.0,
-    "rewardZoneMaxHz": 24000,
-    "rewardZoneMinHz": 18000,
-    "track.autoProgressPerSecond": 0.04,
-    "track.wheelGain": 8.0,
+    "autoRewardProbability": [
+      1.0
+    ],
+    "rewardZoneMaxHz": [
+      24000
+    ],
+    "rewardZoneMinHz": [
+      18000
+    ],
+    "track.autoProgressPerSecond": [
+      0.04
+    ],
+    "track.wheelGain": [
+      8.0
+    ],
     "trialConditions": [
       {
         "set": {},
         "weight": 1
       }
     ],
-    "trialStructure.lickQuietSeconds": 0,
-    "trialStructure.responseWindowSeconds": null,
-    "wrongLickLimit": 0
+    "trialStructure.lickQuietSeconds": [
+      0
+    ],
+    "trialStructure.responseWindowSeconds": [
+      null
+    ],
+    "wrongLickLimit": [
+      0
+    ]
   },
   "task-abstract-corridor-S01A.yml": {
-    "autoRewardProbability": 1.0,
-    "rewardZoneMaxHz": 24000,
-    "rewardZoneMinHz": 18000,
-    "track.autoProgressPerSecond": 0.0,
-    "track.wheelGain": 8.0,
+    "autoRewardProbability": [
+      1.0
+    ],
+    "rewardZoneMaxHz": [
+      24000
+    ],
+    "rewardZoneMinHz": [
+      18000
+    ],
+    "track.autoProgressPerSecond": [
+      0.0
+    ],
+    "track.wheelGain": [
+      8.0
+    ],
     "trialConditions": [
       {
         "set": {},
         "weight": 1
       }
     ],
-    "trialStructure.lickQuietSeconds": 0,
-    "trialStructure.responseWindowSeconds": null,
-    "visualStimulus.initialContrasts": [
+    "trialStructure.lickQuietSeconds": [
       0
     ],
-    "wrongLickLimit": 0
+    "trialStructure.responseWindowSeconds": [
+      null
+    ],
+    "visualStimulus.initialContrast": [
+      0
+    ],
+    "wrongLickLimit": [
+      0
+    ]
   },
   "task-abstract-corridor-S01B.yml": {
-    "auditoryStimulus.initialLevelDbfs": "mute",
-    "autoRewardProbability": 1.0,
-    "rewardZoneMaxHz": 24000,
-    "rewardZoneMinHz": 18000,
-    "track.autoProgressPerSecond": 0.0,
-    "track.wheelGain": 8.0,
+    "auditoryStimulus.initialLevelDbfs": [
+      "mute"
+    ],
+    "autoRewardProbability": [
+      1.0
+    ],
+    "rewardZoneMaxHz": [
+      24000
+    ],
+    "rewardZoneMinHz": [
+      18000
+    ],
+    "track.autoProgressPerSecond": [
+      0.0
+    ],
+    "track.wheelGain": [
+      8.0
+    ],
     "trialConditions": [
       {
         "set": {},
         "weight": 1
       }
     ],
-    "trialStructure.lickQuietSeconds": 0,
-    "trialStructure.responseWindowSeconds": null,
-    "wrongLickLimit": 0
+    "trialStructure.lickQuietSeconds": [
+      0
+    ],
+    "trialStructure.responseWindowSeconds": [
+      null
+    ],
+    "wrongLickLimit": [
+      0
+    ]
   },
   "task-abstract-corridor-S01C.yml": {
-    "autoRewardProbability": 1.0,
-    "rewardZoneMaxHz": 24000,
-    "rewardZoneMinHz": 18000,
-    "track.autoProgressPerSecond": 0.0,
-    "track.wheelGain": 8.0,
+    "autoRewardProbability": [
+      1.0
+    ],
+    "rewardZoneMaxHz": [
+      24000
+    ],
+    "rewardZoneMinHz": [
+      18000
+    ],
+    "track.autoProgressPerSecond": [
+      0.0
+    ],
+    "track.wheelGain": [
+      8.0
+    ],
     "trialConditions": [
       {
         "set": {},
         "weight": 1
       }
     ],
-    "trialStructure.lickQuietSeconds": 0,
-    "trialStructure.responseWindowSeconds": null,
-    "wrongLickLimit": 0
+    "trialStructure.lickQuietSeconds": [
+      0
+    ],
+    "trialStructure.responseWindowSeconds": [
+      null
+    ],
+    "wrongLickLimit": [
+      0
+    ]
   },
   "task-abstract-corridor-S02A.yml": {
-    "autoRewardProbability": 0.0,
-    "rewardZoneMaxHz": 24000,
-    "rewardZoneMinHz": 15248,
-    "track.autoProgressPerSecond": 0.0,
-    "track.wheelGain": 1.0,
+    "autoRewardProbability": [
+      0.0
+    ],
+    "rewardZoneMaxHz": [
+      24000
+    ],
+    "rewardZoneMinHz": [
+      15248
+    ],
+    "track.autoProgressPerSecond": [
+      0.0
+    ],
+    "track.wheelGain": [
+      1.0
+    ],
     "trialConditions": [
       {
         "set": {},
         "weight": 1
       }
     ],
-    "trialStructure.lickQuietSeconds": 0,
-    "trialStructure.responseWindowSeconds": null,
-    "visualStimulus.initialContrasts": [
+    "trialStructure.lickQuietSeconds": [
       0
     ],
-    "wrongLickLimit": 0
+    "trialStructure.responseWindowSeconds": [
+      null
+    ],
+    "visualStimulus.initialContrast": [
+      0
+    ],
+    "wrongLickLimit": [
+      0
+    ]
   },
   "task-abstract-corridor-S02B.yml": {
-    "auditoryStimulus.initialLevelDbfs": "mute",
-    "autoRewardProbability": 0.0,
-    "rewardZoneMaxHz": 24000,
-    "rewardZoneMinHz": 15248,
-    "track.autoProgressPerSecond": 0.0,
-    "track.wheelGain": 1.0,
+    "auditoryStimulus.initialLevelDbfs": [
+      "mute"
+    ],
+    "autoRewardProbability": [
+      0.0
+    ],
+    "rewardZoneMaxHz": [
+      24000
+    ],
+    "rewardZoneMinHz": [
+      15248
+    ],
+    "track.autoProgressPerSecond": [
+      0.0
+    ],
+    "track.wheelGain": [
+      1.0
+    ],
     "trialConditions": [
       {
         "set": {},
         "weight": 1
       }
     ],
-    "trialStructure.lickQuietSeconds": 0,
-    "trialStructure.responseWindowSeconds": null,
-    "wrongLickLimit": 0
+    "trialStructure.lickQuietSeconds": [
+      0
+    ],
+    "trialStructure.responseWindowSeconds": [
+      null
+    ],
+    "wrongLickLimit": [
+      0
+    ]
   },
   "task-abstract-corridor-S02C.yml": {
-    "autoRewardProbability": 0.0,
-    "rewardZoneMaxHz": 24000,
-    "rewardZoneMinHz": 15248,
-    "track.autoProgressPerSecond": 0.0,
-    "track.wheelGain": 1.0,
+    "autoRewardProbability": [
+      0.0
+    ],
+    "rewardZoneMaxHz": [
+      24000
+    ],
+    "rewardZoneMinHz": [
+      15248
+    ],
+    "track.autoProgressPerSecond": [
+      0.0
+    ],
+    "track.wheelGain": [
+      1.0
+    ],
     "trialConditions": [
       {
         "set": {},
         "weight": 1
       }
     ],
-    "trialStructure.lickQuietSeconds": 0,
-    "trialStructure.responseWindowSeconds": null,
-    "wrongLickLimit": 0
+    "trialStructure.lickQuietSeconds": [
+      0
+    ],
+    "trialStructure.responseWindowSeconds": [
+      null
+    ],
+    "wrongLickLimit": [
+      0
+    ]
   },
   "task-abstract-corridor-S03A.yml": {
-    "autoRewardProbability": 0.0,
-    "rewardZoneMaxHz": 21248,
-    "rewardZoneMinHz": 15248,
-    "track.autoProgressPerSecond": 0.0,
-    "track.wheelGain": 1.0,
+    "autoRewardProbability": [
+      0.0
+    ],
+    "rewardZoneMaxHz": [
+      21248
+    ],
+    "rewardZoneMinHz": [
+      15248
+    ],
+    "track.autoProgressPerSecond": [
+      0.0
+    ],
+    "track.wheelGain": [
+      1.0
+    ],
     "trialConditions": [
       {
         "set": {},
         "weight": 1
       }
     ],
-    "trialStructure.lickQuietSeconds": 1.0,
-    "trialStructure.responseWindowSeconds": 12.0,
-    "visualStimulus.initialContrasts": [
+    "trialStructure.lickQuietSeconds": [
+      1.0
+    ],
+    "trialStructure.responseWindowSeconds": [
+      12.0
+    ],
+    "visualStimulus.initialContrast": [
       0
     ],
-    "wrongLickLimit": 8
+    "wrongLickLimit": [
+      8
+    ]
   },
   "task-abstract-corridor-S03B.yml": {
-    "auditoryStimulus.initialLevelDbfs": "mute",
-    "autoRewardProbability": 0.0,
-    "rewardZoneMaxHz": 21248,
-    "rewardZoneMinHz": 15248,
-    "track.autoProgressPerSecond": 0.0,
-    "track.wheelGain": 1.0,
+    "auditoryStimulus.initialLevelDbfs": [
+      "mute"
+    ],
+    "autoRewardProbability": [
+      0.0
+    ],
+    "rewardZoneMaxHz": [
+      21248
+    ],
+    "rewardZoneMinHz": [
+      15248
+    ],
+    "track.autoProgressPerSecond": [
+      0.0
+    ],
+    "track.wheelGain": [
+      1.0
+    ],
     "trialConditions": [
       {
         "set": {},
         "weight": 1
       }
     ],
-    "trialStructure.lickQuietSeconds": 1.0,
-    "trialStructure.responseWindowSeconds": 12.0,
-    "wrongLickLimit": 8
+    "trialStructure.lickQuietSeconds": [
+      1.0
+    ],
+    "trialStructure.responseWindowSeconds": [
+      12.0
+    ],
+    "wrongLickLimit": [
+      8
+    ]
   },
   "task-abstract-corridor-S03C.yml": {
-    "autoRewardProbability": 0.0,
-    "rewardZoneMaxHz": 21248,
-    "rewardZoneMinHz": 15248,
-    "track.autoProgressPerSecond": 0.0,
-    "track.wheelGain": 1.0,
+    "autoRewardProbability": [
+      0.0
+    ],
+    "rewardZoneMaxHz": [
+      21248
+    ],
+    "rewardZoneMinHz": [
+      15248
+    ],
+    "track.autoProgressPerSecond": [
+      0.0
+    ],
+    "track.wheelGain": [
+      1.0
+    ],
     "trialConditions": [
       {
         "set": {},
         "weight": 1
       }
     ],
-    "trialStructure.lickQuietSeconds": 1.0,
-    "trialStructure.responseWindowSeconds": 12.0,
-    "wrongLickLimit": 8
+    "trialStructure.lickQuietSeconds": [
+      1.0
+    ],
+    "trialStructure.responseWindowSeconds": [
+      12.0
+    ],
+    "wrongLickLimit": [
+      8
+    ]
   },
   "task-abstract-corridor-S04A.yml": {
-    "autoRewardProbability": 0.0,
-    "rewardZoneMaxHz": 21248,
-    "rewardZoneMinHz": 15248,
-    "track.autoProgressPerSecond": 0.0,
-    "track.wheelGain": 1.0,
+    "autoRewardProbability": [
+      0.0
+    ],
+    "rewardZoneMaxHz": [
+      21248
+    ],
+    "rewardZoneMinHz": [
+      15248
+    ],
+    "track.autoProgressPerSecond": [
+      0.0
+    ],
+    "track.wheelGain": [
+      1.0
+    ],
     "trialConditions": [
       {
         "set": {},
         "weight": 1
       }
     ],
-    "trialStructure.lickQuietSeconds": 1.0,
-    "trialStructure.responseWindowSeconds": 12.0,
-    "visualStimulus.initialContrasts": [
+    "trialStructure.lickQuietSeconds": [
+      1.0
+    ],
+    "trialStructure.responseWindowSeconds": [
+      12.0
+    ],
+    "visualStimulus.initialContrast": [
       0
     ],
-    "wrongLickLimit": 5
+    "wrongLickLimit": [
+      5
+    ]
   },
   "task-abstract-corridor-S04B.yml": {
-    "auditoryStimulus.initialLevelDbfs": "mute",
-    "autoRewardProbability": 0.0,
-    "rewardZoneMaxHz": 21248,
-    "rewardZoneMinHz": 15248,
-    "track.autoProgressPerSecond": 0.0,
-    "track.wheelGain": 1.0,
+    "auditoryStimulus.initialLevelDbfs": [
+      "mute"
+    ],
+    "autoRewardProbability": [
+      0.0
+    ],
+    "rewardZoneMaxHz": [
+      21248
+    ],
+    "rewardZoneMinHz": [
+      15248
+    ],
+    "track.autoProgressPerSecond": [
+      0.0
+    ],
+    "track.wheelGain": [
+      1.0
+    ],
     "trialConditions": [
       {
         "set": {},
         "weight": 1
       }
     ],
-    "trialStructure.lickQuietSeconds": 1.0,
-    "trialStructure.responseWindowSeconds": 12.0,
-    "wrongLickLimit": 5
+    "trialStructure.lickQuietSeconds": [
+      1.0
+    ],
+    "trialStructure.responseWindowSeconds": [
+      12.0
+    ],
+    "wrongLickLimit": [
+      5
+    ]
   },
   "task-abstract-corridor-S04C.yml": {
-    "autoRewardProbability": 0.0,
-    "rewardZoneMaxHz": 21248,
-    "rewardZoneMinHz": 15248,
-    "track.autoProgressPerSecond": 0.0,
-    "track.wheelGain": 1.0,
+    "autoRewardProbability": [
+      0.0
+    ],
+    "rewardZoneMaxHz": [
+      21248
+    ],
+    "rewardZoneMinHz": [
+      15248
+    ],
+    "track.autoProgressPerSecond": [
+      0.0
+    ],
+    "track.wheelGain": [
+      1.0
+    ],
     "trialConditions": [
       {
         "set": {},
         "weight": 1
       }
     ],
-    "trialStructure.lickQuietSeconds": 1.0,
-    "trialStructure.responseWindowSeconds": 12.0,
-    "wrongLickLimit": 5
+    "trialStructure.lickQuietSeconds": [
+      1.0
+    ],
+    "trialStructure.responseWindowSeconds": [
+      12.0
+    ],
+    "wrongLickLimit": [
+      5
+    ]
   },
   "task-abstract-corridor-S05A.yml": {
-    "autoRewardProbability": 0.0,
-    "rewardZoneMaxHz": 21248,
-    "rewardZoneMinHz": 15248,
-    "track.autoProgressPerSecond": 0.0,
-    "track.wheelGain": 1.0,
+    "autoRewardProbability": [
+      0.0
+    ],
+    "rewardZoneMaxHz": [
+      21248
+    ],
+    "rewardZoneMinHz": [
+      15248
+    ],
+    "track.autoProgressPerSecond": [
+      0.0
+    ],
+    "track.wheelGain": [
+      1.0
+    ],
     "trialConditions": [
       {
         "set": {},
@@ -272,8 +532,10 @@
       },
       {
         "set": {
-          "stimulusCutoff.stimuli": "both",
-          "stimulusCutoff.trackFractions": [
+          "stimulusCutoff.stimulus": [
+            "both"
+          ],
+          "stimulusCutoff.trackFraction": [
             0.4,
             0.6
           ]
@@ -281,20 +543,38 @@
         "weight": 16
       }
     ],
-    "trialStructure.lickQuietSeconds": 1.0,
-    "trialStructure.responseWindowSeconds": 12.0,
-    "visualStimulus.initialContrasts": [
+    "trialStructure.lickQuietSeconds": [
+      1.0
+    ],
+    "trialStructure.responseWindowSeconds": [
+      12.0
+    ],
+    "visualStimulus.initialContrast": [
       0
     ],
-    "wrongLickLimit": 5
+    "wrongLickLimit": [
+      5
+    ]
   },
   "task-abstract-corridor-S05B.yml": {
-    "auditoryStimulus.initialLevelDbfs": "mute",
-    "autoRewardProbability": 0.0,
-    "rewardZoneMaxHz": 21248,
-    "rewardZoneMinHz": 15248,
-    "track.autoProgressPerSecond": 0.0,
-    "track.wheelGain": 1.0,
+    "auditoryStimulus.initialLevelDbfs": [
+      "mute"
+    ],
+    "autoRewardProbability": [
+      0.0
+    ],
+    "rewardZoneMaxHz": [
+      21248
+    ],
+    "rewardZoneMinHz": [
+      15248
+    ],
+    "track.autoProgressPerSecond": [
+      0.0
+    ],
+    "track.wheelGain": [
+      1.0
+    ],
     "trialConditions": [
       {
         "set": {},
@@ -302,8 +582,10 @@
       },
       {
         "set": {
-          "stimulusCutoff.stimuli": "both",
-          "stimulusCutoff.trackFractions": [
+          "stimulusCutoff.stimulus": [
+            "both"
+          ],
+          "stimulusCutoff.trackFraction": [
             0.4,
             0.6
           ]
@@ -311,16 +593,32 @@
         "weight": 16
       }
     ],
-    "trialStructure.lickQuietSeconds": 1.0,
-    "trialStructure.responseWindowSeconds": 12.0,
-    "wrongLickLimit": 5
+    "trialStructure.lickQuietSeconds": [
+      1.0
+    ],
+    "trialStructure.responseWindowSeconds": [
+      12.0
+    ],
+    "wrongLickLimit": [
+      5
+    ]
   },
   "task-abstract-corridor-S05C.yml": {
-    "autoRewardProbability": 0.0,
-    "rewardZoneMaxHz": 21248,
-    "rewardZoneMinHz": 15248,
-    "track.autoProgressPerSecond": 0.0,
-    "track.wheelGain": 1.0,
+    "autoRewardProbability": [
+      0.0
+    ],
+    "rewardZoneMaxHz": [
+      21248
+    ],
+    "rewardZoneMinHz": [
+      15248
+    ],
+    "track.autoProgressPerSecond": [
+      0.0
+    ],
+    "track.wheelGain": [
+      1.0
+    ],
     "trialConditions": [
       {
         "set": {},
@@ -328,8 +626,10 @@
       },
       {
         "set": {
-          "stimulusCutoff.stimuli": "both",
-          "stimulusCutoff.trackFractions": [
+          "stimulusCutoff.stimulus": [
+            "both"
+          ],
+          "stimulusCutoff.trackFraction": [
             0.4,
             0.6
           ]
@@ -337,8 +637,14 @@
         "weight": 16
       }
     ],
-    "trialStructure.lickQuietSeconds": 1.0,
-    "trialStructure.responseWindowSeconds": 12.0,
-    "wrongLickLimit": 5
+    "trialStructure.lickQuietSeconds": [
+      1.0
+    ],
+    "trialStructure.responseWindowSeconds": [
+      12.0
+    ],
+    "wrongLickLimit": [
+      5
+    ]
   }
 }

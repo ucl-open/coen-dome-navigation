@@ -6,9 +6,9 @@
       "trialType": "audiovisualCoherent",
       "conditionWeight": 84,
       "values": {
-        "stimulusCutoff.stimuli": "none",
-        "stimulusCutoff.trackFractions": 1.0,
-        "track.lengthsCm": 80.0
+        "stimulusCutoff.stimulus": "none",
+        "stimulusCutoff.trackFraction": 1.0,
+        "track.lengthCm": 80.0
       }
     },
     {
@@ -17,9 +17,9 @@
       "trialType": "audiovisualCoherent",
       "conditionWeight": 84,
       "values": {
-        "stimulusCutoff.stimuli": "none",
-        "stimulusCutoff.trackFractions": 1.0,
-        "track.lengthsCm": 100.0
+        "stimulusCutoff.stimulus": "none",
+        "stimulusCutoff.trackFraction": 1.0,
+        "track.lengthCm": 100.0
       }
     },
     {
@@ -28,9 +28,9 @@
       "trialType": "audiovisualCoherent",
       "conditionWeight": 84,
       "values": {
-        "stimulusCutoff.stimuli": "none",
-        "stimulusCutoff.trackFractions": 1.0,
-        "track.lengthsCm": 120.0
+        "stimulusCutoff.stimulus": "none",
+        "stimulusCutoff.trackFraction": 1.0,
+        "track.lengthCm": 120.0
       }
     },
     {
@@ -39,9 +39,9 @@
       "trialType": "audiovisualCoherentTruncated",
       "conditionWeight": 16,
       "values": {
-        "stimulusCutoff.stimuli": "both",
-        "stimulusCutoff.trackFractions": 0.4,
-        "track.lengthsCm": 80.0
+        "stimulusCutoff.stimulus": "both",
+        "stimulusCutoff.trackFraction": 0.4,
+        "track.lengthCm": 80.0
       }
     },
     {
@@ -50,9 +50,9 @@
       "trialType": "audiovisualCoherentTruncated",
       "conditionWeight": 16,
       "values": {
-        "stimulusCutoff.stimuli": "both",
-        "stimulusCutoff.trackFractions": 0.6,
-        "track.lengthsCm": 80.0
+        "stimulusCutoff.stimulus": "both",
+        "stimulusCutoff.trackFraction": 0.6,
+        "track.lengthCm": 80.0
       }
     },
     {
@@ -61,9 +61,9 @@
       "trialType": "audiovisualCoherentTruncated",
       "conditionWeight": 16,
       "values": {
-        "stimulusCutoff.stimuli": "both",
-        "stimulusCutoff.trackFractions": 0.4,
-        "track.lengthsCm": 100.0
+        "stimulusCutoff.stimulus": "both",
+        "stimulusCutoff.trackFraction": 0.4,
+        "track.lengthCm": 100.0
       }
     },
     {
@@ -72,9 +72,9 @@
       "trialType": "audiovisualCoherentTruncated",
       "conditionWeight": 16,
       "values": {
-        "stimulusCutoff.stimuli": "both",
-        "stimulusCutoff.trackFractions": 0.6,
-        "track.lengthsCm": 100.0
+        "stimulusCutoff.stimulus": "both",
+        "stimulusCutoff.trackFraction": 0.6,
+        "track.lengthCm": 100.0
       }
     },
     {
@@ -83,9 +83,9 @@
       "trialType": "audiovisualCoherentTruncated",
       "conditionWeight": 16,
       "values": {
-        "stimulusCutoff.stimuli": "both",
-        "stimulusCutoff.trackFractions": 0.4,
-        "track.lengthsCm": 120.0
+        "stimulusCutoff.stimulus": "both",
+        "stimulusCutoff.trackFraction": 0.4,
+        "track.lengthCm": 120.0
       }
     },
     {
@@ -94,9 +94,9 @@
       "trialType": "audiovisualCoherentTruncated",
       "conditionWeight": 16,
       "values": {
-        "stimulusCutoff.stimuli": "both",
-        "stimulusCutoff.trackFractions": 0.6,
-        "track.lengthsCm": 120.0
+        "stimulusCutoff.stimulus": "both",
+        "stimulusCutoff.trackFraction": 0.6,
+        "track.lengthCm": 120.0
       }
     }
   ]

@@ -34,7 +34,7 @@ trialNumber:
 trialType:
   type: string
   values: [visual, auditory, audiovisualCoherent, neutral, visualTruncated, auditoryTruncated, audiovisualCoherentTruncated]
-  description: The label of the trial's condition (trialConditionId), in coen-dome-decision-making's words - a name for the rows and analysis groups that drives nothing; what the trial showed is its own columns (visualInitialContrast, auditoryInitialLevelDbfs). Derived at Go from the condition's settings (the task's x-trial-types) - visual (the grating alone), auditory (the tone sweep alone), audiovisualCoherent (both) or neutral (neither); a condition whose stimulusCutoff.stimuli is not none takes Truncated after its name (visualTruncated, auditoryTruncated, audiovisualCoherentTruncated; neutral has no stimulus, so no truncated form).
+  description: The label of the trial's condition (trialConditionId), in coen-dome-decision-making's words - a name for the rows and analysis groups that drives nothing; what the trial showed is its own columns (visualInitialContrast, auditoryInitialLevelDbfs). Derived at Go from the condition's settings (the task's x-trial-types) - visual (the grating alone), auditory (the tone sweep alone), audiovisualCoherent (both) or neutral (neither); a condition whose stimulusCutoff.stimulus is not none takes Truncated after its name (visualTruncated, auditoryTruncated, audiovisualCoherentTruncated; neutral has no stimulus, so no truncated form).
 outcome:
   type: string
   values: [correct, incorrect, noResponse, auto]
@@ -122,7 +122,7 @@ trialCombinationId:
 visualInitialContrast:
   type: double
   description: Grating contrast as the trial starts, as BonVision's Contrast, 1 full contrast; 0 when no grating was shown.
-  copyOf: visualStimulus.initialContrasts
+  copyOf: visualStimulus.initialContrast
 visualPhaseRad:
   type: double
   unit: rad
@@ -136,8 +136,8 @@ auditoryInitialLevelDbfs:
 auditoryInitialAzimuthDeg:
   type: double
   unit: deg
-  description: Azimuth of the speaker that played, rig.yml's nearest to the initial azimuth drawn; NaN when none played (auditoryInitialLevelDbfs NaN) or when every speaker played (auditoryStimulus.initialAzimuthsDeg all).
-  note: The pips' one speaker, rig.yml's nearest (at auditoryStimulus.initialElevationDeg) to the azimuth picked from the condition's auditoryStimulus.initialAzimuthsDeg; NaN with a level when the pick was all, every speaker at once (the corridor's sound before 18 Nov 2026, and its default).
+  description: Azimuth of the speaker that played, rig.yml's nearest to the initial azimuth drawn; NaN when none played (auditoryInitialLevelDbfs NaN) or when every speaker played (auditoryStimulus.initialAzimuthDeg all).
+  note: The pips' one speaker, rig.yml's nearest (at auditoryStimulus.initialElevationDeg) to the azimuth picked from the condition's auditoryStimulus.initialAzimuthDeg; NaN with a level when the pick was all, every speaker at once (the corridor's sound before 18 Nov 2026, and its default).
 auditoryInitialElevationDeg:
   type: double
   unit: deg
@@ -153,8 +153,8 @@ outcomeReason:
 trackLengthCm:
   type: double
   unit: cm
-  description: The trial's track length in track cm, one of track.lengthsCm drawn per trial; the mouse runs trackLengthCm / track.wheelGain cm of wheel to its end (the trial's wheelGain is its Settings_Combinations row's). Distances are at rig.yml's wheelDiameterMm (75 mm on every dome).
-  copyOf: track.lengthsCm
+  description: The trial's track length in track cm, one of track.lengthCm drawn per trial; the mouse runs trackLengthCm / track.wheelGain cm of wheel to its end (the trial's wheelGain is its Settings_Combinations row's). Distances are at rig.yml's wheelDiameterMm (75 mm on every dome).
+  copyOf: track.lengthCm
 outcomePositionCm:
   type: double
   unit: cm
@@ -170,8 +170,8 @@ visualOutcomeSpatialFrequencyCpd:
 auditoryCutoffPositionCm:
   type: double
   unit: cm
-  description: Position along the track, in track cm, where the tone switched off on a cutoff trial (its condition's stimulusCutoff.stimuli auditory or both, at one of stimulusCutoff.trackFractions of the track); NaN when it never did.
+  description: Position along the track, in track cm, where the tone switched off on a cutoff trial (its condition's stimulusCutoff.stimulus auditory or both, at one of stimulusCutoff.trackFraction of the track); NaN when it never did.
 visualCutoffPositionCm:
   type: double
   unit: cm
-  description: Position along the track, in track cm, where the grating switched off on a cutoff trial (its condition's stimulusCutoff.stimuli visual or both, at one of stimulusCutoff.trackFractions of the track); NaN when it never did.
+  description: Position along the track, in track cm, where the grating switched off on a cutoff trial (its condition's stimulusCutoff.stimulus visual or both, at one of stimulusCutoff.trackFraction of the track); NaN when it never did.

@@ -5,7 +5,9 @@
 # The stage is a stage of the lab's Mouse Curriculum
 # (K:\config\curricula\coen-dome-navigation\task-abstract-corridor.conditions.yml, edited on app-rig-control's Mouse
 # Curriculum page): app-rig-control writes that stage's values over the values below at launch and fills curriculum.
-# The values here are the defaults (stage 0's). Not every rule is in the schema: tests\test_task_schema.py checks
+# The values here are the defaults (stage 0's). Every value is a list, one entry drawn per trial ([a, b] for several), but
+# the experiment fields (x-experiment-fields: rngSeed, curriculum, trialConditions, optogenetics' device, zapitConditionsPath and
+# laserEnd). Not every rule is in the schema: tests\test_task_schema.py checks
 # this file against the pydantic model (src\ucl_open_coen_dome_navigation\task.py), which also says what each field does.
 taskParameters:
   rngSeed: null               # null = the workflow draws one at Go; each seed used is a RngSeed event in WorkflowData_Events
@@ -13,81 +15,82 @@ taskParameters:
   # (id, code, version, path, label, sha256), and Go refuses a task whose curriculum is empty or malformed. Empty here.
   curriculum:
   # The trial mix, one whole value: each condition's relative chance and what its trials show, its set over the task's
-  # values (any field but x-experiment-fields': visualStimulus.initialContrasts, 0 no grating; auditoryStimulus.initialLevelDbfs, mute no
-  # tone; ...), every list field one entry per combination (a row of Settings_Combinations, logged trialCombinationId), its
+  # values (any field but x-experiment-fields', each a list: visualStimulus.initialContrast [0], no grating; auditoryStimulus.initialLevelDbfs
+  # [mute], no tone; ...), every list field one entry per combination (a row of Settings_Combinations, logged trialCombinationId), its
   # pairs picking listed values together; its trialType is derived from its values at Go (x-trial-types: visual,
   # auditory, audiovisualCoherent below). A curriculum stage's conditions replace it; Setup edits
   # only the weights.
   trialConditions:
-    - { weight: 0, set: { auditoryStimulus.initialLevelDbfs: mute } }
-    - { weight: 1, set: { visualStimulus.initialContrasts: [0] } }
+    - { weight: 0, set: { auditoryStimulus.initialLevelDbfs: [mute] } }
+    - { weight: 1, set: { visualStimulus.initialContrast: [0] } }
     - { weight: 0, set: {} }
   trialStructure:
     # The interval, drawn evenly between, to the first pip: rewarded = outcome, then ITI (the spouts out
     # spouts.rewardConsumptionSeconds into it); penalised = outcome, timeout (penalty.<kind>.timeoutSeconds, 4 s), ITI.
-    itiMinSeconds: 2.5
-    itiMaxSeconds: 3.5
-    stimulusToResponseWindowSeconds: 0   # s from the first tone pip to the response window opening; licks before it do not count
-    responseWindowSeconds: null   # s from the response window opening, then noResponse; null: the window never closes
-    lickQuietSeconds: 0       # s without licks before the trial start, from the interval's start; 0 off
-    wheelQuietSeconds: 0      # s with the wheel still before the trial start, from the interval's start; 0 off
-    wheelQuietCm: 0           # cm of wheel travel (forward and back added) allowed in the last wheelQuietSeconds; 0 none
+    itiMinSeconds: [2.5]
+    itiMaxSeconds: [3.5]
+    stimulusToResponseWindowSeconds: [0] # s from the first tone pip to the response window opening; licks before it do not count
+    responseWindowSeconds: [null] # s from the response window opening, then noResponse; null: the window never closes
+    lickQuietSeconds: [0]     # s without licks before the trial start, from the interval's start; 0 off
+    wheelQuietSeconds: [0]    # s with the wheel still before the trial start, from the interval's start; 0 off
+    wheelQuietCm: [0]         # cm of wheel travel (forward and back added) allowed in the last wheelQuietSeconds; 0 none
   visualStimulus:             # the grating: its initial contrast, and its spatial frequency from the initial one at the track's start to the one at its end on a log scale
-    initialContrasts: [1.0]   # grating contrasts (BonVision's Contrast), one drawn per trial; 0 no grating
-    initialSpatialFrequencyCpd: 0.03
-    trackEndSpatialFrequencyCpd: 0.3
+    initialContrast: [1.0]    # grating contrast (BonVision's Contrast); 0 no grating
+    initialSpatialFrequencyCpd: [0.03]
+    trackEndSpatialFrequencyCpd: [0.3]
   # Every sound plays at a level in dBFS RMS of the sound as stored, before equalisation (lib-open-rigs OpenRigs.Audio
   # SoundLevel); mute plays nothing. Each is condition-level; the background noise's level is rig.yml's speakerArray.backgroundNoiseLevelDbfs, not a task setting. The sweep is src\sounds\sweep.json's, made with the tone files (generate-waveforms).
   auditoryStimulus:           # the tone sweep's pips
-    initialLevelDbfs: -45     # dBFS RMS; mute: no tone
-    initialElevationDeg: 0    # the elevation the nearest speaker is found at
-    initialAzimuthsDeg: [all]   # one picked per trial: all, every rig.yml speaker; a number, rig.yml's speaker nearest that azimuth
+    initialLevelDbfs: [-45]   # dBFS RMS; mute: no tone
+    initialElevationDeg: [0]  # the elevation the nearest speaker is found at
+    initialAzimuthDeg: [all]  # all, every rig.yml speaker; a number, rig.yml's speaker nearest that azimuth
   reward:
-    sizeUl: 3.0               # ul on the left spout's valve, planned from its calibration
-    largeMultiplier: 2        # x sizeUl on a large-reward trial, above 1
-    largeProbability: 0       # large-reward trials; 0: none
+    sizeUl: [3.0]             # ul on the left spout's valve, planned from its calibration
+    largeMultiplier: [2]      # x sizeUl on a large-reward trial, above 1
+    largeProbability: [0]     # large-reward trials; 0: none
     tone:                     # on a rewarded trial, every speaker
-      levelDbfs: -45          # dBFS RMS; mute: none (Tom's tone)
-  autoRewardProbability: 1.0   # every trial rewarded on reaching the floor, no lick needed
+      levelDbfs: [-45]        # dBFS RMS; mute: none (Tom's tone)
+  autoRewardProbability: [1.0] # every trial rewarded on reaching the floor, no lick needed
   penalty:                    # each kind its own full values, nothing inherited
     incorrect:                # a trial ending outside the reward zone
-      timeoutSeconds: 4.0     # s after the outcome, before the interval
+      timeoutSeconds: [4.0]   # s after the outcome, before the interval
       sound:                  # the lab's penalty sound (OpenRigs.Audio), on rig.yml's penaltySoundChannel alone
-        levelDbfs: -35        # dBFS RMS; mute: none
+        levelDbfs: [-35]      # dBFS RMS; mute: none
       flash:                  # the whole projector field flashing for the penalty sound's length (OpenRigs.Vision PlayPenaltyFlash)
-        brightness: 0         # 0 to 1 of full white; 0: no flash
-        rateHz: 10            # flashes per second, at most 30
+        brightness: [0]       # 0 to 1 of full white; 0: no flash
+        rateHz: [10]          # flashes per second, at most 30
     noResponse:               # a trial out of time or track (a miss)
-      timeoutSeconds: 4.0
+      timeoutSeconds: [4.0]
       sound:
-        levelDbfs: -35
+        levelDbfs: [-35]
       flash:
-        brightness: 0
-        rateHz: 10
+        brightness: [0]
+        rateHz: [10]
   optogenetics:               # the laser runs from the trigger to the outcome (or its cap, derived at Go), laser-off trials at 0 mW
     device: none              # none or zapitBonsai (ZapitDaq on the rig's NI card); zapitMatlab only labels old records
     zapitConditionsPath: ''   # the Zapit conditions file; required with a device
-    laserPowerMw: null        # mW on laser-on trials, every condition; required with a device
-    laserOnProbability: 0.4   # laser-on trials after trialsBeforeLaser; the rest are 0 mW; each trial's condition drawn at random
-    laserToStimulusSeconds: 0.1   # s, signed, whole 0.05 s steps, at most 0.2: the trigger before the first pip (negative: after); the first pip comes max(this, -spouts.stimulusToSpoutsInSeconds unless alwaysIn, 0) after the trial's start in every experiment
-    trialsBeforeLaser: 20     # no laser-on trial among the first this many
+    laserPowerMw: [null]      # mW on laser-on trials, every condition; required with a device
+    laserOnProbability: [0.4] # laser-on trials after trialsBeforeLaser; the rest are 0 mW; each trial's condition drawn at random
+    laserToStimulusSeconds: [0.1] # s, signed, whole 0.05 s steps, at most 0.2: the trigger before the first pip (negative: after); the first pip comes max(this, -spouts.stimulusToSpoutsInSeconds unless alwaysIn, 0) after the trial's start in every experiment
+    trialsBeforeLaser: [20]   # no laser-on trial among the first this many
     laserEnd: outcome         # this task's only end: at the outcome, at most the longest trigger to response window's close + 0.25 s; needs responseWindowSeconds with a device
+    laserDurationSeconds: [null]   # unread: this task's laser ends at the outcome (every task value is in the file: Bonsai reads a missing list as empty)
   spouts:                     # only the left spout counts
-    alwaysIn: true            # true: both spouts stay where Ready put them all experiment; false: the left spout moves in and out
-    stimulusToSpoutsInSeconds: -0.5   # s from the first pip to the left spout in (-0.5: 0.5 s before, the trial starting that much before the first pip, whole 0.05 s steps; none with alwaysIn); positive at most stimulusToResponseWindowSeconds
-    rewardConsumptionSeconds: 1.5   # s into the interval to draw the left spout out after a reward (time to drink; delays nothing); unread with alwaysIn; with any lead, at most itiMinSeconds
+    alwaysIn: [true]          # true: both spouts stay where Ready put them all experiment; false: the left spout moves in and out
+    stimulusToSpoutsInSeconds: [-0.5] # s from the first pip to the left spout in (-0.5: 0.5 s before, the trial starting that much before the first pip, whole 0.05 s steps; none with alwaysIn); positive at most stimulusToResponseWindowSeconds
+    rewardConsumptionSeconds: [1.5] # s into the interval to draw the left spout out after a reward (time to drink; delays nothing); unread with alwaysIn; with any lead, at most itiMinSeconds
   stimulus:                   # when the tone and grating end, whichever comes first
-    durationSeconds: null     # s from the first pip; null: no cap
-    responseToStimulusOffSeconds: 0   # s after the outcome (a miss: the response window's or track's end), following the wheel until then; 0: at the outcome
+    durationSeconds: [null]   # s from the first pip; null: no cap
+    responseToStimulusOffSeconds: [0] # s after the outcome (a miss: the response window's or track's end), following the wheel until then; 0: at the outcome
   track:
-    lengthsCm: [80, 100, 120]   # track cm, one drawn per trial; the mouse runs track cm / wheelGain of wheel
-    wheelGain: 8.0            # track cm per wheel cm
-    autoProgressPerSecond: 0.04   # of the track per second on its own: the whole track in 25 s
+    lengthCm: [80, 100, 120]  # track cm, one drawn per trial; the mouse runs track cm / wheelGain of wheel
+    wheelGain: [8.0]          # track cm per wheel cm
+    autoProgressPerSecond: [0.04] # of the track per second on its own: the whole track in 25 s
   # What a training stage changes; the reward zones are Tom's: centred on 18 kHz in log space, a 6 kHz window from
   # the Lick to Report stage (task.py's old derivation), and at most the track's top, 24 kHz.
-  rewardZoneMinHz: 18000
-  rewardZoneMaxHz: 24000
-  wrongLickLimit: 0           # licks outside the zone that end the trial; 0: never
-  stimulusCutoff:                # a condition's cutoff trials: stimuli none, auditory, visual or both
-    stimuli: none
-    trackFractions: [1.0]        # of the trial's track length, one drawn per trial; 1.0: the track's end, never (a cutoff condition sets its own)
+  rewardZoneMinHz: [18000]
+  rewardZoneMaxHz: [24000]
+  wrongLickLimit: [0]         # licks outside the zone that end the trial; 0: never
+  stimulusCutoff:                # a condition's cutoff trials: stimulus none, auditory, visual or both
+    stimulus: [none]
+    trackFraction: [1.0]        # of the trial's track length, one drawn per trial; 1.0: the track's end, never (a cutoff condition sets its own)

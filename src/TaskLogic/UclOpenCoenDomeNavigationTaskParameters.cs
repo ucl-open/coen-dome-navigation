@@ -8,7 +8,9 @@ using YamlDotNet.Serialization;
 
 // The generated task parameters as the lab's conditioned task (OpenRigs.Trials TrialConditions builds its conditions) and
 // opto task (OpenRigs.Opto OptoExperiment checks and draws its optogenetics). Explicit members, so neither SerializeToJson
-// nor the YAML writer sees them; the bools the opto includes' selectors read are ignored by both.
+// nor the YAML writer sees them; the bools the opto includes' selectors read are ignored by both. Every task value is a list
+// (task.py Many), one entry per combination: these read its first, the combination's own on a combination (OptoExperiment
+// checks every combination); TrialDraw.Check refuses an empty one first.
 namespace UclOpenCoenDomeNavigationTask
 {
     partial class UclOpenCoenDomeNavigationTaskParameters : IConditionedTask, IOptoTask
@@ -18,11 +20,11 @@ namespace UclOpenCoenDomeNavigationTask
         bool IConditionedTask.OptogeneticsEnabled { get { return Optogenetics != null && Optogenetics.On; } }
 
         IOptogenetics IOptoTask.Optogenetics { get { return Optogenetics; } }
-        double IOptoTask.ItiMinSeconds { get { return TrialStructure.ItiMinSeconds; } }
-        double IOptoTask.StimulusToResponseWindowSeconds { get { return TrialStructure.StimulusToResponseWindowSeconds; } }
-        double? IOptoTask.ResponseWindowSeconds { get { return TrialStructure.ResponseWindowSeconds; } }
-        double? IOptoTask.StimulusDurationSeconds { get { return Stimulus.DurationSeconds; } }
-        double? IOptoTask.ResponseToStimulusOffSeconds { get { return Stimulus.ResponseToStimulusOffSeconds; } }
+        double IOptoTask.ItiMinSeconds { get { return TrialStructure.ItiMinSeconds[0]; } }
+        double IOptoTask.StimulusToResponseWindowSeconds { get { return TrialStructure.StimulusToResponseWindowSeconds[0]; } }
+        double? IOptoTask.ResponseWindowSeconds { get { return TrialStructure.ResponseWindowSeconds[0]; } }
+        double? IOptoTask.StimulusDurationSeconds { get { return Stimulus.DurationSeconds[0]; } }
+        double? IOptoTask.ResponseToStimulusOffSeconds { get { return Stimulus.ResponseToStimulusOffSeconds[0]; } }
     }
 
     partial class OptogeneticsSettings : IOptogenetics
@@ -38,10 +40,10 @@ namespace UclOpenCoenDomeNavigationTask
         OpenRigs.Opto.OptoDevice IOptogenetics.Device { get { return OptoChoices.Parse<OpenRigs.Opto.OptoDevice>(Device); } }
         OpenRigs.Opto.LaserEndMode IOptogenetics.LaserEnd { get { return OptoChoices.Parse<OpenRigs.Opto.LaserEndMode>(LaserEnd); } }
         string IOptogenetics.ZapitConditionsPath { get { return ZapitConditionsPath; } }
-        double? IOptogenetics.LaserPowerMw { get { return LaserPowerMw; } }
-        double IOptogenetics.LaserOnProbability { get { return LaserOnProbability; } }
-        double IOptogenetics.LaserToStimulusSeconds { get { return LaserToStimulusSeconds; } }
-        int IOptogenetics.TrialsBeforeLaser { get { return TrialsBeforeLaser; } }
-        double? IOptogenetics.LaserDurationSeconds { get { return LaserDurationSeconds; } }
+        double? IOptogenetics.LaserPowerMw { get { return LaserPowerMw[0]; } }
+        double IOptogenetics.LaserOnProbability { get { return LaserOnProbability[0]; } }
+        double IOptogenetics.LaserToStimulusSeconds { get { return LaserToStimulusSeconds[0]; } }
+        int IOptogenetics.TrialsBeforeLaser { get { return TrialsBeforeLaser[0]; } }
+        double? IOptogenetics.LaserDurationSeconds { get { return LaserDurationSeconds[0]; } }
     }
 }

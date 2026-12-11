@@ -31,7 +31,7 @@ static class Fixture
         task.RngSeed = 1;
         // The spouts' lead set to 0, so the trial start is the laser's lead before the first pip, as these tests time it;
         // SpoutAndStimulusOffTests times the file's spouts lead.
-        task.Spouts.StimulusToSpoutsInSeconds = 0;
+        task.Spouts.StimulusToSpoutsInSeconds = new List<double> { 0 };
         return task;
     }
 
@@ -54,7 +54,7 @@ static class Fixture
     // The stages of the lab's curriculum (K:\config\curricula\coen-dome-navigation\task-abstract-corridor.conditions.yml)
     // when the rows left the task file, by id: rewardZoneMinHz, rewardZoneMaxHz, autoRewardProbability, wrongLickLimit,
     // trialStructure.lickQuietSeconds, trialStructure.responseWindowSeconds, track.wheelGain, track.autoProgressPerSecond.
-    // Stage 5's cutoff trials are a second condition (weight 16, stimulusCutoff.stimuli both, trackFractions 0.4 and 0.6)
+    // Stage 5's cutoff trials are a second condition (weight 16, stimulusCutoff.stimulus both, trackFraction 0.4 and 0.6)
     // beside the first (84).
     static readonly double?[][] Stages =
     {
@@ -73,20 +73,20 @@ static class Fixture
     public static UclOpenCoenDomeNavigationTaskParameters Stage(UclOpenCoenDomeNavigationTaskParameters task, int stage)
     {
         var v = Stages[stage];
-        task.RewardZoneMinHz = v[0].Value;
-        task.RewardZoneMaxHz = v[1].Value;
-        task.AutoRewardProbability = v[2].Value;
-        task.WrongLickLimit = (int)v[3].Value;
-        task.TrialStructure.LickQuietSeconds = v[4].Value;
-        task.TrialStructure.ResponseWindowSeconds = v[5];
-        task.Track.WheelGain = v[6].Value;
-        task.Track.AutoProgressPerSecond = v[7].Value;
+        task.RewardZoneMinHz = new List<double> { v[0].Value };
+        task.RewardZoneMaxHz = new List<double> { v[1].Value };
+        task.AutoRewardProbability = new List<double> { v[2].Value };
+        task.WrongLickLimit = new List<int> { (int)v[3].Value };
+        task.TrialStructure.LickQuietSeconds = new List<double> { v[4].Value };
+        task.TrialStructure.ResponseWindowSeconds = new List<double?> { v[5] };
+        task.Track.WheelGain = new List<double> { v[6].Value };
+        task.Track.AutoProgressPerSecond = new List<double> { v[7].Value };
         if (stage == 5)
         {
-            Func<Dictionary<object, object>> none = () => new Dictionary<object, object> { { "visualStimulus.initialContrasts", new List<object> { 0.0 } } };
+            Func<Dictionary<object, object>> none = () => new Dictionary<object, object> { { "visualStimulus.initialContrast", new List<object> { 0.0 } } };
             var off = none();
-            off["stimulusCutoff.stimuli"] = "both";
-            off["stimulusCutoff.trackFractions"] = new List<object> { 0.4, 0.6 };
+            off["stimulusCutoff.stimulus"] = new List<object> { "both" };
+            off["stimulusCutoff.trackFraction"] = new List<object> { 0.4, 0.6 };
             task.TrialConditions = new List<TrialCondition>
             {
                 new TrialCondition { Weight = 84, Set = none() },
@@ -219,7 +219,7 @@ static class Fixture
     {
         task.Optogenetics.Device = OptoDevice.ZapitBonsai;
         task.Optogenetics.ZapitConditionsPath = "conditions.yml";
-        task.Optogenetics.LaserPowerMw = 2.0;
+        task.Optogenetics.LaserPowerMw = new List<double?> { 2.0 };
     }
 }
 
@@ -381,8 +381,8 @@ public class TrialDrawTests
     public void EmptyTrackLengthsAreRefused()
     {
         var task = Fixture.Task(0);
-        task.Track.LengthsCm.Clear();
-        StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => Fixture.Setup(task)).Message, "track.lengthsCm");
+        task.Track.LengthCm.Clear();
+        StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => Fixture.Setup(task)).Message, "track.lengthCm");
     }
 
     [TestMethod]
@@ -406,8 +406,8 @@ public class TrialDrawTests
     /// <summary>What a label's condition sets in the task file: visual the tone off, auditory the grating off, audiovisualCoherent nothing.</summary>
     static Dictionary<object, object> Shows(string label)
     {
-        if (label == "visual") return new Dictionary<object, object> { { "auditoryStimulus.initialLevelDbfs", "mute" } };
-        if (label == "auditory") return new Dictionary<object, object> { { "visualStimulus.initialContrasts", new List<object> { 0.0 } } };
+        if (label == "visual") return new Dictionary<object, object> { { "auditoryStimulus.initialLevelDbfs", new List<object> { "mute" } } };
+        if (label == "auditory") return new Dictionary<object, object> { { "visualStimulus.initialContrast", new List<object> { 0.0 } } };
         return new Dictionary<object, object>();
     }
 
@@ -505,13 +505,13 @@ public class TrialDrawTests
             c[1].Set = set;
             return c;
         };
-        var unequal = setting("visualStimulus.initialContrasts", new List<object> { 0.5, 1.0 });
-        ((Dictionary<object, object>)unequal[1].Set)["auditoryStimulus.initialAzimuthsDeg"] = new List<object> { 20.0 };
-        unequal[1].Pairs = new List<List<string>> { new List<string> { "visualStimulus.initialContrasts", "auditoryStimulus.initialAzimuthsDeg" } };
+        var unequal = setting("visualStimulus.initialContrast", new List<object> { 0.5, 1.0 });
+        ((Dictionary<object, object>)unequal[1].Set)["auditoryStimulus.initialAzimuthDeg"] = new List<object> { 20.0 };
+        unequal[1].Pairs = new List<List<string>> { new List<string> { "visualStimulus.initialContrast", "auditoryStimulus.initialAzimuthDeg" } };
         var alone = Conditions(0, 1, 0);
-        alone[1].Pairs = new List<List<string>> { new List<string> { "visualStimulus.initialContrasts" } };
-        var many = setting("visualStimulus.initialContrasts", Enumerable.Range(1, 33).Select(i => (object)(i / 100.0)).ToList());
-        ((Dictionary<object, object>)many[1].Set)["auditoryStimulus.initialAzimuthsDeg"] = Enumerable.Range(1, 32).Select(i => (object)(i - 16.0)).ToList();
+        alone[1].Pairs = new List<List<string>> { new List<string> { "visualStimulus.initialContrast" } };
+        var many = setting("visualStimulus.initialContrast", Enumerable.Range(1, 33).Select(i => (object)(i / 100.0)).ToList());
+        ((Dictionary<object, object>)many[1].Set)["auditoryStimulus.initialAzimuthDeg"] = Enumerable.Range(1, 32).Select(i => (object)(i - 16.0)).ToList();
         var cases = new[]
         {
             Tuple.Create(new List<TrialCondition>(), "trialConditions needs a condition"),
@@ -521,18 +521,18 @@ public class TrialDrawTests
             Tuple.Create(setting("optogenetics.device", "zapitBonsai"), "trialConditions[1] (auditory) sets or pairs optogenetics.device, an experiment field (x-experiment-fields: optogenetics.device)"),
             Tuple.Create(setting("trialStructure.lengthCm", 2.0), "trialConditions[1] (auditory) sets or pairs trialStructure.lengthCm, which is not a task field"),
             Tuple.Create(setting("trialStructure", 2.0), "trialConditions[1] (auditory) sets or pairs trialStructure, which is not a task field"),
-            Tuple.Create(setting("rewardZoneMinHz", 2.0), "trialConditions[1] (auditory): the reward zone (2 to 24000 Hz) is not inside the track's tones (2000 to 24000 Hz)"),
-            Tuple.Create(setting("optogenetics.laserOnProbability", 0.5), "trialConditions[1] (auditory) sets optogenetics.laserOnProbability with optogenetics off"),
-            Tuple.Create(setting("reward.sizeUl", 0.0), "trialConditions[1] (auditory): reward.sizeUl must be above 0 and at most 20 ul"),
-            Tuple.Create(setting("autoRewardProbability", 2.0), "trialConditions[1] (auditory): autoRewardProbability is 2, not from 0 to 1"),
-            Tuple.Create(setting("auditoryStimulus.initialAzimuthsDeg", new List<object> { "left" }), "trialConditions[1] (auditory): auditoryStimulus.initialAzimuthsDeg must each be all or a number in [-180, 180]"),
-            Tuple.Create(setting("auditoryStimulus.initialAzimuthsDeg", new List<object> { 200.0 }), "trialConditions[1] (auditory): auditoryStimulus.initialAzimuthsDeg must each be all or a number in [-180, 180]"),
-            Tuple.Create(setting("auditoryStimulus.initialLevelDbfs", 0.0), "trialConditions[1] (auditory): auditoryStimulus.initialLevelDbfs (0) must be from -120 to -1 dBFS, or mute"),
-            Tuple.Create(setting("auditoryStimulus.initialLevelDbfs", "loud"), "trialConditions[1] (neutral): auditoryStimulus.initialLevelDbfs: "),   // loud is no number, so no tone sounds
-            Tuple.Create(setting("visualStimulus.initialContrasts", 0.5), "trialConditions[1] (audiovisualCoherent): its values do not read as the task's fields"),
-            Tuple.Create(setting("visualStimulus.initialContrasts", new List<object> { 0.5, -1.0 }), "trialConditions[1] (audiovisualCoherent) with visualStimulus.initialContrasts [-1]: visualStimulus.initialContrasts must each be a finite number, 0 or more"),
-            Tuple.Create(setting("visualStimulus.initialContrasts", new List<object>()), "trialConditions[1] (auditory): visualStimulus.initialContrasts is an empty list"),
-            Tuple.Create(unequal, "trialConditions[1] (audiovisualCoherent): pairs [visualStimulus.initialContrasts, auditoryStimulus.initialAzimuthsDeg] have lists of lengths 2, 1; paired lists must be equally long"),
+            Tuple.Create(setting("rewardZoneMinHz", new List<object> { 2.0 }), "trialConditions[1] (auditory): the reward zone (2 to 24000 Hz) is not inside the track's tones (2000 to 24000 Hz)"),
+            Tuple.Create(setting("optogenetics.laserOnProbability", new List<object> { 0.5 }), "trialConditions[1] (auditory) sets optogenetics.laserOnProbability with optogenetics off"),
+            Tuple.Create(setting("reward.sizeUl", new List<object> { 0.0 }), "trialConditions[1] (auditory): reward.sizeUl must be above 0 and at most 20 ul"),
+            Tuple.Create(setting("autoRewardProbability", new List<object> { 2.0 }), "trialConditions[1] (auditory): autoRewardProbability is 2, not from 0 to 1"),
+            Tuple.Create(setting("auditoryStimulus.initialAzimuthDeg", new List<object> { "left" }), "trialConditions[1] (auditory): auditoryStimulus.initialAzimuthDeg must each be all or a number in [-180, 180]"),
+            Tuple.Create(setting("auditoryStimulus.initialAzimuthDeg", new List<object> { 200.0 }), "trialConditions[1] (auditory): auditoryStimulus.initialAzimuthDeg must each be all or a number in [-180, 180]"),
+            Tuple.Create(setting("auditoryStimulus.initialLevelDbfs", new List<object> { 0.0 }), "trialConditions[1] (auditory): auditoryStimulus.initialLevelDbfs (0) must be from -120 to -1 dBFS, or mute"),
+            Tuple.Create(setting("auditoryStimulus.initialLevelDbfs", new List<object> { "loud" }), "trialConditions[1] (neutral): auditoryStimulus.initialLevelDbfs: "),   // loud is no number, so no tone sounds
+            Tuple.Create(setting("visualStimulus.initialContrast", 0.5), "trialConditions[1] (audiovisualCoherent): visualStimulus.initialContrast is a list: give [0.5]"),
+            Tuple.Create(setting("visualStimulus.initialContrast", new List<object> { 0.5, -1.0 }), "trialConditions[1] (audiovisualCoherent) with visualStimulus.initialContrast [-1]: visualStimulus.initialContrast must be a finite number, 0 or more"),
+            Tuple.Create(setting("visualStimulus.initialContrast", new List<object>()), "trialConditions[1] (auditory): visualStimulus.initialContrast is an empty list"),
+            Tuple.Create(unequal, "trialConditions[1] (audiovisualCoherent): pairs [visualStimulus.initialContrast, auditoryStimulus.initialAzimuthDeg] have lists of lengths 2, 1; paired lists must be equally long"),
             Tuple.Create(alone, "trialConditions[1] (auditory): each pairs group needs two paths or more"),
             Tuple.Create(many, "trialConditions[1] (audiovisualCoherent) expands into 1056 combinations, more than 1024 (x-max-combinations)"),
         };
@@ -540,8 +540,8 @@ public class TrialDrawTests
         {
             var task = Fixture.Task(2);
             // One track length and one fraction, so a combination is named by the condition's own picks alone.
-            task.Track.LengthsCm = new List<double> { 100 };
-            task.StimulusCutoff.TrackFractions = new List<double> { 0.5 };
+            task.Track.LengthCm = new List<double> { 100 };
+            task.StimulusCutoff.TrackFraction = new List<double> { 0.5 };
             task.TrialConditions = c.Item1;
             StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => Fixture.Setup(task)).Message, c.Item2);
         }
@@ -583,7 +583,7 @@ public class TrialDrawTests
     public void TheTaskFilesConditionsAreReadByTheirYamlNamesAndDrawWhatTheirTrialTypesSay()
     {
         var text = File.ReadAllText(Path.Combine(Fixture.Repo(), "config", "task-abstract-corridor.yml"))
-            .Replace("- { weight: 0, set: { auditoryStimulus.initialLevelDbfs: mute } }", "- { weight: 2, set: { auditoryStimulus.initialLevelDbfs: mute } }");
+            .Replace("- { weight: 0, set: { auditoryStimulus.initialLevelDbfs: [mute] } }", "- { weight: 2, set: { auditoryStimulus.initialLevelDbfs: [mute] } }");
         foreach (var task in new[] { new DeserializerBuilder().Build().Deserialize<UclOpenCoenDomeNavigationTaskLogic>(text).TaskParameters, TaskYaml.Read<UclOpenCoenDomeNavigationTaskLogic>(text).TaskParameters })
         {
             Assert.AreEqual(0, ((System.Collections.IDictionary)task.TrialConditions[2].Set).Count, "set: {} reads as an empty map");
@@ -593,12 +593,12 @@ public class TrialDrawTests
             CollectionAssert.AreEqual(new[] { 2, 1, 0 }, built.Select(c => c.Weight).ToArray());
             // visual: the grating at the task's contrast, no tone; auditory: the tone at its level, no grating; both.
             // Each expands into the task's 3 track lengths times its 1 cutoff fraction (1.0, the default).
-            CollectionAssert.AreEqual(new[] { "1:mute", "0:-45", "1:-45" }, built.Select(c => c.Combinations[0].Task).Select(m => string.Join(",", m.VisualStimulus.InitialContrasts) + ":" + Convert.ToString(m.AuditoryStimulus.InitialLevelDbfs, System.Globalization.CultureInfo.InvariantCulture)).ToArray());
+            CollectionAssert.AreEqual(new[] { "1:mute", "0:-45", "1:-45" }, built.Select(c => c.Combinations[0].Task).Select(m => string.Join(",", m.VisualStimulus.InitialContrast) + ":" + Convert.ToString(m.AuditoryStimulus.InitialLevelDbfs[0], System.Globalization.CultureInfo.InvariantCulture)).ToArray());
             Assert.IsTrue(built.All(c => c.Combinations.Count == 3));
         }
         // ReadTask keeps a set value a number, so Settings_Task logs it as one (the typed read's text would log "0").
         var read = TaskYaml.Read<UclOpenCoenDomeNavigationTaskLogic>(text).TaskParameters;
-        Assert.IsNotInstanceOfType(((System.Collections.IDictionary)read.TrialConditions[1].Set)["visualStimulus.initialContrasts"], typeof(string));
+        Assert.IsNotInstanceOfType(((System.Collections.IDictionary)read.TrialConditions[1].Set)["visualStimulus.initialContrast"], typeof(string));
         // Each condition's trialType is derived from what it shows (x-trial-types) on the task as Go reads it (ReadTask: the
         // typed read's text values would name every condition visual).
         var names = TrialDraw.BuildConditions(text, read, new List<string>()).Select(c => c.TrialType).ToArray();
@@ -610,7 +610,7 @@ public class TrialDrawTests
     {
         // A condition setting a dim grating and a quieter tone shows both, as set, and is named audiovisualCoherent.
         var task = Fixture.Task(1);
-        task.TrialConditions = new List<TrialCondition> { new TrialCondition { Weight = 1, Set = new Dictionary<object, object> { { "visualStimulus.initialContrasts", new List<object> { 0.5 } }, { "auditoryStimulus.initialLevelDbfs", -64.1 } } } };
+        task.TrialConditions = new List<TrialCondition> { new TrialCondition { Weight = 1, Set = new Dictionary<object, object> { { "visualStimulus.initialContrast", new List<object> { 0.5 } }, { "auditoryStimulus.initialLevelDbfs", new List<object> { -64.1 } } } } };
         var rig = new Rig(Fixture.Setup(task));
         rig.RunTo(TrialEventKind.Start);
         var pip = rig.RunTo(TrialEventKind.Update).Update;
@@ -623,7 +623,7 @@ public class TrialDrawTests
         Assert.AreEqual(0.5, row.visualInitialContrast);
         Assert.AreEqual(-64.1, row.auditoryInitialLevelDbfs);
         // Neither: a neutral trial runs the track with nothing shown.
-        task.TrialConditions = new List<TrialCondition> { new TrialCondition { Weight = 1, Set = new Dictionary<object, object> { { "visualStimulus.initialContrasts", new List<object> { 0.0 } }, { "auditoryStimulus.initialLevelDbfs", "mute" } } } };
+        task.TrialConditions = new List<TrialCondition> { new TrialCondition { Weight = 1, Set = new Dictionary<object, object> { { "visualStimulus.initialContrast", new List<object> { 0.0 } }, { "auditoryStimulus.initialLevelDbfs", new List<object> { "mute" } } } } };
         rig = new Rig(Fixture.Setup(task));
         rig.RunTo(TrialEventKind.Start);
         pip = rig.RunTo(TrialEventKind.Update).Update;
@@ -636,7 +636,7 @@ public class TrialDrawTests
     {
         // GratingStates (the Grating subject): each pip's grating as it comes; at the outcome the last pip's at opacity 0.
         var task = Fixture.Task(1);
-        task.TrialConditions = new List<TrialCondition> { new TrialCondition { Weight = 1, Set = new Dictionary<object, object> { { "visualStimulus.initialContrasts", new List<object> { 0.5 } } } } };
+        task.TrialConditions = new List<TrialCondition> { new TrialCondition { Weight = 1, Set = new Dictionary<object, object> { { "visualStimulus.initialContrast", new List<object> { 0.5 } } } } };
         var rig = new Rig(Fixture.Setup(task));
         rig.RunTo(TrialEventKind.Start);
         rig.RunTo(TrialEventKind.Update);
@@ -655,22 +655,44 @@ public class TrialDrawTests
     }
 
     [TestMethod]
+    public void EveryTaskValueIsAListAndEachEntryIsDrawnAcrossTrials()
+    {
+        // The plan's draw test (task values as lists, 11 Dec 2026): a task value of several entries, not only the old plural
+        // fields, is one entry per trial, each combination holding its one, so both levels play and both gains run.
+        var task = Fixture.Task(1);
+        task.AuditoryStimulus.InitialLevelDbfs = new List<object> { -55.0, -65.0 };
+        task.Track.WheelGain = new List<double> { 1.0, 2.0 };
+        var draw = Fixture.Draw(task);
+        // The weighted condition (no grating) over the task's 3 track lengths, 2 levels and 2 gains.
+        Assert.AreEqual(12, draw.Conditions.Single(c => c.Weight > 0).Combinations.Count);
+        Assert.IsTrue(draw.Conditions.SelectMany(c => c.Combinations).All(m => m.Task.AuditoryStimulus.InitialLevelDbfs.Count == 1 && m.Task.Track.WheelGain.Count == 1));
+        var trials = Enumerable.Range(0, 200).Select(_ => draw.Next()).ToList();
+        CollectionAssert.AreEquivalent(new[] { -65.0, -55.0 }, trials.Select(t => t.auditoryInitialLevelDbfs).Distinct().ToArray());
+        CollectionAssert.AreEquivalent(new[] { 1.0, 2.0 }, trials.Select(t => t.WheelGain).Distinct().ToArray());
+        // Each trial's wheel cm to the track's end is its own length over its own gain.
+        Assert.IsTrue(trials.All(t => Math.Abs(t.trackLengthWheelCm - t.TrackLengthCm / t.WheelGain) < 1e-9));
+        // A task value with no entry is refused at Go, before any [0] read.
+        task.Track.WheelGain = new List<double>();
+        StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => Fixture.Draw(task)).Message, "track.wheelGain needs at least one entry");
+    }
+
+    [TestMethod]
     public void ListsAreDrawnPerTrialAndPairedListsShareOneIndex()
     {
         var task = Fixture.Task(1);
         Func<bool, List<Trial>> trials = pair =>
         {
             task.TrialConditions = new List<TrialCondition> { new TrialCondition { Weight = 1,
-                Set = new Dictionary<object, object> { { "visualStimulus.initialContrasts", new List<object> { 0.25, 0.5 } }, { "auditoryStimulus.initialAzimuthsDeg", new List<object> { -90.0, 90.0 } } },
-                Pairs = pair ? new List<List<string>> { new List<string> { "visualStimulus.initialContrasts", "auditoryStimulus.initialAzimuthsDeg" } } : new List<List<string>>() } };
+                Set = new Dictionary<object, object> { { "visualStimulus.initialContrast", new List<object> { 0.25, 0.5 } }, { "auditoryStimulus.initialAzimuthDeg", new List<object> { -90.0, 90.0 } } },
+                Pairs = pair ? new List<List<string>> { new List<string> { "visualStimulus.initialContrast", "auditoryStimulus.initialAzimuthDeg" } } : new List<List<string>>() } };
             var draw = Fixture.Draw(task);
             return Enumerable.Range(0, 400).Select(i => draw.Next()).ToList();
         };
         var paired = trials(true).Select(t => t.visualInitialContrast + ":" + t.auditoryInitialAzimuthDeg).Distinct().OrderBy(x => x).ToArray();
         CollectionAssert.AreEqual(new[] { "0.25:-90", "0.5:90" }, paired);
         Assert.AreEqual(4, trials(false).Select(t => t.visualInitialContrast + ":" + t.auditoryInitialAzimuthDeg).Distinct().Count());
-        // The task's own initialContrasts list is drawn per trial too.
-        task.VisualStimulus.InitialContrasts = new List<double> { 0.3, 0.6 };
+        // The task's own initialContrast list is drawn per trial too.
+        task.VisualStimulus.InitialContrast = new List<double> { 0.3, 0.6 };
         task.TrialConditions = Conditions(1, 0, 0);
         var draw2 = Fixture.Draw(task);
         CollectionAssert.AreEquivalent(new[] { 0.3, 0.6 }, Enumerable.Range(0, 100).Select(i => draw2.Next().visualInitialContrast).Distinct().ToArray());
@@ -682,9 +704,9 @@ public class TrialDrawTests
         var task = Fixture.Task(1);
         task.TrialConditions = new List<TrialCondition>
         {
-            new TrialCondition { Weight = 1, Set = new Dictionary<object, object> { { "auditoryStimulus.initialLevelDbfs", -50.0 } } },
-            new TrialCondition { Weight = 0, Set = new Dictionary<object, object> { { "auditoryStimulus.initialLevelDbfs", -30.0 } } },
-            new TrialCondition { Weight = 1, Set = new Dictionary<object, object> { { "auditoryStimulus.initialLevelDbfs", "mute" } } },
+            new TrialCondition { Weight = 1, Set = new Dictionary<object, object> { { "auditoryStimulus.initialLevelDbfs", new List<object> { -50.0 } } } },
+            new TrialCondition { Weight = 0, Set = new Dictionary<object, object> { { "auditoryStimulus.initialLevelDbfs", new List<object> { -30.0 } } } },
+            new TrialCondition { Weight = 1, Set = new Dictionary<object, object> { { "auditoryStimulus.initialLevelDbfs", new List<object> { "mute" } } } },
         };
         var max = Fixture.Setup(task).MaxStimulusLevel;
         Assert.AreEqual(-50.0, max.LevelDbfs);   // the weight 0 condition's -30 is never drawn
@@ -704,9 +726,9 @@ public class TrialDrawTests
     public void EachTrialReadsItsCombinationAndLogsItsIndex()
     {
         var task = Fixture.Task(2);
-        task.StimulusCutoff.TrackFractions = new List<double> { 0.5 };
+        task.StimulusCutoff.TrackFraction = new List<double> { 0.5 };
         task.TrialConditions = new List<TrialCondition> { new TrialCondition { Weight = 1,
-            Set = new Dictionary<object, object> { { "track.lengthsCm", new List<object> { 40.0, 80.0 } }, { "track.wheelGain", 2.0 }, { "penalty.noResponse.timeoutSeconds", 0.5 } } } };
+            Set = new Dictionary<object, object> { { "track.lengthCm", new List<object> { 40.0, 80.0 } }, { "track.wheelGain", new List<object> { 2.0 } }, { "penalty.noResponse.timeoutSeconds", new List<object> { 0.5 } } } } };
         var draw = Fixture.Draw(task);
         var trials = Enumerable.Range(0, 200).Select(i => draw.Next()).ToList();
         // The lengths are the one list with a choice: combination 0 draws 40 track cm, 1 draws 80, each at the condition's gain.
@@ -797,9 +819,9 @@ public class TrialDrawTests
         task.TrialConditions = new List<TrialCondition>
         {
             new TrialCondition { Weight = 1, Set = new Dictionary<object, object> {
-                { "reward.sizeUl", new List<object> { 2.0, 4.0 } }, { "autoRewardProbability", 1.0 }, { "optogenetics.laserOnProbability", 0.0 } } },
+                { "reward.sizeUl", new List<object> { 2.0, 4.0 } }, { "autoRewardProbability", new List<object> { 1.0 } }, { "optogenetics.laserOnProbability", new List<object> { 0.0 } } } },
             new TrialCondition { Weight = 1, Set = new Dictionary<object, object> {
-                { "auditoryStimulus.initialLevelDbfs", "mute" }, { "optogenetics.laserOnProbability", 1.0 } } },
+                { "auditoryStimulus.initialLevelDbfs", new List<object> { "mute" } }, { "optogenetics.laserOnProbability", new List<object> { 1.0 } } } },
         };
         var draw = Fixture.Draw(task);
         var trials = Enumerable.Range(0, 400).Select(_ => draw.Next()).Skip(20).ToList();
@@ -820,22 +842,22 @@ public class TrialDrawTests
         Assert.IsTrue(double.IsNaN(all.auditoryInitialAzimuthDeg) && double.IsNaN(all.auditoryInitialElevationDeg) && all.auditoryInitialLevelDbfs == -45);
         // A number: rig.yml's speaker nearest it.
         task.TrialConditions = new List<TrialCondition> { new TrialCondition { Weight = 1,
-            Set = new Dictionary<object, object> { { "auditoryStimulus.initialAzimuthsDeg", new List<object> { -70.0, "all", 20.0 } } } } };
+            Set = new Dictionary<object, object> { { "auditoryStimulus.initialAzimuthDeg", new List<object> { -70.0, "all", 20.0 } } } } };
         var draw = Fixture.Draw(task);
         var picked = Enumerable.Range(0, 200).Select(_ => draw.Next()).Select(t => t.speakerChannel + ":" + t.auditoryInitialAzimuthDeg + ":" + t.auditoryInitialElevationDeg).Distinct().OrderBy(x => x).ToArray();
         CollectionAssert.AreEqual(new[] { "0:-90:15", "-2:NaN:NaN", "2:0:15" }.OrderBy(x => x).ToArray(), picked);
         // Silent: no speaker, NaN.
-        task.TrialConditions[0].Set = new Dictionary<object, object> { { "auditoryStimulus.initialLevelDbfs", "mute" }, { "auditoryStimulus.initialAzimuthsDeg", new List<object> { 20.0 } } };
+        task.TrialConditions[0].Set = new Dictionary<object, object> { { "auditoryStimulus.initialLevelDbfs", new List<object> { "mute" } }, { "auditoryStimulus.initialAzimuthDeg", new List<object> { 20.0 } } };
         var silent = Fixture.Draw(task).Next();
         Assert.AreEqual(-1, silent.speakerChannel);
         Assert.IsTrue(double.IsNaN(silent.auditoryInitialAzimuthDeg));
         // A number or all on a rig without speakers is refused at Go; silent, it is not.
         foreach (var azimuth in new object[] { 20.0, "all" })
         {
-            task.TrialConditions[0].Set = new Dictionary<object, object> { { "auditoryStimulus.initialAzimuthsDeg", new List<object> { azimuth } } };
-            StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => Fixture.Draw(task, false)).Message, "rig.yml has no speakerArray.speakers to play auditoryStimulus.initialAzimuthsDeg on");
+            task.TrialConditions[0].Set = new Dictionary<object, object> { { "auditoryStimulus.initialAzimuthDeg", new List<object> { azimuth } } };
+            StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => Fixture.Draw(task, false)).Message, "rig.yml has no speakerArray.speakers to play auditoryStimulus.initialAzimuthDeg on");
         }
-        task.AuditoryStimulus.InitialLevelDbfs = "mute";
+        task.AuditoryStimulus.InitialLevelDbfs = new List<object> { "mute" };
         task.TrialConditions[0].Set = new Dictionary<object, object>();
         Fixture.Draw(task, false);
         // The trial row logs the speaker; the pip carries its channel to PipBuffer.
@@ -854,24 +876,24 @@ public class TrialDrawTests
         {
             var task = Fixture.Task(4);
             Fixture.Opto(task);
-            task.Optogenetics.LaserToStimulusSeconds = seconds;
+            task.Optogenetics.LaserToStimulusSeconds = new List<double> { seconds };
             StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => Fixture.Setup(task)).Message, "laserToStimulusSeconds");
         }
         var ok = Fixture.Task(4);
         Fixture.Opto(ok);
-        ok.Optogenetics.LaserToStimulusSeconds = 0.2;
+        ok.Optogenetics.LaserToStimulusSeconds = new List<double> { 0.2 };
         Assert.AreEqual(4, TrialRules.FirstPipStep(Fixture.Draw(ok).Next()));
-        ok.Optogenetics.LaserToStimulusSeconds = -0.5;   // after the first pip: the first pip at the trial start, the trigger 10 steps later
+        ok.Optogenetics.LaserToStimulusSeconds = new List<double> { -0.5 };   // after the first pip: the first pip at the trial start, the trigger 10 steps later
         var late = Fixture.Draw(ok).Next();
         Assert.IsTrue(TrialRules.FirstPipStep(late) == 0 && Fixture.Setup(ok).Timing(late).LaserToStimulusSeconds == -0.5);
-        ok.Optogenetics.LaserToStimulusSeconds = -12.05;  // past stage 4's 12 s limit
+        ok.Optogenetics.LaserToStimulusSeconds = new List<double> { -12.05 };  // past stage 4's 12 s limit
         StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => Fixture.Setup(ok)).Message, "responseWindowSeconds");
-        ok.Optogenetics.LaserToStimulusSeconds = -2.05;   // past the 2 s on a stage without one
+        ok.Optogenetics.LaserToStimulusSeconds = new List<double> { -2.05 };   // past the 2 s on a stage without one
         StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => Fixture.Setup(Fixture.Stage(ok, 2))).Message, "without responseWindowSeconds");
         var tight = Fixture.Task(1);
-        tight.TrialStructure.ItiMinSeconds = 0.35;
-        tight.Spouts.RewardConsumptionSeconds = 0;   // the lead alone
-        tight.Optogenetics.LaserToStimulusSeconds = 0.2;
+        tight.TrialStructure.ItiMinSeconds = new List<double> { 0.35 };
+        tight.Spouts.RewardConsumptionSeconds = new List<double> { 0 };   // the lead alone
+        tight.Optogenetics.LaserToStimulusSeconds = new List<double> { 0.2 };
         StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => Fixture.Setup(tight)).Message, "the shortest interval");
     }
 
@@ -879,13 +901,13 @@ public class TrialDrawTests
     public void TheQuietWaitsAreRefusedNegativeOrHalfSet()
     {
         var task = Fixture.Task(1);
-        task.TrialStructure.WheelQuietSeconds = 1;
+        task.TrialStructure.WheelQuietSeconds = new List<double> { 1 };
         Fixture.Setup(task);   // wheelQuietCm 0 allows no movement: the lab's QuietWait no longer reads it as half set
-        task.TrialStructure.WheelQuietCm = -2;
+        task.TrialStructure.WheelQuietCm = new List<double> { -2 };
         StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => Fixture.Setup(task)).Message, "trialStructure.wheelQuietCm");
-        task.TrialStructure.WheelQuietCm = 2;
+        task.TrialStructure.WheelQuietCm = new List<double> { 2 };
         Fixture.Setup(task);
-        task.TrialStructure.LickQuietSeconds = -1;
+        task.TrialStructure.LickQuietSeconds = new List<double> { -1 };
         StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => Fixture.Setup(task)).Message, "lickQuietSeconds is -1, not from 0 to 10 s");
     }
 
@@ -894,9 +916,9 @@ public class TrialDrawTests
     {
         var cases = new Dictionary<string, Action<UclOpenCoenDomeNavigationTaskParameters>>
         {
-            { "lickQuietSeconds is 10.5, not from 0 to 10 s", t => t.TrialStructure.LickQuietSeconds = 10.5 },
-            { "trialStructure.wheelQuietSeconds is 11, not from 0 to 10 s", t => { t.TrialStructure.WheelQuietSeconds = 11; t.TrialStructure.WheelQuietCm = 1; } },
-            { "trialStructure.wheelQuietCm is 21, not from 0 to 20 cm", t => { t.TrialStructure.WheelQuietSeconds = 1; t.TrialStructure.WheelQuietCm = 21; } },
+            { "lickQuietSeconds is 10.5, not from 0 to 10 s", t => t.TrialStructure.LickQuietSeconds = new List<double> { 10.5 } },
+            { "trialStructure.wheelQuietSeconds is 11, not from 0 to 10 s", t => { t.TrialStructure.WheelQuietSeconds = new List<double> { 11 }; t.TrialStructure.WheelQuietCm = new List<double> { 1 }; } },
+            { "trialStructure.wheelQuietCm is 21, not from 0 to 20 cm", t => { t.TrialStructure.WheelQuietSeconds = new List<double> { 1 }; t.TrialStructure.WheelQuietCm = new List<double> { 21 }; } },
         };
         foreach (var c in cases)
         {
@@ -905,9 +927,9 @@ public class TrialDrawTests
             StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => Fixture.Setup(task), c.Key).Message, c.Key);
         }
         var atMax = Fixture.Task(4);
-        atMax.TrialStructure.LickQuietSeconds = 10;
-        atMax.TrialStructure.WheelQuietSeconds = 10;
-        atMax.TrialStructure.WheelQuietCm = 20;
+        atMax.TrialStructure.LickQuietSeconds = new List<double> { 10 };
+        atMax.TrialStructure.WheelQuietSeconds = new List<double> { 10 };
+        atMax.TrialStructure.WheelQuietCm = new List<double> { 20 };
         Fixture.Setup(atMax);
     }
 
@@ -917,15 +939,15 @@ public class TrialDrawTests
         // YAML's .nan or .inf: an interval, quiet wait or timeout of NaN or infinity would hold the task for ever, with no error.
         var cases = new Dictionary<string, Action<UclOpenCoenDomeNavigationTaskParameters>>
         {
-            { "itiMaxSeconds", t => t.TrialStructure.ItiMaxSeconds = double.PositiveInfinity },
-            { "itiMinSeconds", t => t.TrialStructure.ItiMinSeconds = double.NaN },
-            { "timeoutSeconds", t => t.Penalty.Incorrect.TimeoutSeconds = double.NaN },
-            { "lickQuietSeconds", t => t.TrialStructure.LickQuietSeconds = double.NaN },
-            { "wheelQuietSeconds", t => t.TrialStructure.WheelQuietSeconds = double.PositiveInfinity },
-            { "wheelGain", t => t.Track.WheelGain = 0 },
-            { "autoProgressPerSecond", t => t.Track.AutoProgressPerSecond = double.NaN },
-            { "responseWindowSeconds", t => t.TrialStructure.ResponseWindowSeconds = double.NaN },
-            { "lengthsCm", t => t.Track.LengthsCm[0] = double.PositiveInfinity },
+            { "itiMaxSeconds", t => t.TrialStructure.ItiMaxSeconds = new List<double> { double.PositiveInfinity } },
+            { "itiMinSeconds", t => t.TrialStructure.ItiMinSeconds = new List<double> { double.NaN } },
+            { "timeoutSeconds", t => t.Penalty.Incorrect.TimeoutSeconds = new List<double> { double.NaN } },
+            { "lickQuietSeconds", t => t.TrialStructure.LickQuietSeconds = new List<double> { double.NaN } },
+            { "wheelQuietSeconds", t => t.TrialStructure.WheelQuietSeconds = new List<double> { double.PositiveInfinity } },
+            { "wheelGain", t => t.Track.WheelGain = new List<double> { 0 } },
+            { "autoProgressPerSecond", t => t.Track.AutoProgressPerSecond = new List<double> { double.NaN } },
+            { "responseWindowSeconds", t => t.TrialStructure.ResponseWindowSeconds = new List<double?> { double.NaN } },
+            { "lengthCm", t => t.Track.LengthCm[0] = double.PositiveInfinity },
         };
         foreach (var c in cases)
         {
@@ -1011,8 +1033,8 @@ public class TrialRulesTests
     public void AutoProgressAndTheGratingsFrequenciesAreTheTaskFiles()
     {
         var task = Fixture.Task(0);
-        task.Track.AutoProgressPerSecond = 0.2;   // the whole track in 5 s
-        task.VisualStimulus.InitialSpatialFrequencyCpd = 0.05;
+        task.Track.AutoProgressPerSecond = new List<double> { 0.2 };   // the whole track in 5 s
+        task.VisualStimulus.InitialSpatialFrequencyCpd = new List<double> { 0.05 };
         var rig = new Rig(Fixture.Setup(task));
         var outcome = rig.RunTo(TrialEventKind.Outcome);
         var first = rig.Events.First(e => e.Kind == TrialEventKind.Update).Update.Row;
@@ -1025,33 +1047,34 @@ public class TrialRulesTests
     public void AutoRewardIsDrawnPerTrialWithTheStagesProbability()
     {
         var task = Fixture.Task(4);
-        task.AutoRewardProbability = 0.5;
+        task.AutoRewardProbability = new List<double> { 0.5 };
         var draw = Fixture.Draw(task);
         var auto = Enumerable.Range(0, 400).Count(i => draw.Next().autoReward);
         Assert.IsTrue(auto > 150 && auto < 250, auto.ToString());
         Assert.IsTrue(Enumerable.Range(0, 50).All(i => Fixture.Draw(Fixture.Task(1)).Next().autoReward));
         var never = Fixture.Draw(Fixture.Task(4));
         Assert.IsFalse(Enumerable.Range(0, 50).Any(i => never.Next().autoReward));
-        task.AutoRewardProbability = 1.5;
+        task.AutoRewardProbability = new List<double> { 1.5 };
         StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => Fixture.Setup(task)).Message, "autoRewardProbability is 1.5, not from 0 to 1");
     }
 
     [TestMethod]
     public void TheIntervalAndResponseWindowAreCheckedByTheLabsBlocks()
     {
+        // Each entry alone on the task; the interval's order, between two fields, on each combination (one entry each).
         var task = Fixture.Task(4);
-        task.TrialStructure.ItiMaxSeconds = task.TrialStructure.ItiMinSeconds - 0.5;
-        task.TrialStructure.ResponseWindowSeconds = 0;
-        var message = Assert.ThrowsException<InvalidOperationException>(() => Fixture.Setup(task)).Message;
-        StringAssert.Contains(message, "trialStructure.itiMaxSeconds (");
-        StringAssert.Contains(message, "responseWindowSeconds is 0, not a finite number above 0");
+        task.TrialStructure.ResponseWindowSeconds = new List<double?> { 0 };
+        StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => Fixture.Setup(task)).Message, "responseWindowSeconds is 0, not a finite number above 0");
+        task = Fixture.Task(4);
+        task.TrialStructure.ItiMaxSeconds = new List<double> { task.TrialStructure.ItiMinSeconds[0] - 0.5 };
+        StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => Fixture.Setup(task)).Message, "with track.lengthCm [80]: trialStructure.itiMaxSeconds (");
     }
 
     [TestMethod]
     public void AnAutoRewardTrialAtTheTracksEndEndsRewardedOnTheNextPip()
     {
         var task = Fixture.Task(4);
-        task.AutoRewardProbability = 1;
+        task.AutoRewardProbability = new List<double> { 1 };
         var rig = new Rig(Fixture.Setup(task));
         var start = rig.RunTo(TrialEventKind.Start);
         rig.Until(rig.Now + 0.1);
@@ -1142,8 +1165,8 @@ public class TrialRulesTests
     public void TheWheelWaitCountsTheLastWheelQuietSeconds()
     {
         var task = Fixture.Task(1);
-        task.TrialStructure.WheelQuietSeconds = 1.0;
-        task.TrialStructure.WheelQuietCm = 1.0;
+        task.TrialStructure.WheelQuietSeconds = new List<double> { 1.0 };
+        task.TrialStructure.WheelQuietCm = new List<double> { 1.0 };
         var still = new Rig(Fixture.Setup(task));
         still.Wheel(50);
         var start = still.RunTo(TrialEventKind.Start);
@@ -1190,7 +1213,7 @@ public class TrialRulesTests
         {
             var task = Fixture.Task(4);
             Fixture.Opto(task);
-            task.Optogenetics.LaserToStimulusSeconds = lead;
+            task.Optogenetics.LaserToStimulusSeconds = new List<double> { lead };
             var rig = new Rig(Fixture.Setup(task));
             var arm = rig.RunTo(TrialEventKind.Arm);
             Assert.AreEqual(0.001, arm.Seconds, 1e-9);       // armed at the interval's start
@@ -1211,9 +1234,9 @@ public class TrialRulesTests
     {
         var task = Fixture.Task(4);
         Fixture.Opto(task);
-        task.Optogenetics.LaserToStimulusSeconds = -0.5;   // the trigger half a second after the first pip
-        task.Optogenetics.TrialsBeforeLaser = 0;
-        task.Optogenetics.LaserOnProbability = 1;
+        task.Optogenetics.LaserToStimulusSeconds = new List<double> { -0.5 };   // the trigger half a second after the first pip
+        task.Optogenetics.TrialsBeforeLaser = new List<int> { 0 };
+        task.Optogenetics.LaserOnProbability = new List<double> { 1 };
         var rig = new Rig(Fixture.Setup(task));
         var arm = rig.RunTo(TrialEventKind.Arm);
         rig.Armed(arm.Trial);
@@ -1235,8 +1258,8 @@ public class TrialRulesTests
         {
             var task = Fixture.Task(4);
             Fixture.Opto(task);
-            task.Optogenetics.TrialsBeforeLaser = 0;
-            task.Optogenetics.LaserOnProbability = probability;
+            task.Optogenetics.TrialsBeforeLaser = new List<int> { 0 };
+            task.Optogenetics.LaserOnProbability = new List<double> { probability };
             var rig = new Rig(Fixture.Setup(task));
             var arm = rig.RunTo(TrialEventKind.Arm);
             rig.Armed(arm.Trial);
@@ -1405,8 +1428,8 @@ public class TrialRulesTests
     {
         var task = Fixture.Task(4);
         Fixture.Opto(task);
-        task.Optogenetics.TrialsBeforeLaser = 0;
-        task.Optogenetics.LaserOnProbability = 1;
+        task.Optogenetics.TrialsBeforeLaser = new List<int> { 0 };
+        task.Optogenetics.LaserOnProbability = new List<double> { 1 };
         Func<Rig> armed = () => { var r = new Rig(Fixture.Setup(task)); r.RunTo(TrialEventKind.Arm); return r; };
         var rig = armed();
         var trial = rig.Loop.Trial;
@@ -1440,7 +1463,7 @@ public class TrialRulesTests
         // 6 s of auto-progress, then 2 wheel cm a step (16 track cm at wheelGain 8, over a tenth of the track): the step
         // that crosses the floor (18 kHz) passes a 20 kHz ceiling.
         var task = Fixture.Task(0);
-        task.RewardZoneMaxHz = 20000;
+        task.RewardZoneMaxHz = new List<double> { 20000 };
         var rig = new Rig(Fixture.Setup(task));
         rig.RunTo(TrialEventKind.Start);
         rig.Until(rig.Now + 6.0);
@@ -1499,7 +1522,7 @@ public class TrialRulesTests
     {
         var task = Fixture.Task(4);
         Fixture.Opto(task);
-        task.Penalty.NoResponse.TimeoutSeconds = 0;   // the next interval from the outcome (the track's end, a miss): armed once the line falls, not at its start
+        task.Penalty.NoResponse.TimeoutSeconds = new List<double> { 0 };   // the next interval from the outcome (the track's end, a miss): armed once the line falls, not at its start
         var rig = new Rig(Fixture.Setup(task));
         var arm = rig.RunTo(TrialEventKind.Arm);
         rig.Armed(arm.Trial);
@@ -1519,12 +1542,12 @@ public class TrialRulesTests
         // ZapitDaq busy after an early stop on the bank's ramp-down.
         var task = Fixture.Task(4);
         Fixture.Opto(task);
-        task.Optogenetics.LaserToStimulusSeconds = 0.05;
+        task.Optogenetics.LaserToStimulusSeconds = new List<double> { 0.05 };
         task.TrialConditions = new List<TrialCondition>
         {
-            new TrialCondition { Weight = 1, Set = new Dictionary<object, object> { { "trialStructure.responseWindowSeconds", 14.0 } } },   // within the one laser rule: 14 + 2.5 s less the overhead
-            new TrialCondition { Weight = 1, Set = new Dictionary<object, object> { { "trialStructure.responseWindowSeconds", 15.0 }, { "optogenetics.laserToStimulusSeconds", 0.15 } } },
-            new TrialCondition { Weight = 0, Set = new Dictionary<object, object> { { "trialStructure.responseWindowSeconds", 40.0 } } },   // never drawn: not in the cap
+            new TrialCondition { Weight = 1, Set = new Dictionary<object, object> { { "trialStructure.responseWindowSeconds", new List<object> { 14.0 } } } },   // within the one laser rule: 14 + 2.5 s less the overhead
+            new TrialCondition { Weight = 1, Set = new Dictionary<object, object> { { "trialStructure.responseWindowSeconds", new List<object> { 15.0 } }, { "optogenetics.laserToStimulusSeconds", new List<object> { 0.15 } } } },
+            new TrialCondition { Weight = 0, Set = new Dictionary<object, object> { { "trialStructure.responseWindowSeconds", new List<object> { 40.0 } } } },   // never drawn: not in the cap
         };
         var draw = Fixture.Draw(task);
         Assert.AreEqual(15.0 + 0.15 + 0.25, draw.Opto.LaserCapSeconds, 1e-9);
@@ -1540,8 +1563,8 @@ public class TrialRulesTests
     public void ARampDownTooLongForTheShortestIntervalIsRefusedAndWithoutOptogeneticsNotRead()
     {
         var task = Fixture.Task(4);
-        var lead = task.Optogenetics.LaserToStimulusSeconds;
-        var maxRampDown = task.TrialStructure.ItiMinSeconds - lead - ZapitDaqTrial.ArmSeconds;   // 2.2 s
+        var lead = task.Optogenetics.LaserToStimulusSeconds[0];
+        var maxRampDown = task.TrialStructure.ItiMinSeconds[0] - lead - ZapitDaqTrial.ArmSeconds;   // 2.2 s
         Fixture.Opto(task);
         var message = Assert.ThrowsException<InvalidOperationException>(() => Fixture.Setup(Fixture.Text(task), maxRampDown + 0.1)).Message;
         StringAssert.Contains(message, "Zapit ramp-down");
@@ -1554,7 +1577,7 @@ public class TrialRulesTests
     public void OptogeneticsWithoutAResponseWindowIsRefused()
     {
         var task = Fixture.Task(2);   // stage 2 has none
-        Assert.IsNull(task.TrialStructure.ResponseWindowSeconds);
+        Assert.IsNull(task.TrialStructure.ResponseWindowSeconds[0]);
         Fixture.Setup(task);
         Fixture.Opto(task);
         StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => Fixture.Setup(task)).Message, "optogenetics.laserEnd outcome needs trialStructure.responseWindowSeconds");
@@ -1564,10 +1587,10 @@ public class TrialRulesTests
     public void ARewardZoneAboveTheTracksTopIsRefusedAtGoNamingTheZone()
     {
         var task = Fixture.Task(4);
-        task.RewardZoneMaxHz = 25000;   // the tone files reach 25 kHz, the track only 24 kHz
+        task.RewardZoneMaxHz = new List<double> { 25000 };   // the tone files reach 25 kHz, the track only 24 kHz
         var message = Assert.ThrowsException<InvalidOperationException>(() => Fixture.Setup(task)).Message;
         StringAssert.Contains(message, "the reward zone (15248 to 25000 Hz) is not inside the track's tones (2000 to 24000 Hz)");
-        task.RewardZoneMaxHz = 24000;
+        task.RewardZoneMaxHz = new List<double> { 24000 };
         Fixture.Setup(task);
     }
 
@@ -1577,10 +1600,10 @@ public class TrialRulesTests
         // Out of track (ranOut, outcome noResponse): the miss's own timeout, level and flash, the row logging the timeout
         // and flash brightness used.
         var task = Fixture.Task(2);
-        task.Penalty.NoResponse.TimeoutSeconds = 5;
-        task.Penalty.NoResponse.Sound.LevelDbfs = "mute";
-        task.Penalty.NoResponse.Flash.Brightness = 0.5;
-        task.Penalty.NoResponse.Flash.RateHz = 5;
+        task.Penalty.NoResponse.TimeoutSeconds = new List<double> { 5 };
+        task.Penalty.NoResponse.Sound.LevelDbfs = new List<object> { "mute" };
+        task.Penalty.NoResponse.Flash.Brightness = new List<double> { 0.5 };
+        task.Penalty.NoResponse.Flash.RateHz = new List<double> { 5 };
         var rules = Fixture.Setup(task);
         Assert.IsTrue(rules.PenaltyFlashes.Plays);
         Assert.AreEqual(5.0, rules.PenaltyFlashes.ShortestTimeoutSeconds, "the shortest timeout of a kind that flashes");
@@ -1594,9 +1617,9 @@ public class TrialRulesTests
         Assert.IsTrue(ran.PenaltyFlash.Plays && ran.PenaltyFlash.Brightness == 0.5 && ran.PenaltyFlash.RateHz == 5);
         // The wrong-lick limit is incorrect: penalty.incorrect's values whatever noResponse says, its flash off.
         task = Fixture.Task(4);
-        task.Penalty.NoResponse.TimeoutSeconds = 5;
-        task.Penalty.NoResponse.Sound.LevelDbfs = "mute";
-        task.Penalty.NoResponse.Flash.Brightness = 0.5;
+        task.Penalty.NoResponse.TimeoutSeconds = new List<double> { 5 };
+        task.Penalty.NoResponse.Sound.LevelDbfs = new List<object> { "mute" };
+        task.Penalty.NoResponse.Flash.Brightness = new List<double> { 0.5 };
         rig = new Rig(Fixture.Setup(task));
         rig.RunTo(TrialEventKind.Start);
         rig.Until(rig.Now + 0.2);
@@ -1621,9 +1644,9 @@ public class TrialRulesTests
         var task = Fixture.Task(2);
         task.TrialConditions = new List<TrialCondition>
         {
-            new TrialCondition { Weight = 1, Set = new Dictionary<object, object> { { "visualStimulus.initialContrasts", new List<object> { 0.0 } } } },
-            new TrialCondition { Weight = 1, Set = new Dictionary<object, object> { { "penalty.noResponse.sound.levelDbfs", -30.0 } } },
-            new TrialCondition { Weight = 0, Set = new Dictionary<object, object> { { "penalty.noResponse.sound.levelDbfs", -20.0 } } },
+            new TrialCondition { Weight = 1, Set = new Dictionary<object, object> { { "visualStimulus.initialContrast", new List<object> { 0.0 } } } },
+            new TrialCondition { Weight = 1, Set = new Dictionary<object, object> { { "penalty.noResponse.sound.levelDbfs", new List<object> { -30.0 } } } },
+            new TrialCondition { Weight = 0, Set = new Dictionary<object, object> { { "penalty.noResponse.sound.levelDbfs", new List<object> { -20.0 } } } },
         };
         var rules = Fixture.Setup(task);
         Assert.AreEqual(-30.0, rules.MaxPenaltyLevelDbfs, "the weight-0 condition's -20 is never drawn");
@@ -1644,8 +1667,8 @@ public class TrialRulesTests
     public void TheMissesOwnLevelAndTimeoutAreCheckedAsTheChoices()
     {
         var task = Fixture.Task(4);
-        task.Penalty.NoResponse.Sound.LevelDbfs = 0.0;
-        task.Penalty.NoResponse.TimeoutSeconds = double.NaN;
+        task.Penalty.NoResponse.Sound.LevelDbfs = new List<object> { 0.0 };
+        task.Penalty.NoResponse.TimeoutSeconds = new List<double> { double.NaN };
         var message = Assert.ThrowsException<InvalidOperationException>(() => Fixture.Setup(task)).Message;
         StringAssert.Contains(message, "penalty.noResponse.sound.levelDbfs (0) must be from -120 to -1 dBFS");
         StringAssert.Contains(message, "penalty.noResponse.timeoutSeconds must be a finite number, 0 or more");
@@ -1656,11 +1679,11 @@ public class TrialRulesTests
     {
         Func<object, object, List<TrialCondition>> conditions = (a, b) => new List<TrialCondition>
         {
-            new TrialCondition { Weight = 1, Set = new Dictionary<object, object> { { "penalty.noResponse.sound.levelDbfs", a }, { "visualStimulus.initialContrasts", new List<object> { 0.0 } } } },
-            new TrialCondition { Weight = 1, Set = new Dictionary<object, object> { { "penalty.noResponse.sound.levelDbfs", b } } },
+            new TrialCondition { Weight = 1, Set = new Dictionary<object, object> { { "penalty.noResponse.sound.levelDbfs", new List<object> { a } }, { "visualStimulus.initialContrast", new List<object> { 0.0 } } } },
+            new TrialCondition { Weight = 1, Set = new Dictionary<object, object> { { "penalty.noResponse.sound.levelDbfs", new List<object> { b } } } },
         };
         var task = Fixture.Task(2);   // no auto-reward: a trial run to the track's end is a penalised miss
-        task.Penalty.Incorrect.Sound.LevelDbfs = "mute";   // so the max is the misses' alone
+        task.Penalty.Incorrect.Sound.LevelDbfs = new List<object> { "mute" };   // so the max is the misses' alone
         task.TrialConditions = conditions(-40.0, "mute");
         var rules = Fixture.Setup(task);
         Assert.AreEqual(-40.0, rules.MaxPenaltyLevelDbfs);
@@ -1684,8 +1707,8 @@ public class TrialRulesTests
         var tones = Fixture.Task(1);
         tones.TrialConditions = new List<TrialCondition>
         {
-            new TrialCondition { Weight = 1, Set = new Dictionary<object, object> { { "reward.tone.levelDbfs", -50.0 } } },
-            new TrialCondition { Weight = 1, Set = new Dictionary<object, object> { { "reward.tone.levelDbfs", "mute" } } },
+            new TrialCondition { Weight = 1, Set = new Dictionary<object, object> { { "reward.tone.levelDbfs", new List<object> { -50.0 } } } },
+            new TrialCondition { Weight = 1, Set = new Dictionary<object, object> { { "reward.tone.levelDbfs", new List<object> { "mute" } } } },
         };
         var toneRules = Fixture.Setup(tones);
         Assert.AreEqual(-50.0, toneRules.MaxRewardToneLevelDbfs);
@@ -1707,9 +1730,9 @@ public class TrialRulesTests
     public void DistancesAreLoggedInTrackCmAtTheTrialsWheelGain()
     {
         var task = Fixture.Task(2);
-        task.Track.WheelGain = 2;
-        task.Track.LengthsCm = new List<double> { 100 };
-        task.StimulusCutoff.TrackFractions = new List<double> { 0.5 };
+        task.Track.WheelGain = new List<double> { 2 };
+        task.Track.LengthCm = new List<double> { 100 };
+        task.StimulusCutoff.TrackFraction = new List<double> { 0.5 };
         var rig = new Rig(Fixture.Setup(task));
         var start = rig.RunTo(TrialEventKind.Start);
         Assert.AreEqual(50, start.Trial.trackLengthWheelCm, 1e-9);   // 100 track cm: 50 wheel cm
@@ -1726,10 +1749,10 @@ public class TrialRulesTests
         Assert.AreEqual(100, logged.outcomePositionCm, 1e-9);
         // A cutoff trial's off position is in track cm too: the tone off at half the track, 50 track cm.
         var off = Fixture.Task(2);
-        off.Track.WheelGain = 2;
-        off.Track.LengthsCm = new List<double> { 100 };
-        off.StimulusCutoff.TrackFractions = new List<double> { 0.5 };
-        off.TrialConditions = new List<TrialCondition> { new TrialCondition { Weight = 1, Set = new Dictionary<object, object> { { "stimulusCutoff.stimuli", "auditory" } } } };
+        off.Track.WheelGain = new List<double> { 2 };
+        off.Track.LengthCm = new List<double> { 100 };
+        off.StimulusCutoff.TrackFraction = new List<double> { 0.5 };
+        off.TrialConditions = new List<TrialCondition> { new TrialCondition { Weight = 1, Set = new Dictionary<object, object> { { "stimulusCutoff.stimulus", new List<object> { "auditory" } } } } };
         var rig2 = new Rig(Fixture.Setup(off));
         rig2.RunTo(TrialEventKind.Start);
         rig2.Wheel(30);
@@ -1749,10 +1772,10 @@ public class TrialRulesTests
         foreach (var autoReward in new[] { 0.0, 1.0 })
         {
             var task = Fixture.Task(2);
-            task.Track.LengthsCm = new List<double> { 100 };
-            task.AutoRewardProbability = autoReward;
-            task.StimulusCutoff.TrackFractions = new List<double> { 1.0 };
-            task.TrialConditions = new List<TrialCondition> { new TrialCondition { Weight = 1, Set = new Dictionary<object, object> { { "stimulusCutoff.stimuli", "both" } } } };
+            task.Track.LengthCm = new List<double> { 100 };
+            task.AutoRewardProbability = new List<double> { autoReward };
+            task.StimulusCutoff.TrackFraction = new List<double> { 1.0 };
+            task.TrialConditions = new List<TrialCondition> { new TrialCondition { Weight = 1, Set = new Dictionary<object, object> { { "stimulusCutoff.stimulus", new List<object> { "both" } } } } };
             var rig = new Rig(Fixture.Setup(task));
             var trial = rig.RunTo(TrialEventKind.Start).Trial;
             Assert.IsTrue(double.IsNaN(trial.cutoffFraction));
@@ -1772,9 +1795,9 @@ public class TrialRulesTests
     public void ALargeRewardIsOfferedAtLargeProbabilityOne()
     {
         var task = Fixture.Task(2);
-        task.Reward.LargeProbability = 1;
-        task.Reward.LargeMultiplier = 2.5;
-        task.Reward.SizeUl = 3;
+        task.Reward.LargeProbability = new List<double> { 1 };
+        task.Reward.LargeMultiplier = new List<double> { 2.5 };
+        task.Reward.SizeUl = new List<double> { 3 };
         var draw = Fixture.Draw(task);
         Assert.IsTrue(Enumerable.Range(0, 50).All(i => draw.Next().rewardOfferedUl == 7.5));
         var rig = new Rig(Fixture.Setup(task));
@@ -1782,9 +1805,9 @@ public class TrialRulesTests
         rig.Wheel(1000);
         var row = rig.Events.Last(e => e.Kind == TrialEventKind.Outcome).Outcome.Row.Value;
         Assert.AreEqual(7.5, row.rewardOfferedUl, "the row logs the offer on a trial not rewarded too");
-        task.Reward.LargeProbability = 0;
+        task.Reward.LargeProbability = new List<double> { 0 };
         Assert.IsTrue(Enumerable.Range(0, 50).All(i => Fixture.Draw(task).Next().rewardOfferedUl == 3));
-        task.Reward.LargeProbability = 0.5;
+        task.Reward.LargeProbability = new List<double> { 0.5 };
         var mixed = Fixture.Draw(task);
         var offers = Enumerable.Range(0, 1000).Select(i => mixed.Next().rewardOfferedUl).ToList();
         CollectionAssert.AreEquivalent(new[] { 3.0, 7.5 }, offers.Distinct().ToList());

@@ -4,34 +4,46 @@
       "description": "The tone sweep's pips (src/sounds/pips.bin), each equalised for its speaker: on every rig.yml speaker where the\npicked initial azimuth is \"all\", else on rig.yml's speaker nearest it at initialElevationDeg.",
       "properties": {
         "initialLevelDbfs": {
-          "default": -45.0,
-          "description": "The tone sweep's pips's level in dBFS RMS: the RMS of the sound over its samples outside silent stretches (runs of exactly-zero samples at least 1 ms long), as the task gives it, before the speaker's equalisation, against full scale (a full-scale sine is -3); mute: no sound. The lab's default -45. The workflow stops at Go if any peak at the highest level a trial can draw would reach -1 dBFS after equalisation. Sounds overlapping on a speaker share its headroom: each buffer's peak is checked, not their mix",
-          "oneOf": [
-            {
-              "maximum": -1.0,
-              "minimum": -120.0,
-              "type": "number"
-            },
-            {
-              "const": "mute",
-              "type": "string"
-            }
+          "default": [
+            -45.0
           ],
-          "title": "InitialLevelDbfs"
+          "description": "The tone sweep's pips's level in dBFS RMS: the RMS of the sound over its samples outside silent stretches (runs of exactly-zero samples at least 1 ms long), as the task gives it, before the speaker's equalisation, against full scale (a full-scale sine is -3); mute: no sound. The lab's default -45. The workflow stops at Go if any peak at the highest level a trial can draw would reach -1 dBFS after equalisation. Sounds overlapping on a speaker share its headroom: each buffer's peak is checked, not their mix",
+          "items": {
+            "oneOf": [
+              {
+                "maximum": -1.0,
+                "minimum": -120.0,
+                "type": "number"
+              },
+              {
+                "const": "mute",
+                "type": "string"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "InitialLevelDbfs",
+          "type": "array"
         },
         "initialElevationDeg": {
-          "default": 0.0,
+          "default": [
+            0.0
+          ],
           "description": "Elevation the sound plays at as the trial starts, in degrees: with the azimuth drawn, it picks rig.yml's nearest speaker",
-          "maximum": 90,
-          "minimum": -90,
+          "items": {
+            "maximum": 90,
+            "minimum": -90,
+            "type": "number"
+          },
+          "minItems": 1,
           "title": "InitialElevationDeg",
-          "type": "number"
+          "type": "array"
         },
-        "initialAzimuthsDeg": {
+        "initialAzimuthDeg": {
           "default": [
             "all"
           ],
-          "description": "Where the pips play, one picked per trial: \"all\" on every rig.yml speaker at once (the corridor's sound, logged auditoryInitialAzimuthDeg NaN with a level); a signed azimuth in degrees (positive right, 0 the centre) on rig.yml's speaker nearest it at initialElevationDeg, logged as that speaker's auditoryInitialAzimuthDeg and auditoryInitialElevationDeg. Unused where the level is mute",
+          "description": "Where the pips play: \"all\" on every rig.yml speaker at once (the corridor's sound, logged auditoryInitialAzimuthDeg NaN with a level); a signed azimuth in degrees (positive right, 0 the centre) on rig.yml's speaker nearest it at initialElevationDeg, logged as that speaker's auditoryInitialAzimuthDeg and auditoryInitialElevationDeg. Unused where the level is mute",
           "items": {
             "oneOf": [
               {
@@ -44,7 +56,7 @@
             ]
           },
           "minItems": 1,
-          "title": "InitialAzimuthsDeg",
+          "title": "InitialAzimuthDeg",
           "type": "array"
         }
       },
@@ -150,36 +162,54 @@
           "type": "string"
         },
         "laserPowerMw": {
-          "anyOf": [
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
+          "default": [
+            null
           ],
-          "default": null,
-          "description": "Laser power on laser-on trials, in mW, the same for every condition, logged as laserPowerMw (0 on laser-off trials). Required with a device",
-          "title": "LaserPowerMw"
+          "description": "Laser power on laser-on trials, in mW, the same for every Zapit condition, logged as laserPowerMw (0 on laser-off trials). Required with a device",
+          "items": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "LaserPowerMw",
+          "type": "array"
         },
         "laserOnProbability": {
           "description": "Probability that a trial after trialsBeforeLaser is a laser-on trial, shared equally by every condition in the conditions file; all other trials are sent a condition with the laser off",
-          "maximum": 1,
-          "minimum": 0,
+          "items": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "minItems": 1,
           "title": "LaserOnProbability",
-          "type": "number"
+          "type": "array"
         },
         "laserToStimulusSeconds": {
           "description": "Signed, in seconds: the trigger (the ZapitTrigger line) comes this long before stimulus onset; 0 with it; negative after it. Whole 0.05 s steps, at most 0.2. The stimulus comes the lead after the trial's start in every experiment, device or not, so timing never reveals the laser",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 1,
           "title": "LaserToStimulusSeconds",
-          "type": "number"
+          "type": "array"
         },
         "trialsBeforeLaser": {
           "description": "Trials at the experiment's start with no laser-on trial among them (each still sent a condition, at 0 mW); laserOnProbability applies from the next trial",
-          "minimum": 0,
+          "items": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "minItems": 1,
           "title": "TrialsBeforeLaser",
-          "type": "integer"
+          "type": "array"
         },
         "laserEnd": {
           "$ref": "#/$defs/LaserEndMode",
@@ -188,18 +218,24 @@
           "title": "LaserEnd"
         },
         "laserDurationSeconds": {
-          "anyOf": [
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
+          "default": [
+            null
           ],
-          "default": null,
           "description": "How long the laser stays on from the trigger (laserEnd duration), or the most it stays on (stimulusOff); required unless laserEnd is outcome, and absent then",
-          "title": "LaserDurationSeconds"
+          "items": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "LaserDurationSeconds",
+          "type": "array"
         }
       },
       "required": [
@@ -214,7 +250,10 @@
             "minLength": 1
           },
           "laserPowerMw": {
-            "type": "number"
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -230,13 +269,21 @@
         "incorrect": {
           "$ref": "#/$defs/PenaltyCost",
           "default": {
-            "timeoutSeconds": 4.0,
+            "timeoutSeconds": [
+              4.0
+            ],
             "sound": {
-              "levelDbfs": -35.0
+              "levelDbfs": [
+                -35.0
+              ]
             },
             "flash": {
-              "brightness": 0.0,
-              "rateHz": 10.0
+              "brightness": [
+                0.0
+              ],
+              "rateHz": [
+                10.0
+              ]
             }
           },
           "description": "What a penalised wrong choice costs (a go/no-go false alarm, a probe's tails)",
@@ -252,13 +299,21 @@
             }
           ],
           "default": {
-            "timeoutSeconds": 4.0,
+            "timeoutSeconds": [
+              4.0
+            ],
             "sound": {
-              "levelDbfs": -35.0
+              "levelDbfs": [
+                -35.0
+              ]
             },
             "flash": {
-              "brightness": 0.0,
-              "rateHz": 10.0
+              "brightness": [
+                0.0
+              ],
+              "rateHz": [
+                10.0
+              ]
             }
           },
           "description": "What a penalised miss costs; null: misses are never penalised (refused at Go by a task that penalises one)",
@@ -272,16 +327,24 @@
       "description": "What one kind of penalised outcome costs: its timeout (the trial log's penaltyTimeoutSeconds), the penalty sound and\nthe penalty flash (penaltyFlashBrightness).",
       "properties": {
         "timeoutSeconds": {
-          "default": 4.0,
+          "default": [
+            4.0
+          ],
           "description": "Timeout after the penalised outcome, in seconds; the next interval starts after it",
-          "minimum": 0,
+          "items": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "minItems": 1,
           "title": "TimeoutSeconds",
-          "type": "number"
+          "type": "array"
         },
         "sound": {
           "$ref": "#/$defs/PenaltySound",
           "default": {
-            "levelDbfs": -35.0
+            "levelDbfs": [
+              -35.0
+            ]
           },
           "description": "The penalty sound, with the timeout",
           "title": "Sound"
@@ -289,8 +352,12 @@
         "flash": {
           "$ref": "#/$defs/PenaltyFlash",
           "default": {
-            "brightness": 0.0,
-            "rateHz": 10.0
+            "brightness": [
+              0.0
+            ],
+            "rateHz": [
+              10.0
+            ]
           },
           "description": "The penalty flash, with the sound; off (brightness 0) by default",
           "title": "Flash"
@@ -303,20 +370,32 @@
       "description": "The penalty flash (OpenRigs.Vision PlayPenaltyFlash, the same in every task with a projector): the whole projector\nfield at brightness of full white, flashing at rateHz from the outcome for the penalty sound's length, which must fit in\nthe kind's timeout (checked at Go against the sound file, OpenRigs.Trials PenaltyFlashRules, the same rules).",
       "properties": {
         "brightness": {
-          "default": 0.0,
+          "default": [
+            0.0
+          ],
           "description": "Brightness of the flash, 0 to 1 of the projector's full white after gamma correction (1: full white), over the whole field and everything drawn, a stimulus still on included; 0: no flash (as the sound's mute). Logged as penaltyFlashBrightness",
-          "maximum": 1,
-          "minimum": 0,
+          "items": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "minItems": 1,
           "title": "Brightness",
-          "type": "number"
+          "type": "array"
         },
         "rateHz": {
-          "default": 10.0,
+          "default": [
+            10.0
+          ],
           "description": "Flash rate in Hz: the field is white for the first half of each 1/rateHz cycle and the normal display the other half, from the outcome for the penalty sound's length (refused at Go when longer than timeoutSeconds); at most 30, half the projector's 60 Hz render loop",
-          "exclusiveMinimum": 0,
-          "maximum": 30.0,
+          "items": {
+            "exclusiveMinimum": 0,
+            "maximum": 30.0,
+            "type": "number"
+          },
+          "minItems": 1,
           "title": "RateHz",
-          "type": "number"
+          "type": "array"
         }
       },
       "title": "PenaltyFlash",
@@ -326,20 +405,26 @@
       "description": "The lab's penalty sound (OpenRigs.Audio PlayPenaltySound, the same in every task), on rig.yml's speakerArray.penaltySoundChannel alone,\nequalised for that speaker, at each penalised trial's levelDbfs.",
       "properties": {
         "levelDbfs": {
-          "default": -35.0,
-          "description": "The penalty sound's level in dBFS RMS: the RMS of the sound over its samples outside silent stretches (runs of exactly-zero samples at least 1 ms long), as the task gives it, before the speaker's equalisation, against full scale (a full-scale sine is -3); mute: no sound. The lab's default -35. The workflow stops at Go if any peak at the highest level a trial can draw would reach -1 dBFS after equalisation. Sounds overlapping on a speaker share its headroom: each buffer's peak is checked, not their mix",
-          "oneOf": [
-            {
-              "maximum": -1.0,
-              "minimum": -120.0,
-              "type": "number"
-            },
-            {
-              "const": "mute",
-              "type": "string"
-            }
+          "default": [
+            -35.0
           ],
-          "title": "LevelDbfs"
+          "description": "The penalty sound's level in dBFS RMS: the RMS of the sound over its samples outside silent stretches (runs of exactly-zero samples at least 1 ms long), as the task gives it, before the speaker's equalisation, against full scale (a full-scale sine is -3); mute: no sound. The lab's default -35. The workflow stops at Go if any peak at the highest level a trial can draw would reach -1 dBFS after equalisation. Sounds overlapping on a speaker share its headroom: each buffer's peak is checked, not their mix",
+          "items": {
+            "oneOf": [
+              {
+                "maximum": -1.0,
+                "minimum": -120.0,
+                "type": "number"
+              },
+              {
+                "const": "mute",
+                "type": "string"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "LevelDbfs",
+          "type": "array"
         }
       },
       "title": "PenaltySound",
@@ -350,30 +435,48 @@
       "properties": {
         "sizeUl": {
           "description": "Reward size, in microlitres, planned into valve pulses from the valve's calibration; at most 20, the most one reward may ask for",
-          "exclusiveMinimum": 0,
-          "maximum": 20,
+          "items": {
+            "exclusiveMinimum": 0,
+            "maximum": 20,
+            "type": "number"
+          },
+          "minItems": 1,
           "title": "SizeUl",
-          "type": "number"
+          "type": "array"
         },
         "largeMultiplier": {
-          "default": 2.0,
+          "default": [
+            2.0
+          ],
           "description": "Reward size multiplier on large-reward trials, above 1",
-          "exclusiveMinimum": 1,
+          "items": {
+            "exclusiveMinimum": 1,
+            "type": "number"
+          },
+          "minItems": 1,
           "title": "LargeMultiplier",
-          "type": "number"
+          "type": "array"
         },
         "largeProbability": {
-          "default": 0.0,
+          "default": [
+            0.0
+          ],
           "description": "Probability that a trial is a large-reward trial; 0: none (the only off)",
-          "maximum": 1,
-          "minimum": 0,
+          "items": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "minItems": 1,
           "title": "LargeProbability",
-          "type": "number"
+          "type": "array"
         },
         "tone": {
           "$ref": "#/$defs/RewardTone",
           "default": {
-            "levelDbfs": "mute"
+            "levelDbfs": [
+              "mute"
+            ]
           },
           "description": "The reward tone, with every reward",
           "title": "Tone"
@@ -389,20 +492,26 @@
       "description": "A task's reward tone, played at each rewarded trial's levelDbfs (OpenRigs.Audio PlayRewardTone): reward.tone.",
       "properties": {
         "levelDbfs": {
-          "default": "mute",
-          "description": "The reward tone's level in dBFS RMS: the RMS of the sound over its samples outside silent stretches (runs of exactly-zero samples at least 1 ms long), as the task gives it, before the speaker's equalisation, against full scale (a full-scale sine is -3); mute: no sound. The lab's default mute. The workflow stops at Go if any peak at the highest level a trial can draw would reach -1 dBFS after equalisation. Sounds overlapping on a speaker share its headroom: each buffer's peak is checked, not their mix",
-          "oneOf": [
-            {
-              "maximum": -1.0,
-              "minimum": -120.0,
-              "type": "number"
-            },
-            {
-              "const": "mute",
-              "type": "string"
-            }
+          "default": [
+            "mute"
           ],
-          "title": "LevelDbfs"
+          "description": "The reward tone's level in dBFS RMS: the RMS of the sound over its samples outside silent stretches (runs of exactly-zero samples at least 1 ms long), as the task gives it, before the speaker's equalisation, against full scale (a full-scale sine is -3); mute: no sound. The lab's default mute. The workflow stops at Go if any peak at the highest level a trial can draw would reach -1 dBFS after equalisation. Sounds overlapping on a speaker share its headroom: each buffer's peak is checked, not their mix",
+          "items": {
+            "oneOf": [
+              {
+                "maximum": -1.0,
+                "minimum": -120.0,
+                "type": "number"
+              },
+              {
+                "const": "mute",
+                "type": "string"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "LevelDbfs",
+          "type": "array"
         }
       },
       "title": "RewardTone",
@@ -412,22 +521,38 @@
       "description": "The spouts (the lab's block, open_rigs.core.task Spouts; OpenRigs.Trials SpoutCommands): only the left spout counts.\nAlways in (this task's default): both spouts stay where Ready put them all experiment, as before the block. Otherwise the left\nspout alone comes in at the SpoutsIn cue, stimulusToSpoutsInSeconds from the first pip (negative: before it, the trial\nstarting that much earlier; always in, no lead), stays in on a reward and goes out without one, and goes out\nrewardConsumptionSeconds into the next interval (time to drink a reward, inside the interval; nothing while always in). A lick counts from the response window's opening (trialStructure.stimulusToResponseWindowSeconds after\nthe first pip), so a positive stimulusToSpoutsInSeconds is at most that (lib's Spouts.check_fits); a negative one, the\ntrial's lead, is in whole 50 ms steps (the pips' grid from the trial start).",
       "properties": {
         "alwaysIn": {
-          "default": true,
+          "default": [
+            true
+          ],
           "description": "Always in: both spouts stay where Ready put them for the whole experiment, never moved by the task (this task's default)",
+          "items": {
+            "type": "boolean"
+          },
+          "minItems": 1,
           "title": "AlwaysIn",
-          "type": "boolean"
+          "type": "array"
         },
         "stimulusToSpoutsInSeconds": {
           "description": "From stimulus onset to moving the spouts in (the SpoutsIn cue), in seconds, signed like laserToStimulusSeconds: negative, the spouts in that long before the stimulus (the trial starts that much earlier; with rewardConsumptionSeconds at most itiMinSeconds); positive, at most the stimulus to the response window's opening",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 1,
           "title": "StimulusToSpoutsInSeconds",
-          "type": "number"
+          "type": "array"
         },
         "rewardConsumptionSeconds": {
-          "default": 1.5,
+          "default": [
+            1.5
+          ],
           "description": "From the next interval's start (the outcome plus any timeout) to drawing the spouts out (the SpoutsOut cue), in seconds: time to drink a reward, inside the interval, which it never delays; with any lead of the spouts before the stimulus, at most itiMinSeconds",
-          "minimum": 0,
+          "items": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "minItems": 1,
           "title": "RewardConsumptionSeconds",
-          "type": "number"
+          "type": "array"
         }
       },
       "required": [
@@ -440,62 +565,82 @@
       "description": "When the tone and grating end (the lab's block, open_rigs.core.task StimulusTiming): durationSeconds from the first pip,\nor responseToStimulusOffSeconds after the outcome (on a miss, the response window's end or the track's end), whichever comes\nfirst; until then they go on following the wheel and the auto-progress after the outcome, held at the track's end. A cutoff\ntrial's cut stimuli stay off. Logged as stimulusOffTime (the earlier of this and a cutoff where neither stimulus plays).",
       "properties": {
         "durationSeconds": {
-          "anyOf": [
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
+          "default": [
+            null
           ],
-          "default": null,
           "description": "The longest the stimulus lasts from its onset, in seconds; off before the next trial's stimulus can come (the soonest outcome plus the shortest penalty timeout, 0 where a reward can come, plus itiMinSeconds). Null: no cap, the stimulus ends only responseToStimulusOffSeconds after the response (both null is refused)",
-          "title": "DurationSeconds"
+          "items": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "DurationSeconds",
+          "type": "array"
         },
         "responseToStimulusOffSeconds": {
-          "anyOf": [
-            {
-              "minimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
+          "default": [
+            0.0
           ],
-          "default": 0.0,
           "description": "From the response (the outcome; on a miss, the response window's end or the track's end) to the stimulus off, in seconds, unless the duration ends it first: 0 (the default), off at the outcome; null, the outcome does not end it (it runs durationSeconds); at most the shortest penalty timeout (0 where a reward can come, so every trial here) plus itiMinSeconds",
-          "title": "ResponseToStimulusOffSeconds"
+          "items": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "ResponseToStimulusOffSeconds",
+          "type": "array"
         }
       },
       "title": "Stimulus",
       "type": "object"
     },
     "StimulusCutoff": {
-      "description": "A cutoff trial: which stimuli switch off, and where (a condition sets stimuli to make its trials cutoff ones).\n\nEach listed stimulus switches off once the mouse has run a track fraction of the trial's track (the fraction one of\ntrackFractions, a list field); an unlisted stimulus stays on. Everything else about the trial is unchanged, so it is still\nrewarded as normal: the animal has to keep going and find the reward zone without the stimulus.",
+      "description": "A cutoff trial: which stimuli switch off, and where (a condition sets stimulus to make its trials cutoff ones).\n\nEach stimulus it names switches off once the mouse has run trackFraction of the trial's track; the other stays on. Everything else about the trial is unchanged, so it is still\nrewarded as normal: the animal has to keep going and find the reward zone without the stimulus.",
       "properties": {
-        "stimuli": {
-          "default": "none",
-          "description": "The stimuli that switch off: none (an ordinary trial), auditory (the tone), visual (the grating) or both",
-          "enum": [
-            "none",
-            "auditory",
-            "visual",
-            "both"
+        "stimulus": {
+          "default": [
+            "none"
           ],
-          "title": "Stimuli",
-          "type": "string"
+          "description": "The stimuli that switch off: none (an ordinary trial), auditory (the tone), visual (the grating) or both",
+          "items": {
+            "enum": [
+              "none",
+              "auditory",
+              "visual",
+              "both"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Stimulus",
+          "type": "array"
         },
-        "trackFractions": {
+        "trackFraction": {
           "default": [
             1.0
           ],
-          "description": "Where the stimuli switch off, as a fraction of the trial's track length, one drawn per trial; 1 (the default) is the track's end, so never during the trial: a cutoff condition sets its own fractions",
+          "description": "Where the stimuli switch off, as a fraction of the trial's track length, above 0 and at most 1; 1 (the default) is the track's end, so never during the trial: a cutoff condition sets its own fraction",
           "items": {
+            "exclusiveMinimum": 0,
+            "maximum": 1,
             "type": "number"
           },
           "minItems": 1,
-          "title": "TrackFractions",
+          "title": "TrackFraction",
           "type": "array"
         }
       },
@@ -503,35 +648,48 @@
       "type": "object"
     },
     "Track": {
-      "description": "The virtual track: its lengths, how far it moves per wheel cm and how fast it moves on its own.",
+      "description": "The virtual track: its length, how far it moves per wheel cm and how fast it moves on its own.",
       "properties": {
-        "lengthsCm": {
+        "lengthCm": {
           "default": [
             80.0,
             100.0,
             120.0
           ],
-          "description": "Track lengths, one drawn per trial, in track cm (the mouse runs track cm / wheelGain of wheel)",
+          "description": "Track length, in track cm (the mouse runs track cm / wheelGain of wheel)",
           "items": {
+            "exclusiveMinimum": 0,
             "type": "number"
           },
           "minItems": 1,
-          "title": "LengthsCm",
+          "title": "LengthCm",
           "type": "array"
         },
         "wheelGain": {
-          "default": 8.0,
+          "default": [
+            8.0
+          ],
           "description": "Track cm per wheel cm: the track's tone and grating move this many cm for each cm the wheel turns, so the mouse runs track length / wheelGain cm of wheel to the end",
-          "exclusiveMinimum": 0,
+          "items": {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "minItems": 1,
           "title": "WheelGain",
-          "type": "number"
+          "type": "array"
         },
         "autoProgressPerSecond": {
-          "default": 0.04,
+          "default": [
+            0.04
+          ],
           "description": "Fraction of the track the tone and grating advance per second on their own from the trial start, added to what the wheel sets; 0: none. Moves the stimulus only: the track's end and the cutoff points are judged on the wheel alone",
-          "minimum": 0,
+          "items": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "minItems": 1,
           "title": "AutoProgressPerSecond",
-          "type": "number"
+          "type": "array"
         }
       },
       "title": "Track",
@@ -539,7 +697,7 @@
     },
     "TrialCondition": {
       "additionalProperties": false,
-      "description": "One kind of trial in the mix (coen-dome-decision-making's shape): its relative weight, its condition-level values (set)\nby dotted path and the lists it pairs; its trialType is derived from its initial contrasts and level (TRIAL_TYPES), never stored.\nA list in a scalar field's cell is one value picked per trial; a list field's list (LIST_FIELDS), at any level, one entry\npicked per trial. Paired lists share one picked index per trial.",
+      "description": "One kind of trial in the mix (coen-dome-decision-making's shape): its relative weight, its condition-level values (set)\nby dotted path and the lists it pairs; its trialType is derived from its initial contrast and level (TRIAL_TYPES), never stored.\nEvery task value is a list (LIST_FIELDS), one entry picked per trial; a set gives a list ([value] for one). Paired lists\nshare one picked index per trial.",
       "properties": {
         "weight": {
           "description": "Relative draw weight: each new trial picks a condition with these as relative chances",
@@ -576,61 +734,99 @@
       "description": "Timing of each trial. The inter-trial interval (open_rigs.core.task Iti) runs to this trial's first tone pip, with a\nquiet mouse, from the last trial's outcome when rewarded (outcome, interval; the spouts out spouts.rewardConsumptionSeconds into it)\nor its outcome plus its penalty timeout when penalised (outcome, timeout, interval); trial 1: from the first clock tick after Go. The response window opens stimulusToResponseWindowSeconds\nafter the first tone pip, licks before it not counted, and runs responseWindowSeconds from there; null: it never closes\n(optogenetics then refused, as the laser's cap is derived from it). The quiet waits count from the interval's start\n(open_rigs.core.task LickQuietWait, WheelQuietWait).",
       "properties": {
         "wheelQuietSeconds": {
-          "default": 0.0,
+          "default": [
+            0.0
+          ],
           "description": "Quiet wait: a trial's start needs this long with the wheel still, in seconds, counted from the interval's start: the wheel's distance (forward and back added) over the last wheelQuietSeconds must stay within wheelQuietCm; 0: off (the only off); at most 10 s",
-          "maximum": 10,
-          "minimum": 0,
+          "items": {
+            "maximum": 10,
+            "minimum": 0,
+            "type": "number"
+          },
+          "minItems": 1,
           "title": "WheelQuietSeconds",
-          "type": "number"
+          "type": "array"
         },
         "wheelQuietCm": {
-          "default": 0.0,
+          "default": [
+            0.0
+          ],
           "description": "The most the wheel may move, forward and back added, within the last wheelQuietSeconds before the trial's start, in cm; 0: no movement at all; at most 20 cm",
-          "maximum": 20,
-          "minimum": 0,
+          "items": {
+            "maximum": 20,
+            "minimum": 0,
+            "type": "number"
+          },
+          "minItems": 1,
           "title": "WheelQuietCm",
-          "type": "number"
+          "type": "array"
         },
         "lickQuietSeconds": {
-          "default": 0.0,
+          "default": [
+            0.0
+          ],
           "description": "Quiet wait: a trial's start needs this long with every spout released, in seconds, counted from the interval's start and restarted by every touch and release; a held contact (a paw or chin on a spout) holds the trial's start until released, so licks for the last reward cannot carry into the next trial; 0: off; at most 10 s. It lengthens the interval only when the mouse licks late in it (quietWaitSeconds)",
-          "maximum": 10,
-          "minimum": 0,
+          "items": {
+            "maximum": 10,
+            "minimum": 0,
+            "type": "number"
+          },
+          "minItems": 1,
           "title": "LickQuietSeconds",
-          "type": "number"
+          "type": "array"
         },
         "responseWindowSeconds": {
-          "anyOf": [
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
+          "default": [
+            null
           ],
-          "default": null,
           "description": "The response window, in seconds from when a lick first counts (the task says when); with no response by its end the trial is noResponse. Null or left out: no limit (a task may refuse it)",
-          "title": "ResponseWindowSeconds"
+          "items": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "ResponseWindowSeconds",
+          "type": "array"
         },
         "itiMinSeconds": {
           "description": "Lower bound of the inter-trial interval, drawn uniformly for every trial, in seconds; the quiet waits can only lengthen it (quietWaitSeconds)",
-          "minimum": 0,
+          "items": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "minItems": 1,
           "title": "ItiMinSeconds",
-          "type": "number"
+          "type": "array"
         },
         "itiMaxSeconds": {
           "description": "Upper bound of the inter-trial interval, in seconds; at least itiMinSeconds",
-          "minimum": 0,
+          "items": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "minItems": 1,
           "title": "ItiMaxSeconds",
-          "type": "number"
+          "type": "array"
         },
         "stimulusToResponseWindowSeconds": {
-          "default": 0.0,
+          "default": [
+            0.0
+          ],
           "description": "From stimulus onset (the first tone pip) to the response window opening, in seconds; responseWindowSeconds runs from that opening, and licks before it are not counted",
-          "minimum": 0,
+          "items": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "minItems": 1,
           "title": "StimulusToResponseWindowSeconds",
-          "type": "number"
+          "type": "array"
         }
       },
       "required": [
@@ -709,7 +905,7 @@
         },
         "visualStimulus": {
           "$ref": "#/$defs/VisualStimulus",
-          "description": "The grating: its initial contrasts and spatial frequencies along the track"
+          "description": "The grating: its initial contrast and spatial frequencies along the track"
         },
         "auditoryStimulus": {
           "$ref": "#/$defs/AuditoryStimulus",
@@ -720,12 +916,18 @@
           "description": "Reward delivery parameters"
         },
         "autoRewardProbability": {
-          "default": 1.0,
+          "default": [
+            1.0
+          ],
           "description": "Probability that a trial is an auto-reward trial, rewarded on reaching the zone's floor without a lick; 0: never, 1: every trial",
-          "maximum": 1,
-          "minimum": 0,
+          "items": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "minItems": 1,
           "title": "AutoRewardProbability",
-          "type": "number"
+          "type": "array"
         },
         "penalty": {
           "$ref": "#/$defs/Penalty",
@@ -739,9 +941,15 @@
         "spouts": {
           "$ref": "#/$defs/SpoutsSettings",
           "default": {
-            "alwaysIn": true,
-            "stimulusToSpoutsInSeconds": 0.0,
-            "rewardConsumptionSeconds": 1.5
+            "alwaysIn": [
+              true
+            ],
+            "stimulusToSpoutsInSeconds": [
+              0.0
+            ],
+            "rewardConsumptionSeconds": [
+              1.5
+            ]
           },
           "description": "When the spouts move: always in, or the left spout in before the first pip and out after the reward",
           "title": "Spouts"
@@ -749,50 +957,78 @@
         "stimulus": {
           "$ref": "#/$defs/Stimulus",
           "default": {
-            "durationSeconds": null,
-            "responseToStimulusOffSeconds": 0.0
+            "durationSeconds": [
+              null
+            ],
+            "responseToStimulusOffSeconds": [
+              0.0
+            ]
           },
           "description": "When the tone and grating end: at the outcome, after it, or after a duration"
         },
         "track": {
           "$ref": "#/$defs/Track",
           "default": {
-            "lengthsCm": [
+            "lengthCm": [
               80.0,
               100.0,
               120.0
             ],
-            "wheelGain": 8.0,
-            "autoProgressPerSecond": 0.04
+            "wheelGain": [
+              8.0
+            ],
+            "autoProgressPerSecond": [
+              0.04
+            ]
           },
           "description": "The virtual track"
         },
         "rewardZoneMinHz": {
-          "default": 18000,
+          "default": [
+            18000
+          ],
           "description": "Lower frequency of the reward zone, in Hz, above the sweep's start (src/sounds/sweep.json)",
-          "minimum": 1,
+          "items": {
+            "minimum": 1,
+            "type": "number"
+          },
+          "minItems": 1,
           "title": "RewardZoneMinHz",
-          "type": "number"
+          "type": "array"
         },
         "rewardZoneMaxHz": {
-          "default": 24000,
+          "default": [
+            24000
+          ],
           "description": "Upper frequency of the reward zone, in Hz, at most the track's top (24 kHz: the sweep's start times endHz / startHz in whole numbers, src/sounds/sweep.json)",
-          "minimum": 1,
+          "items": {
+            "minimum": 1,
+            "type": "number"
+          },
+          "minItems": 1,
           "title": "RewardZoneMaxHz",
-          "type": "number"
+          "type": "array"
         },
         "wrongLickLimit": {
-          "default": 0,
+          "default": [
+            0
+          ],
           "description": "Licks outside the zone that end the trial; 0: wrong licks never end it",
-          "minimum": 0,
+          "items": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "minItems": 1,
           "title": "WrongLickLimit",
-          "type": "integer"
+          "type": "array"
         },
         "stimulusCutoff": {
           "$ref": "#/$defs/StimulusCutoff",
           "default": {
-            "stimuli": "none",
-            "trackFractions": [
+            "stimulus": [
+              "none"
+            ],
+            "trackFraction": [
               1.0
             ]
           },
@@ -824,17 +1060,17 @@
         {
           "if": {
             "properties": {
-              "visualStimulus.initialContrasts": {
+              "visualStimulus.initialContrast": {
                 "items": {
                   "const": 0
                 }
               }
             },
             "required": [
-              "visualStimulus.initialContrasts"
+              "visualStimulus.initialContrast"
             ]
           },
-          "message": "visualStimulus.initialContrasts 0 shows no grating, so its spatial frequencies are unread",
+          "message": "visualStimulus.initialContrast 0 shows no grating, so its spatial frequencies are unread",
           "unused": [
             "visualStimulus.initialSpatialFrequencyCpd",
             "visualStimulus.trackEndSpatialFrequencyCpd"
@@ -844,7 +1080,9 @@
           "if": {
             "properties": {
               "auditoryStimulus.initialLevelDbfs": {
-                "const": "mute"
+                "items": {
+                  "const": "mute"
+                }
               }
             },
             "required": [
@@ -853,7 +1091,7 @@
           },
           "message": "auditoryStimulus.initialLevelDbfs mute plays no tone, so where it plays is unread",
           "unused": [
-            "auditoryStimulus.initialAzimuthsDeg",
+            "auditoryStimulus.initialAzimuthDeg",
             "auditoryStimulus.initialElevationDeg"
           ]
         },
@@ -861,7 +1099,9 @@
           "if": {
             "properties": {
               "autoRewardProbability": {
-                "const": 1
+                "items": {
+                  "const": 1
+                }
               }
             },
             "required": [
@@ -877,17 +1117,19 @@
         {
           "if": {
             "properties": {
-              "stimulusCutoff.stimuli": {
-                "const": "none"
+              "stimulusCutoff.stimulus": {
+                "items": {
+                  "const": "none"
+                }
               }
             },
             "required": [
-              "stimulusCutoff.stimuli"
+              "stimulusCutoff.stimulus"
             ]
           },
-          "message": "stimulusCutoff.stimuli none switches nothing off, so its track fractions are unread",
+          "message": "stimulusCutoff.stimulus none switches nothing off, so its track fraction is unread",
           "unused": [
-            "stimulusCutoff.trackFractions"
+            "stimulusCutoff.trackFraction"
           ]
         }
       ],
@@ -895,7 +1137,7 @@
         {
           "if": {
             "properties": {
-              "visualStimulus.initialContrasts": {
+              "visualStimulus.initialContrast": {
                 "contains": {
                   "exclusiveMinimum": 0
                 }
@@ -905,7 +1147,7 @@
                   "type": "number"
                 }
               },
-              "stimulusCutoff.stimuli": {
+              "stimulusCutoff.stimulus": {
                 "contains": {
                   "enum": [
                     "auditory",
@@ -916,9 +1158,9 @@
               }
             },
             "required": [
-              "visualStimulus.initialContrasts",
+              "visualStimulus.initialContrast",
               "auditoryStimulus.initialLevelDbfs",
-              "stimulusCutoff.stimuli"
+              "stimulusCutoff.stimulus"
             ]
           },
           "trialType": "audiovisualCoherentTruncated"
@@ -926,7 +1168,7 @@
         {
           "if": {
             "properties": {
-              "visualStimulus.initialContrasts": {
+              "visualStimulus.initialContrast": {
                 "contains": {
                   "exclusiveMinimum": 0
                 }
@@ -938,7 +1180,7 @@
               }
             },
             "required": [
-              "visualStimulus.initialContrasts",
+              "visualStimulus.initialContrast",
               "auditoryStimulus.initialLevelDbfs"
             ]
           },
@@ -947,12 +1189,12 @@
         {
           "if": {
             "properties": {
-              "visualStimulus.initialContrasts": {
+              "visualStimulus.initialContrast": {
                 "contains": {
                   "exclusiveMinimum": 0
                 }
               },
-              "stimulusCutoff.stimuli": {
+              "stimulusCutoff.stimulus": {
                 "contains": {
                   "enum": [
                     "auditory",
@@ -963,8 +1205,8 @@
               }
             },
             "required": [
-              "visualStimulus.initialContrasts",
-              "stimulusCutoff.stimuli"
+              "visualStimulus.initialContrast",
+              "stimulusCutoff.stimulus"
             ]
           },
           "trialType": "visualTruncated"
@@ -972,14 +1214,14 @@
         {
           "if": {
             "properties": {
-              "visualStimulus.initialContrasts": {
+              "visualStimulus.initialContrast": {
                 "contains": {
                   "exclusiveMinimum": 0
                 }
               }
             },
             "required": [
-              "visualStimulus.initialContrasts"
+              "visualStimulus.initialContrast"
             ]
           },
           "trialType": "visual"
@@ -992,7 +1234,7 @@
                   "type": "number"
                 }
               },
-              "stimulusCutoff.stimuli": {
+              "stimulusCutoff.stimulus": {
                 "contains": {
                   "enum": [
                     "auditory",
@@ -1004,7 +1246,7 @@
             },
             "required": [
               "auditoryStimulus.initialLevelDbfs",
-              "stimulusCutoff.stimuli"
+              "stimulusCutoff.stimulus"
             ]
           },
           "trialType": "auditoryTruncated"
@@ -1032,31 +1274,44 @@
     "VisualStimulus": {
       "description": "The grating: its initial contrast, and its spatial frequency from the initial one at the track's start to the one at\nits end on a log scale, as the tone does (TrialLogic.cs TrialRules.Frame).",
       "properties": {
-        "initialContrasts": {
+        "initialContrast": {
           "default": [
             1.0
           ],
-          "description": "Candidate grating contrasts as the trial starts (BonVision's Contrast, 1 full contrast), one drawn per trial; 0 shows no grating",
+          "description": "The grating's contrast as the trial starts (BonVision's Contrast, 1 full contrast); 0 shows no grating",
           "items": {
+            "minimum": 0,
             "type": "number"
           },
           "minItems": 1,
-          "title": "InitialContrasts",
+          "title": "InitialContrast",
           "type": "array"
         },
         "initialSpatialFrequencyCpd": {
-          "default": 0.03,
+          "default": [
+            0.03
+          ],
           "description": "The grating's spatial frequency at the track's start, in cycles per degree",
-          "exclusiveMinimum": 0,
+          "items": {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "minItems": 1,
           "title": "InitialSpatialFrequencyCpd",
-          "type": "number"
+          "type": "array"
         },
         "trackEndSpatialFrequencyCpd": {
-          "default": 0.3,
+          "default": [
+            0.3
+          ],
           "description": "The grating's spatial frequency at the track's end, in cycles per degree",
-          "exclusiveMinimum": 0,
+          "items": {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "minItems": 1,
           "title": "TrackEndSpatialFrequencyCpd",
-          "type": "number"
+          "type": "array"
         }
       },
       "title": "VisualStimulus",
