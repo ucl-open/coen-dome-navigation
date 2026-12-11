@@ -15,6 +15,8 @@ using UclOpenCoenDomeNavigationTask;
 using YamlDotNet.RepresentationModel;
 using BuiltTrialCondition = OpenRigs.Trials.BuiltTrialCondition<UclOpenCoenDomeNavigationTask.UclOpenCoenDomeNavigationTaskParameters>;
 using OptoDevice = OpenRigs.Opto.OptoDevice;
+// stimulusCutoff.stimulus's entries (Bonsai.Sgen names the entry enum Stimulus2, Stimulus being the stimulus block's class).
+using CutoffStimulus = UclOpenCoenDomeNavigationTask.Stimulus2;
 
 // The task in tested C#: each trial's draw, its timing and its run along the virtual track, as the rules
 // lib-open-rigs' TrialLoop runs on the Harp clock (RunTrials). main.bonsai drives the hardware from the loop's events;
@@ -50,27 +52,28 @@ public class VirtualTrack
 }
 
 /// <summary>One trial as drawn: the lab's conditioned trial (lib-open-rigs ConditionedTrial, the trial log's shared columns) and
-/// this task's own draws; every other value the rules read from its combination (values).</summary>
+/// this task's own draws; every other value the rules read from its combination (values), each task value a list whose one
+/// entry the combination holds ([0]).</summary>
 public class Trial : ConditionedTrial, ISpoutTrial
 {
     public double trackLengthWheelCm;   // wheel cm to the track's end: the drawn track cm / the combination's track.wheelGain
-    public double cutoffFraction;       // a cutoff trial's track fraction (stimulusCutoff.trackFractions); NaN: every stimulus stays on
-    public bool auditoryCutoff;         // on a cutoff trial, whether the tone switches off (stimulusCutoff.stimuli)
+    public double cutoffFraction;       // a cutoff trial's track fraction (stimulusCutoff.trackFraction); NaN: every stimulus stays on
+    public bool auditoryCutoff;         // on a cutoff trial, whether the tone switches off (stimulusCutoff.stimulus)
     public bool visualCutoff;           // and the grating
     internal UclOpenCoenDomeNavigationTaskParameters values;  // its combination's values, which the rules read per trial
 
     /// <summary>Whether its spouts stay where Ready put them (spouts.alwaysIn).</summary>
-    public bool SpoutsAlwaysIn { get { return values.Spouts.AlwaysIn; } }
+    public bool SpoutsAlwaysIn { get { return values.Spouts.AlwaysIn[0]; } }
 
     /// <summary>Where the spouts go at its SpoutsIn cue: the left spout alone; with spouts.alwaysIn both in, where Ready put them,
     /// so the stage does not move.</summary>
     public LickSpoutCommand SpoutsInCommand { get { return SpoutsAlwaysIn ? LickSpoutCommand.SpoutsIn : LickSpoutCommand.LeftOnly; } }
 
     /// <summary>The track's length drawn for it, in track cm.</summary>
-    public double TrackLengthCm { get { return values.Track.LengthsCm[0]; } }
+    public double TrackLengthCm { get { return values.Track.LengthCm[0]; } }
 
     /// <summary>Track cm per wheel cm, its combination's track.wheelGain.</summary>
-    public double WheelGain { get { return values.Track.WheelGain; } }
+    public double WheelGain { get { return values.Track.WheelGain[0]; } }
 }
 
 /// <summary>A trial's outcome (lib-open-rigs' TrialOutcome): its row, the reward at the left valve, the penalty sound at the
@@ -113,7 +116,7 @@ public class TrialRules : ITrialRules<Trial, StimulusFrame, TrialOutcome>, IStim
     double cutoffTime;  // the first step's Harp time at which a cutoff left neither the tone nor the grating playing; NaN: none
     bool ended;         // the outcome has come: a stimulus cut off stays off (AfterOutcome)
 
-    /// <summary>The rules for a task file's text on rig.yml (its speakerArray places initialAzimuthsDeg; its zapit block
+    /// <summary>The rules for a task file's text on rig.yml (its speakerArray places initialAzimuthDeg; its zapit block
     /// the opto checks), with the Zapit bank loaded at Go (null: none) and whether ZapitDaq opened at launch; throws naming every
     /// problem (TrialDraw.CheckTask, OptoExperiment.Create).</summary>
     public TrialRules(string taskText, Sweep sweep, LabRig rig, ZapitBank bank, bool zapitDaqOpen)
@@ -133,23 +136,23 @@ public class TrialRules : ITrialRules<Trial, StimulusFrame, TrialOutcome>, IStim
     public string CurriculumStage { get { return task.Curriculum.Code + "-" + task.Curriculum.Version; } }
 
     /// <summary>The highest tone the task's conditions can draw (OpenRigs.Trials MaxSoundLevel.Of), for the pips' peak check (LayOutPips).</summary>
-    public MaxSoundLevel MaxStimulusLevel { get { return MaxSoundLevel.Of(draw.Conditions, t => t.AuditoryStimulus.InitialLevelDbfs); } }
+    public MaxSoundLevel MaxStimulusLevel { get { return MaxSoundLevel.Of(draw.Conditions, t => t.AuditoryStimulus.InitialLevelDbfs[0]); } }
 
     /// <summary>The highest penalty.incorrect.sound.levelDbfs or penalty.noResponse.sound.levelDbfs any condition can draw (NaN:
     /// every one mute), PlayPenaltySound's buffer level.</summary>
-    public double MaxPenaltyLevelDbfs { get { return MaxSoundLevel.Of(draw.Conditions, t => t.Penalty.Incorrect.Sound.LevelDbfs, t => t.Penalty.NoResponse == null ? null : t.Penalty.NoResponse.Sound.LevelDbfs).LevelDbfs; } }
+    public double MaxPenaltyLevelDbfs { get { return MaxSoundLevel.Of(draw.Conditions, t => t.Penalty.Incorrect.Sound.LevelDbfs[0], t => t.Penalty.NoResponse == null ? null : t.Penalty.NoResponse.Sound.LevelDbfs[0]).LevelDbfs; } }
 
     /// <summary>The penalty flashes the weighted conditions can draw (OpenRigs.Trials PenaltyFlashRules), checked at Go by
     /// PlayPenaltyFlash against the penalty sound's length.</summary>
     public PenaltyFlashRules PenaltyFlashes { get { return PenaltyFlashRules.Of(draw.Conditions, t => Cost(t.Penalty.Incorrect), t => Cost(t.Penalty.NoResponse)); } }
 
     /// <summary>The highest reward.tone.levelDbfs any condition can draw (NaN: every one mute), PlayRewardTone's buffer level.</summary>
-    public double MaxRewardToneLevelDbfs { get { return MaxSoundLevel.Of(draw.Conditions, t => t.Reward.Tone.LevelDbfs).LevelDbfs; } }
+    public double MaxRewardToneLevelDbfs { get { return MaxSoundLevel.Of(draw.Conditions, t => t.Reward.Tone.LevelDbfs[0]).LevelDbfs; } }
 
-    // One penalty kind's cost (OpenRigs.Trials Penalties.Of); null for a null kind.
+    // One penalty kind's cost in a combination (OpenRigs.Trials Penalties.Of); null for a null kind.
     static ResolvedPenalty Cost(PenaltyCost kind)
     {
-        return kind == null ? null : Penalties.Of(kind.TimeoutSeconds, kind.Sound.LevelDbfs, kind.Flash.Brightness, kind.Flash.RateHz);
+        return kind == null ? null : Penalties.Of(kind.TimeoutSeconds[0], kind.Sound.LevelDbfs[0], kind.Flash.Brightness[0], kind.Flash.RateHz[0]);
     }
 
     /// <summary>Settings_Combinations' text (OpenRigs.Trials TrialConditions.CombinationsJson): every combination built at Go, each a row the trial
@@ -181,7 +184,7 @@ public class TrialRules : ITrialRules<Trial, StimulusFrame, TrialOutcome>, IStim
     public static int FirstPipStep(Trial trial)
     {
         var spouts = trial.values.Spouts;
-        var lead = Math.Max(trial.values.Optogenetics.LaserToStimulusSeconds, spouts.AlwaysIn ? 0 : -spouts.StimulusToSpoutsInSeconds);
+        var lead = Math.Max(trial.values.Optogenetics.LaserToStimulusSeconds[0], spouts.AlwaysIn[0] ? 0 : -spouts.StimulusToSpoutsInSeconds[0]);
         return Math.Max((int)Math.Round(lead / StepSeconds), 0);
     }
 
@@ -194,18 +197,18 @@ public class TrialRules : ITrialRules<Trial, StimulusFrame, TrialOutcome>, IStim
         {
             ItiSeconds = trial.itiSeconds,
             // The lead applies in every experiment, so timing never reveals Zapit.
-            LaserToStimulusSeconds = trial.values.Optogenetics.LaserToStimulusSeconds,
-            LickQuietSeconds = structure.LickQuietSeconds,
-            WheelQuietSeconds = structure.WheelQuietSeconds,
-            WheelQuietCm = structure.WheelQuietCm,
+            LaserToStimulusSeconds = trial.values.Optogenetics.LaserToStimulusSeconds[0],
+            LickQuietSeconds = structure.LickQuietSeconds[0],
+            WheelQuietSeconds = structure.WheelQuietSeconds[0],
+            WheelQuietCm = structure.WheelQuietCm[0],
             // Every trial of an experiment with a device is sent a condition; laser-off trials at 0 mW (Pip, decision 11).
             Laser = draw.Opto.On,
-            ResponseDelaySeconds = structure.StimulusToResponseWindowSeconds,
-            ResponseWindowSeconds = structure.ResponseWindowSeconds ?? double.PositiveInfinity,
+            ResponseDelaySeconds = structure.StimulusToResponseWindowSeconds[0],
+            ResponseWindowSeconds = structure.ResponseWindowSeconds[0] ?? double.PositiveInfinity,
             // The spouts' cues (SpoutCommands moves them; with alwaysIn only the SpoutsIn cue's SpoutsIn, where they already are, and no lead).
-            Cues = Spouts.Cues(spouts.StimulusToSpoutsInSeconds, spouts.AlwaysIn, spouts.RewardConsumptionSeconds),
-            StimulusDurationSeconds = stimulus.DurationSeconds ?? double.NaN,
-            ResponseToStimulusOffSeconds = stimulus.ResponseToStimulusOffSeconds
+            Cues = Spouts.Cues(spouts.StimulusToSpoutsInSeconds[0], spouts.AlwaysIn[0], spouts.RewardConsumptionSeconds[0]),
+            StimulusDurationSeconds = stimulus.DurationSeconds[0] ?? double.NaN,
+            ResponseToStimulusOffSeconds = stimulus.ResponseToStimulusOffSeconds[0]
         };
     }
 
@@ -233,7 +236,7 @@ public class TrialRules : ITrialRules<Trial, StimulusFrame, TrialOutcome>, IStim
     public TrialOutcome Tick(Trial trial, TrialTimes times, ICollection<StimulusFrame> updates)
     {
         if (!Step(trial, times, updates)) return null;
-        return trial.autoReward && last.Row.auditoryFrequencyHz >= trial.values.RewardZoneMinHz ? End(trial, "rewardZoneReached", times) : null;
+        return trial.autoReward && last.Row.auditoryFrequencyHz >= trial.values.RewardZoneMinHz[0] ? End(trial, "rewardZoneReached", times) : null;
     }
 
     /// <summary>After the outcome, until the loop's StimulusOff (stimulus.responseToStimulusOffSeconds after it, or
@@ -252,7 +255,7 @@ public class TrialRules : ITrialRules<Trial, StimulusFrame, TrialOutcome>, IStim
         if (due < nextStep) return false;
         nextStep = due + 1;
         // Past stimulus.durationSeconds from the first pip the stimulus is off (the loop's StimulusOff): silent and hidden.
-        var duration = trial.values.Stimulus.DurationSeconds;
+        var duration = trial.values.Stimulus.DurationSeconds[0];
         var timedOff = duration.HasValue && times.Now >= times.StimulusOnsetTime + duration.Value - TrialLoop.Tolerance;
         last = Frame(trial, due, timedOff);
         // A cutoff leaves neither stimulus playing from this step on (every playing stimulus listed): commanded off at the
@@ -271,7 +274,7 @@ public class TrialRules : ITrialRules<Trial, StimulusFrame, TrialOutcome>, IStim
         if (spout != 0 || last == null || trial.autoReward || !times.Responding) return null;
         if (OnTarget(trial, last.Row.auditoryFrequencyHz)) return End(trial, "correctLick", times);
         wrongLicks++;
-        var limit = trial.values.WrongLickLimit;
+        var limit = trial.values.WrongLickLimit[0];
         return limit > 0 && wrongLicks >= limit ? End(trial, "wrongLickLimit", times) : null;
     }
 
@@ -297,11 +300,11 @@ public class TrialRules : ITrialRules<Trial, StimulusFrame, TrialOutcome>, IStim
         // both set from that one progress, so they stay in step.
         var position = track.Position;
         var fraction = trial.trackLengthWheelCm > 0 ? position / trial.trackLengthWheelCm : 0;
-        var progress = Math.Max(0, Math.Min(1, fraction + trial.values.Track.AutoProgressPerSecond * step * StepSeconds));
+        var progress = Math.Max(0, Math.Min(1, fraction + trial.values.Track.AutoProgressPerSecond[0] * step * StepSeconds));
         var hz = sweep.FrequencyAt(progress);
         var visual = trial.values.VisualStimulus;
-        var gratingStart = visual.InitialSpatialFrequencyCpd;
-        var grating = gratingStart * Math.Pow(visual.TrackEndSpatialFrequencyCpd / gratingStart, progress);
+        var gratingStart = visual.InitialSpatialFrequencyCpd[0];
+        var grating = gratingStart * Math.Pow(visual.TrackEndSpatialFrequencyCpd[0] / gratingStart, progress);
         // A cutoff trial's listed stimuli switch off once the mouse has run its fraction of the track; after the outcome
         // one cut off stays off.
         var off = !double.IsNaN(trial.cutoffFraction) && Math.Round(fraction, 3) >= trial.cutoffFraction;
@@ -325,7 +328,7 @@ public class TrialRules : ITrialRules<Trial, StimulusFrame, TrialOutcome>, IStim
 
     static bool OnTarget(Trial trial, double hz)
     {
-        return hz >= trial.values.RewardZoneMinHz && hz <= trial.values.RewardZoneMaxHz;
+        return hz >= trial.values.RewardZoneMinHz[0] && hz <= trial.values.RewardZoneMaxHz[0];
     }
 
     /// <summary>The outcome (Tom Childs' ProcessTrialEnd): a trial that ends on a lick in the zone or the zone reached
@@ -369,7 +372,7 @@ public class TrialRules : ITrialRules<Trial, StimulusFrame, TrialOutcome>, IStim
         // stimulusOffTime is the loop's (StimulusTiming), or a cutoff's step where neither stimulus plays when that is earlier.
         if (!double.IsNaN(cutoffTime) && !(row.stimulusOffTime <= cutoffTime)) row.stimulusOffTime = cutoffTime;
         ended = true;
-        return new TrialOutcome(row, cost.LevelDbfs, cost.Flash.RateHz, SoundLevels.Parse(p.Reward.Tone.LevelDbfs));
+        return new TrialOutcome(row, cost.LevelDbfs, cost.Flash.RateHz, SoundLevels.Parse(p.Reward.Tone.LevelDbfs[0]));
     }
 }
 
@@ -452,8 +455,8 @@ public class TrialDraw
             var weighted = Weighted(built).Select(c => c.Task).ToList();
             if (weighted.Count > 0 && problems.Count == 0)
             {
-                problems.AddRange(StimulusTiming.BetweenTrialsProblems(weighted.Select(t => t.Stimulus.DurationSeconds), weighted.Select(t => t.TrialStructure.StimulusToResponseWindowSeconds), weighted.Select(t => t.Stimulus.ResponseToStimulusOffSeconds), weighted.Select(t => t.TrialStructure.ItiMinSeconds), weighted.Min(t => MinOutcomeToItiSeconds(t))));
-                problems.AddRange(Spouts.BetweenTrialsProblems(weighted.Select(t => t.Spouts.StimulusToSpoutsInSeconds), weighted.Select(t => t.Spouts.AlwaysIn), weighted.Select(t => t.Spouts.RewardConsumptionSeconds), weighted.Select(t => t.TrialStructure.ItiMinSeconds)));
+                problems.AddRange(StimulusTiming.BetweenTrialsProblems(weighted.Select(t => t.Stimulus.DurationSeconds[0]), weighted.Select(t => t.TrialStructure.StimulusToResponseWindowSeconds[0]), weighted.Select(t => t.Stimulus.ResponseToStimulusOffSeconds[0]), weighted.Select(t => t.TrialStructure.ItiMinSeconds[0]), weighted.Min(t => MinOutcomeToItiSeconds(t))));
+                problems.AddRange(Spouts.BetweenTrialsProblems(weighted.Select(t => t.Spouts.StimulusToSpoutsInSeconds[0]), weighted.Select(t => t.Spouts.AlwaysIn[0]), weighted.Select(t => t.Spouts.RewardConsumptionSeconds[0]), weighted.Select(t => t.TrialStructure.ItiMinSeconds[0])));
             }
         }
         if (problems.Count > 0) throw new InvalidOperationException("The task cannot be run: " + string.Join("; ", problems.Distinct()) + ".");
@@ -477,8 +480,25 @@ public class TrialDraw
         if (!double.IsNaN(level) && !(level >= -120 && level <= -1)) problems.Add(string.Format("{0} ({1}) must be from -120 to -1 dBFS, or {2}", name, level, SoundLevels.Mute));
     }
 
+    // Each task value by its path (TaskSchema.ListFields), a list; none under a null block (penalty.noResponse null).
+    static IEnumerable<KeyValuePair<string, System.Collections.IList>> Values(UclOpenCoenDomeNavigationTaskParameters task)
+    {
+        foreach (var path in TaskSchema.ListFields)
+        {
+            object at = task;
+            foreach (var part in path.Split('.'))
+            {
+                if (at == null) break;
+                at = at.GetType().GetProperty(char.ToUpperInvariant(part[0]) + part.Substring(1)).GetValue(at, null);
+            }
+            if (at != null || !path.StartsWith("penalty.noResponse.")) yield return new KeyValuePair<string, System.Collections.IList>(path, (System.Collections.IList)at);
+        }
+    }
+
     // What one task's values must be (task.py's bounds; Bonsai reads the task file without pydantic), on the task or one
-    // combination; an azimuth needs rig.yml's speakers, the reward zone the sweep. x-rules are Python's alone.
+    // combination; an azimuth needs rig.yml's speakers, the reward zone the sweep. x-rules are Python's alone. Every task
+    // value is a list of at least one entry (task.py Many), each entry checked alone; the rules between fields hold per
+    // combination (one entry each, read [0]), so they run on each combination, and on the task when its values are single.
     static void Check(List<string> problems, UclOpenCoenDomeNavigationTaskParameters task, Sweep sweep, EqualisedSpeakerArray speakers)
     {
         if (task.AuditoryStimulus == null || task.Reward == null || task.TrialStructure == null || task.Optogenetics == null || task.StimulusCutoff == null || task.VisualStimulus == null || task.Penalty == null || task.Track == null || task.Spouts == null || task.Stimulus == null)
@@ -486,71 +506,90 @@ public class TrialDraw
             problems.Add("auditoryStimulus, reward, trialStructure, spouts, stimulus, optogenetics, stimulusCutoff, visualStimulus, penalty and track are required");
             return;
         }
-        // A NaN or infinite value (YAML's .nan or .inf) would hold the trial start or a penalty timeout for ever, with no error.
-        Action<string, double, bool> number = (name, value, aboveZero) =>
+        if (task.Penalty.Incorrect == null) { problems.Add("penalty.incorrect must be given"); return; }
+        foreach (var kind in new[] { Tuple.Create("penalty.incorrect", task.Penalty.Incorrect), Tuple.Create("penalty.noResponse", task.Penalty.NoResponse) })
         {
-            if (!(aboveZero ? value > 0 : value >= 0) || double.IsInfinity(value)) problems.Add(name + (aboveZero ? " must be a finite number above 0" : " must be a finite number, 0 or more"));
+            if (kind.Item2 != null && (kind.Item2.Sound == null || kind.Item2.Flash == null)) { problems.Add(kind.Item1 + ".sound and " + kind.Item1 + ".flash must be given"); return; }
+        }
+        if (task.Reward.Tone == null) { problems.Add("reward.tone must be given"); return; }
+        var empty = Values(task).Where(v => v.Value == null || v.Value.Count == 0).Select(v => v.Key).ToList();
+        if (empty.Count > 0) { problems.Add(string.Join(", ", empty) + (empty.Count == 1 ? " needs" : " each need") + " at least one entry"); return; }
+        var single = Values(task).All(v => v.Value.Count == 1);
+        // A NaN or infinite value (YAML's .nan or .inf) would hold the trial start or a penalty timeout for ever, with no error.
+        Action<string, IEnumerable<double>, bool> number = (name, values, aboveZero) =>
+        {
+            if (values.Any(value => !(aboveZero ? value > 0 : value >= 0) || double.IsInfinity(value))) problems.Add(name + (aboveZero ? " must be a finite number above 0" : " must be a finite number, 0 or more"));
         };
         var structure = task.TrialStructure;
         var trackBlock = task.Track;
-        if (trackBlock.LengthsCm == null || trackBlock.LengthsCm.Count == 0 || trackBlock.LengthsCm.Any(l => !(l > 0) || double.IsInfinity(l))) problems.Add("track.lengthsCm needs at least one length, each a finite number above 0");
-        // The lab's blocks, checked by their one C# check each (OpenRigs.Core TaskBlocks, QuietWait).
-        foreach (var p in TaskBlocks.ItiProblems(structure.ItiMinSeconds, structure.ItiMaxSeconds)) problems.Add("trialStructure." + p);
+        number("track.lengthCm", trackBlock.LengthCm, true);
         // The quiet waits, the lab's one check each (OpenRigs.Core QuietWait: finite, 0 or more, at most 10 s and 20 cm): a long
         // wait and a licking mouse would hold the trial start with no message.
-        foreach (var p in QuietWait.LickProblems(structure.LickQuietSeconds)) problems.Add("trialStructure." + p);
-        foreach (var p in QuietWait.WheelProblems(structure.WheelQuietSeconds, structure.WheelQuietCm)) problems.Add("trialStructure." + p);
+        foreach (var v in structure.LickQuietSeconds) foreach (var p in QuietWait.LickProblems(v)) problems.Add("trialStructure." + p);
         number("track.wheelGain", trackBlock.WheelGain, true);
         number("track.autoProgressPerSecond", trackBlock.AutoProgressPerSecond, false);
         number("visualStimulus.initialSpatialFrequencyCpd", task.VisualStimulus.InitialSpatialFrequencyCpd, true);
         number("visualStimulus.trackEndSpatialFrequencyCpd", task.VisualStimulus.TrackEndSpatialFrequencyCpd, true);
-        var contrasts = task.VisualStimulus.InitialContrasts;
-        if (contrasts == null || contrasts.Count == 0 || contrasts.Any(c => !(c >= 0) || double.IsInfinity(c))) problems.Add("visualStimulus.initialContrasts must each be a finite number, 0 or more, at least one");
+        number("visualStimulus.initialContrast", task.VisualStimulus.InitialContrast, false);
         var sound = task.AuditoryStimulus;
-        Level(problems, "auditoryStimulus.initialLevelDbfs", sound.InitialLevelDbfs);
+        foreach (var v in sound.InitialLevelDbfs) Level(problems, "auditoryStimulus.initialLevelDbfs", v);
         // Each penalty kind its own full values (a miss is penalised here, so noResponse must be given: Penalties.Problems); the
         // flashes are checked at Go by PlayPenaltyFlash (PenaltyFlashes).
-        var kinds = new[] { Tuple.Create("penalty.incorrect", task.Penalty.Incorrect), Tuple.Create("penalty.noResponse", task.Penalty.NoResponse) };
         problems.AddRange(Penalties.Problems(true, task.Penalty.NoResponse != null));
-        foreach (var kind in kinds.Where(k => k.Item2 != null))
+        foreach (var kind in new[] { Tuple.Create("penalty.incorrect", task.Penalty.Incorrect), Tuple.Create("penalty.noResponse", task.Penalty.NoResponse) }.Where(k => k.Item2 != null))
         {
-            if (kind.Item2.Sound == null || kind.Item2.Flash == null) { problems.Add(kind.Item1 + ".sound and " + kind.Item1 + ".flash must be given"); continue; }
             number(kind.Item1 + ".timeoutSeconds", kind.Item2.TimeoutSeconds, false);
-            Level(problems, kind.Item1 + ".sound.levelDbfs", kind.Item2.Sound.LevelDbfs);
+            foreach (var v in kind.Item2.Sound.LevelDbfs) Level(problems, kind.Item1 + ".sound.levelDbfs", v);
         }
-        if (task.Penalty.Incorrect == null) problems.Add("penalty.incorrect must be given");
-        Level(problems, "reward.tone.levelDbfs", task.Reward.Tone == null ? null : task.Reward.Tone.LevelDbfs);
-        if (!(sound.InitialElevationDeg >= -90 && sound.InitialElevationDeg <= 90)) problems.Add("auditoryStimulus.initialElevationDeg must be in [-90, 90]");
-        var azimuths = (sound.InitialAzimuthsDeg ?? new List<object>()).Select(SoundAzimuths.Parse).ToList();
-        if (azimuths.Count == 0 || azimuths.Any(a => !(a.HasValue && (double.IsNaN(a.Value) || a.Value >= -180 && a.Value <= 180))))
-            problems.Add("auditoryStimulus.initialAzimuthsDeg must each be all or a number in [-180, 180], at least one");
-        else if (sound.InitialLevelDbfs as string != SoundLevels.Mute && (speakers == null || speakers.Speakers == null || speakers.Speakers.Count == 0))
-            problems.Add("rig.yml has no speakerArray.speakers to play auditoryStimulus.initialAzimuthsDeg on");
-        foreach (var p in TaskBlocks.RewardSizeProblems(task.Reward.SizeUl, LoadRewardLine.DefaultMaxRewardUl)) problems.Add("reward." + p);
-        foreach (var p in TaskBlocks.LargeRewardProblems(task.Reward.SizeUl, task.Reward.LargeMultiplier, task.Reward.LargeProbability, LoadRewardLine.DefaultMaxRewardUl)) problems.Add("reward." + p);
-        foreach (var p in TaskBlocks.AutoRewardProblems(task.AutoRewardProbability)) problems.Add(p);
-        foreach (var p in TaskBlocks.LaserOnProbabilityProblems(task.Optogenetics.LaserOnProbability)) problems.Add("optogenetics." + p);
-        foreach (var p in TaskBlocks.ResponseWindowProblems(structure.ResponseWindowSeconds)) problems.Add("trialStructure." + p);
+        foreach (var v in task.Reward.Tone.LevelDbfs) Level(problems, "reward.tone.levelDbfs", v);
+        if (sound.InitialElevationDeg.Any(e => !(e >= -90 && e <= 90))) problems.Add("auditoryStimulus.initialElevationDeg must each be in [-90, 90]");
+        var azimuths = sound.InitialAzimuthDeg.Select(SoundAzimuths.Parse).ToList();
+        if (azimuths.Any(a => !(a.HasValue && (double.IsNaN(a.Value) || a.Value >= -180 && a.Value <= 180))))
+            problems.Add("auditoryStimulus.initialAzimuthDeg must each be all or a number in [-180, 180]");
+        else if (sound.InitialLevelDbfs.Any(l => l as string != SoundLevels.Mute) && (speakers == null || speakers.Speakers == null || speakers.Speakers.Count == 0))
+            problems.Add("rig.yml has no speakerArray.speakers to play auditoryStimulus.initialAzimuthDeg on");
+        foreach (var v in task.Reward.SizeUl) foreach (var p in TaskBlocks.RewardSizeProblems(v, LoadRewardLine.DefaultMaxRewardUl)) problems.Add("reward." + p);
+        foreach (var v in task.AutoRewardProbability) problems.AddRange(TaskBlocks.AutoRewardProblems(v));
+        foreach (var v in task.Optogenetics.LaserOnProbability) foreach (var p in TaskBlocks.LaserOnProbabilityProblems(v)) problems.Add("optogenetics." + p);
+        foreach (var v in structure.ResponseWindowSeconds) foreach (var p in TaskBlocks.ResponseWindowProblems(v)) problems.Add("trialStructure." + p);
         // The lead's rules (whole 0.05 s steps on the pips' grid, at most 0.2 s, the arm time inside the shortest interval, the
         // trigger no later than the response window's close) are OptoExperiment.Create's, on every combination and device.
         // The response window opens stimulusToResponseWindowSeconds after the first pip (licks before it not counted).
-        var delay = structure.StimulusToResponseWindowSeconds;
-        number("trialStructure.stimulusToResponseWindowSeconds", delay, false);
-        // The spouts and the stimulus off, the lab's checks (OpenRigs.Trials Spouts.Problems, StimulusTiming.Problems; task.py's
-        // same): a positive stimulusToSpoutsInSeconds at most the response window's opening; a negative one, the trial's lead,
-        // in whole steps (the pips' grid); the stimulus off before the soonest next one (its soonest outcome the response
-        // window's opening, then the shortest penalty timeout, 0 where a reward can come, and itiMinSeconds).
-        var spouts = task.Spouts;
-        var spoutSteps = spouts.StimulusToSpoutsInSeconds / TrialRules.StepSeconds;
-        if (spouts.StimulusToSpoutsInSeconds < 0 && !(Math.Abs(spoutSteps - Math.Round(spoutSteps)) < 1e-6)) problems.Add("spouts.stimulusToSpoutsInSeconds must be a whole number of 0.05 s steps when negative");
-        problems.AddRange(Spouts.Problems(spouts.StimulusToSpoutsInSeconds, spouts.AlwaysIn, spouts.RewardConsumptionSeconds, structure.ItiMinSeconds, delay));
-        if (task.Penalty.Incorrect != null)
-            problems.AddRange(StimulusTiming.Problems(task.Stimulus.DurationSeconds, task.Stimulus.ResponseToStimulusOffSeconds, structure.ItiMinSeconds, structure.ResponseWindowSeconds.HasValue ? delay + structure.ResponseWindowSeconds.Value : double.PositiveInfinity, delay, MinOutcomeToItiSeconds(task)));
+        number("trialStructure.stimulusToResponseWindowSeconds", structure.StimulusToResponseWindowSeconds, false);
+        // A negative stimulusToSpoutsInSeconds, the trial's lead, in whole steps (the pips' grid).
+        if (task.Spouts.StimulusToSpoutsInSeconds.Any(s => s < 0 && !(Math.Abs(s / TrialRules.StepSeconds - Math.Round(s / TrialRules.StepSeconds)) < 1e-6)))
+            problems.Add("spouts.stimulusToSpoutsInSeconds must be a whole number of 0.05 s steps when negative");
         var off = task.StimulusCutoff;
-        if (off.Stimuli != StimulusCutoffStimuli.None && (off.TrackFractions == null || off.TrackFractions.Count == 0 || off.TrackFractions.Any(f => !(f > 0 && f <= 1))))
-            problems.Add("stimulusCutoff.stimuli is " + off.Stimuli + " but stimulusCutoff.trackFractions is empty or not all above 0 and at most 1");
+        if (off.TrackFraction.Any(f => !(f > 0 && f <= 1))) problems.Add("stimulusCutoff.trackFraction must each be above 0 and at most 1");
+        if (task.WrongLickLimit.Any(n => n < 0)) problems.Add("wrongLickLimit must each be 0 or more");
         // The reward zone lies in the tones the track plays: above its start, at most its top (Sweep.TrackEndHz, 24 kHz).
-        if (!(task.RewardZoneMinHz > sweep.StartHz && task.RewardZoneMinHz < task.RewardZoneMaxHz && task.RewardZoneMaxHz <= sweep.TrackEndHz)) problems.Add(string.Format("the reward zone ({0} to {1} Hz) is not inside the track's tones ({2} to {3} Hz)", task.RewardZoneMinHz, task.RewardZoneMaxHz, sweep.StartHz, sweep.TrackEndHz));
+        if (task.RewardZoneMinHz.Any(hz => !(hz > sweep.StartHz)) || task.RewardZoneMaxHz.Any(hz => !(hz <= sweep.TrackEndHz)))
+            problems.Add(string.Format("the reward zone ({0} to {1} Hz) is not inside the track's tones ({2} to {3} Hz)", string.Join(", ", task.RewardZoneMinHz), string.Join(", ", task.RewardZoneMaxHz), sweep.StartHz, sweep.TrackEndHz));
+        if (!single)
+        {
+            // The fields the rules between fields below check too, each entry alone here.
+            number("trialStructure.itiMinSeconds", structure.ItiMinSeconds, false);
+            number("trialStructure.itiMaxSeconds", structure.ItiMaxSeconds, false);
+            foreach (var v in structure.WheelQuietSeconds) foreach (var p in QuietWait.WheelProblems(v, 0)) problems.Add("trialStructure." + p);
+            foreach (var v in structure.WheelQuietCm) foreach (var p in QuietWait.WheelProblems(0, v)) problems.Add("trialStructure." + p);
+            if (task.Reward.LargeMultiplier.Any(m => !(m > 1) || double.IsInfinity(m))) problems.Add("reward.largeMultiplier must each be above 1");
+            if (task.Reward.LargeProbability.Any(m => !(m >= 0 && m <= 1))) problems.Add("reward.largeProbability must each be in [0, 1]");
+            return;
+        }
+        // Between fields, on one combination's values (or a task whose values are single): the lab's blocks by their one C#
+        // check each (OpenRigs.Core TaskBlocks, QuietWait), the spouts and the stimulus off (OpenRigs.Trials Spouts.Problems,
+        // StimulusTiming.Problems; task.py's same): a positive stimulusToSpoutsInSeconds at most the response window's opening;
+        // the stimulus off before the soonest next one (its soonest outcome the response window's opening, then the shortest
+        // penalty timeout, 0 where a reward can come, and itiMinSeconds).
+        foreach (var p in TaskBlocks.ItiProblems(structure.ItiMinSeconds[0], structure.ItiMaxSeconds[0])) problems.Add("trialStructure." + p);
+        foreach (var p in QuietWait.WheelProblems(structure.WheelQuietSeconds[0], structure.WheelQuietCm[0])) problems.Add("trialStructure." + p);
+        foreach (var p in TaskBlocks.LargeRewardProblems(task.Reward.SizeUl[0], task.Reward.LargeMultiplier[0], task.Reward.LargeProbability[0], LoadRewardLine.DefaultMaxRewardUl)) problems.Add("reward." + p);
+        var delay = structure.StimulusToResponseWindowSeconds[0];
+        var window = structure.ResponseWindowSeconds[0];
+        var spouts = task.Spouts;
+        problems.AddRange(Spouts.Problems(spouts.StimulusToSpoutsInSeconds[0], spouts.AlwaysIn[0], spouts.RewardConsumptionSeconds[0], structure.ItiMinSeconds[0], delay));
+        problems.AddRange(StimulusTiming.Problems(task.Stimulus.DurationSeconds[0], task.Stimulus.ResponseToStimulusOffSeconds[0], structure.ItiMinSeconds[0], window.HasValue ? delay + window.Value : double.PositiveInfinity, delay, MinOutcomeToItiSeconds(task)));
+        if (!(task.RewardZoneMinHz[0] < task.RewardZoneMaxHz[0])) problems.Add(string.Format("the reward zone ({0} to {1} Hz) is not inside the track's tones ({2} to {3} Hz)", task.RewardZoneMinHz[0], task.RewardZoneMaxHz[0], sweep.StartHz, sweep.TrackEndHz));
         // The device, power, conditions file and the laser's cap (a response window with a device) are OptoExperiment.Create's.
     }
 
@@ -566,27 +605,27 @@ public class TrialDraw
         t.trialCombinationId = combination.Id;
         var p = t.values = combination.Task;
         var structure = p.TrialStructure;
-        t.itiSeconds = structure.ItiMinSeconds + (structure.ItiMaxSeconds - structure.ItiMinSeconds) * random.NextDouble();  // trial 1 too, from the first clock tick, so Zapit is armed before its trigger
-        t.trackLengthWheelCm = p.Track.LengthsCm[0] / p.Track.WheelGain;  // wheel cm to the end
+        t.itiSeconds = structure.ItiMinSeconds[0] + (structure.ItiMaxSeconds[0] - structure.ItiMinSeconds[0]) * random.NextDouble();  // trial 1 too, from the first clock tick, so Zapit is armed before its trigger
+        t.trackLengthWheelCm = p.Track.LengthCm[0] / p.Track.WheelGain[0];  // wheel cm to the end
         // A cutoff trial's combination says which stimuli switch off and at which fraction. A fraction of 1 is the
         // track's end, where the trial ends (or, on auto-reward, its last pip plays): never, so the trial is an ordinary one.
-        var stimuli = p.StimulusCutoff.Stimuli;
-        var off = stimuli != StimulusCutoffStimuli.None && p.StimulusCutoff.TrackFractions[0] < 1;
-        t.cutoffFraction = off ? p.StimulusCutoff.TrackFractions[0] : double.NaN;
-        t.auditoryCutoff = stimuli == StimulusCutoffStimuli.Auditory || stimuli == StimulusCutoffStimuli.Both;
-        t.visualCutoff = stimuli == StimulusCutoffStimuli.Visual || stimuli == StimulusCutoffStimuli.Both;
-        t.autoReward = random.NextDouble() < p.AutoRewardProbability;   // so 1 is every trial and 0 none
-        t.visualInitialContrast = p.VisualStimulus.InitialContrasts[0];
-        t.auditoryInitialLevelDbfs = SoundLevels.Parse(p.AuditoryStimulus.InitialLevelDbfs);
+        var stimuli = p.StimulusCutoff.Stimulus[0];
+        var off = stimuli != CutoffStimulus.None && p.StimulusCutoff.TrackFraction[0] < 1;
+        t.cutoffFraction = off ? p.StimulusCutoff.TrackFraction[0] : double.NaN;
+        t.auditoryCutoff = stimuli == CutoffStimulus.Auditory || stimuli == CutoffStimulus.Both;
+        t.visualCutoff = stimuli == CutoffStimulus.Visual || stimuli == CutoffStimulus.Both;
+        t.autoReward = random.NextDouble() < p.AutoRewardProbability[0];   // so 1 is every trial and 0 none
+        t.visualInitialContrast = p.VisualStimulus.InitialContrast[0];
+        t.auditoryInitialLevelDbfs = SoundLevels.Parse(p.AuditoryStimulus.InitialLevelDbfs[0]);
         var sounding = !double.IsNaN(t.auditoryInitialLevelDbfs);
         // Where the pips play: every speaker ("all"), or rig.yml's speaker nearest the picked azimuth at initialElevationDeg; nowhere when mute.
-        var azimuth = SoundAzimuths.Parse(p.AuditoryStimulus.InitialAzimuthsDeg[0]).Value;
+        var azimuth = SoundAzimuths.Parse(p.AuditoryStimulus.InitialAzimuthDeg[0]).Value;
         t.speakerChannel = sounding ? SoundAzimuths.AllSpeakersChannel : -1;
         t.auditoryInitialAzimuthDeg = double.NaN;
         t.auditoryInitialElevationDeg = double.NaN;
         if (sounding && !double.IsNaN(azimuth))
         {
-            var speaker = SoundAzimuths.NearestSpeaker(speakers, azimuth, p.AuditoryStimulus.InitialElevationDeg).Value;
+            var speaker = SoundAzimuths.NearestSpeaker(speakers, azimuth, p.AuditoryStimulus.InitialElevationDeg[0]).Value;
             t.speakerChannel = speaker.Channel;
             t.auditoryInitialAzimuthDeg = speaker.Position.Azimuth;
             t.auditoryInitialElevationDeg = speaker.Position.Elevation;
@@ -594,8 +633,8 @@ public class TrialDraw
         // With a device every trial is sent a condition, laser-off trials at 0 mW (Pip, decision 11); with none the stream is untouched.
         Opto.Draw(random, t.trialNumber, p.Optogenetics, out t.laserCondition, out t.laserPointsMm, out t.laserOn, out t.laserPowerMw);
         // The reward: a large one with the combination's largeProbability.
-        var large = random.NextDouble() < p.Reward.LargeProbability;
-        t.rewardOfferedUl = large ? p.Reward.SizeUl * p.Reward.LargeMultiplier : p.Reward.SizeUl;
+        var large = random.NextDouble() < p.Reward.LargeProbability[0];
+        t.rewardOfferedUl = large ? p.Reward.SizeUl[0] * p.Reward.LargeMultiplier[0] : p.Reward.SizeUl[0];
         t.DrawVisualPhase(random);
         return t;
     }
@@ -625,7 +664,7 @@ public class ReadTask
 }
 
 [Combinator]
-[Description("Checks the task at Go and makes the rules the trials are drawn from and run by. Inputs: (the task file's text, TaskText; rig.yml; sweep), Zapit's bank (Zapit.Bank) and ZapitRig (a value when ZapitDaq opened at launch); the task is read as ReadTask reads it and its conditions built over the text as written; rig.yml's speakerArray places initialAzimuthsDeg's nearest speaker. Stops the workflow on a task whose curriculum is empty or malformed, a trial condition that cannot be built (its set and pairs over the task's values, every combination), a reward zone outside the track's tones or the optogenetics rules (OpenRigs.Opto OptoExperiment: the device against the rig and what opened at launch, the lead, the outcome cap, the bank, the laser limit and the ZapitTrigger pulse width, at most 65535 ms).")]
+[Description("Checks the task at Go and makes the rules the trials are drawn from and run by. Inputs: (the task file's text, TaskText; rig.yml; sweep), Zapit's bank (Zapit.Bank) and ZapitRig (a value when ZapitDaq opened at launch); the task is read as ReadTask reads it and its conditions built over the text as written; rig.yml's speakerArray places initialAzimuthDeg's nearest speaker. Stops the workflow on a task whose curriculum is empty or malformed, a trial condition that cannot be built (its set and pairs over the task's values, every combination), a reward zone outside the track's tones or the optogenetics rules (OpenRigs.Opto OptoExperiment: the device against the rig and what opened at launch, the lead, the outcome cap, the bank, the laser limit and the ZapitTrigger pulse width, at most 65535 ms).")]
 [WorkflowElementCategory(ElementCategory.Transform)]
 public class CheckTaskAtGo
 {

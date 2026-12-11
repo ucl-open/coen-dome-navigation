@@ -53,8 +53,8 @@ public class SpoutAndStimulusOffTests
         // The task file: spouts always in, stimulusToSpoutsInSeconds -0.5, which an always-in trial ignores (Spouts.Cues): the
         // first pip the laser's 0.1 s lead (2 steps, in every experiment) after the trial start, and the only command is each SpoutsIn cue's SpoutsIn, at the first pip, where Ready put the spouts.
         var task = Fixture.AsWritten(1);
-        Assert.IsTrue(task.Spouts.AlwaysIn);
-        Assert.AreEqual(-0.5, task.Spouts.StimulusToSpoutsInSeconds);
+        Assert.IsTrue(task.Spouts.AlwaysIn[0]);
+        Assert.AreEqual(-0.5, task.Spouts.StimulusToSpoutsInSeconds[0]);
         var rig = new Rig(Fixture.Setup(task));
         var wheel = 0.0;
         RunRewarded(rig, 3, ref wheel);
@@ -75,7 +75,7 @@ public class SpoutAndStimulusOffTests
         // Moving spouts lead the first pip by 0.5 s (10 steps); the next interval starts at the reward's outcome and the spouts
         // go out spouts.rewardConsumptionSeconds (1.5 s) into it.
         var task = Fixture.AsWritten(1);
-        task.Spouts.AlwaysIn = false;
+        task.Spouts.AlwaysIn = new List<bool> { false };
         var rig = new Rig(Fixture.Setup(task));
         var wheel = 0.0;
         var outcomes = RunRewarded(rig, 2, ref wheel);
@@ -100,15 +100,15 @@ public class SpoutAndStimulusOffTests
             change(task);
             return Assert.ThrowsException<InvalidOperationException>(() => Fixture.Setup(task)).Message;
         };
-        StringAssert.Contains(refused(t => t.Spouts.StimulusToSpoutsInSeconds = 0.1), "the response window would open before the spouts arrive");
-        StringAssert.Contains(refused(t => t.Spouts.StimulusToSpoutsInSeconds = -0.07), "spouts.stimulusToSpoutsInSeconds must be a whole number of 0.05 s steps when negative");
+        StringAssert.Contains(refused(t => t.Spouts.StimulusToSpoutsInSeconds = new List<double> { 0.1 }), "the response window would open before the spouts arrive");
+        StringAssert.Contains(refused(t => t.Spouts.StimulusToSpoutsInSeconds = new List<double> { -0.07 }), "spouts.stimulusToSpoutsInSeconds must be a whole number of 0.05 s steps when negative");
         // spouts.rewardConsumptionSeconds (1.5) plus the lead within itiMinSeconds (2.5), and the consumption alone within it.
-        StringAssert.Contains(refused(t => { t.Spouts.AlwaysIn = false; t.Spouts.StimulusToSpoutsInSeconds = -1.5; }), "the spouts would come in before they are drawn out");
-        StringAssert.Contains(refused(t => t.Spouts.RewardConsumptionSeconds = 3), "spouts.rewardConsumptionSeconds (3 s) is above itiMinSeconds");
+        StringAssert.Contains(refused(t => { t.Spouts.AlwaysIn = new List<bool> { false }; t.Spouts.StimulusToSpoutsInSeconds = new List<double> { -1.5 }; }), "the spouts would come in before they are drawn out");
+        StringAssert.Contains(refused(t => t.Spouts.RewardConsumptionSeconds = new List<double> { 3 }), "spouts.rewardConsumptionSeconds (3 s) is above itiMinSeconds");
         // The off at most the shortest outcome to next interval (0: every trial can be rewarded) plus itiMinSeconds (2.5).
-        Fixture.Setup(Change(Fixture.AsWritten(1), t => t.Stimulus.ResponseToStimulusOffSeconds = 2.5));
-        StringAssert.Contains(refused(t => t.Stimulus.ResponseToStimulusOffSeconds = 2.6), "stimulus.responseToStimulusOffSeconds");
-        StringAssert.Contains(refused(t => t.Stimulus.ResponseToStimulusOffSeconds = null), "would never end");
+        Fixture.Setup(Change(Fixture.AsWritten(1), t => t.Stimulus.ResponseToStimulusOffSeconds = new List<double?> { 2.5 }));
+        StringAssert.Contains(refused(t => t.Stimulus.ResponseToStimulusOffSeconds = new List<double?> { 2.6 }), "stimulus.responseToStimulusOffSeconds");
+        StringAssert.Contains(refused(t => t.Stimulus.ResponseToStimulusOffSeconds = new List<double?> { null }), "would never end");
     }
 
     static UclOpenCoenDomeNavigationTaskParameters Change(UclOpenCoenDomeNavigationTaskParameters task, Action<UclOpenCoenDomeNavigationTaskParameters> change)
@@ -123,8 +123,8 @@ public class SpoutAndStimulusOffTests
         // stimulusToResponseWindowSeconds 0.5 on stage 4 (wrong licks end the trial at 5): licks in the first 0.5 s after the
         // first pip are not counted; from then they are, and the 12 s window runs from that opening.
         var task = Fixture.Task(4);
-        task.TrialStructure.StimulusToResponseWindowSeconds = 0.5;
-        task.Spouts.StimulusToSpoutsInSeconds = 0.5;   // a positive spouts-in up to the opening
+        task.TrialStructure.StimulusToResponseWindowSeconds = new List<double> { 0.5 };
+        task.Spouts.StimulusToSpoutsInSeconds = new List<double> { 0.5 };   // a positive spouts-in up to the opening
         var rules = Fixture.Setup(task);
         var rig = new Rig(rules);
         var start = rig.RunTo(TrialEventKind.Start);
@@ -135,7 +135,7 @@ public class SpoutAndStimulusOffTests
         rig.Until(onset.Seconds + 0.55);
         for (int i = 0; i < 5; i++) { rig.Lick(); rig.Until(rig.Now + 0.01); }
         Assert.AreEqual("wrongLickLimit", rig.Events.Single(e => e.Kind == TrialEventKind.Outcome).Outcome.Row.Value.outcomeReason);
-        task.Spouts.StimulusToSpoutsInSeconds = 0.55;   // after the opening: refused (lib's Spouts.Problems)
+        task.Spouts.StimulusToSpoutsInSeconds = new List<double> { 0.55 };   // after the opening: refused (lib's Spouts.Problems)
         StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => Fixture.Setup(task)).Message, "the response window would open before the spouts arrive");
     }
 
@@ -159,7 +159,7 @@ public class SpoutAndStimulusOffTests
     public void AfterTheOutcomeTheStimulusFollowsTheWheelHeldAtTheTracksEndUntilItsOff()
     {
         var task = Audiovisual();
-        task.Stimulus.ResponseToStimulusOffSeconds = 1.0;
+        task.Stimulus.ResponseToStimulusOffSeconds = new List<double?> { 1.0 };
         var rig = new Rig(Fixture.Setup(task));
         var wheel = 0.0;
         var outcome = RunRewarded(rig, 1, ref wheel)[0];
@@ -184,7 +184,7 @@ public class SpoutAndStimulusOffTests
     public void ACutStimulusStaysOffAfterTheOutcomeAndItsCutIsTheEarlierOff()
     {
         var task = Audiovisual();
-        task.Stimulus.ResponseToStimulusOffSeconds = 1.0;
+        task.Stimulus.ResponseToStimulusOffSeconds = new List<double?> { 1.0 };
         var rig = new Rig(Fixture.Setup(task));
         var start = rig.RunTo(TrialEventKind.Start);
         start.Trial.cutoffFraction = 0.5;
@@ -206,8 +206,8 @@ public class SpoutAndStimulusOffTests
     public void AStimulusDurationEndsTheStimulusBeforeTheOutcome()
     {
         var task = Audiovisual();
-        task.Stimulus.DurationSeconds = 0.3;
-        task.Stimulus.ResponseToStimulusOffSeconds = null;
+        task.Stimulus.DurationSeconds = new List<double?> { 0.3 };
+        task.Stimulus.ResponseToStimulusOffSeconds = new List<double?> { null };
         var rig = new Rig(Fixture.Setup(task));
         var start = rig.RunTo(TrialEventKind.Start);
         var onset = rig.RunTo(TrialEventKind.Stimulus);

@@ -6,7 +6,7 @@
       "trialType": "visual",
       "conditionWeight": 1,
       "values": {
-        "track.lengthsCm": 80.0
+        "track.lengthCm": 80.0
       }
     },
     {
@@ -15,7 +15,7 @@
       "trialType": "visual",
       "conditionWeight": 1,
       "values": {
-        "track.lengthsCm": 100.0
+        "track.lengthCm": 100.0
       }
     },
     {
@@ -24,7 +24,7 @@
       "trialType": "visual",
       "conditionWeight": 1,
       "values": {
-        "track.lengthsCm": 120.0
+        "track.lengthCm": 120.0
       }
     }
   ]

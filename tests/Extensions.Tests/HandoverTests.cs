@@ -92,13 +92,13 @@ public class HandoverTests
         var combination = built[condition].Combinations.SingleOrDefault(m => m.Id == combinationId);
         Assert.IsNotNull(combination, where + ": not a combination of its condition");
         var c = combination.Task;
-        Assert.AreEqual(c.VisualStimulus.InitialContrasts[0], contrast, where);
-        Assert.AreEqual(SoundLevels.Parse(c.AuditoryStimulus.InitialLevelDbfs), levelDbfs, where);
-        var azimuth = SoundAzimuths.Parse(c.AuditoryStimulus.InitialAzimuthsDeg[0]).Value;
+        Assert.AreEqual(c.VisualStimulus.InitialContrast[0], contrast, where);
+        Assert.AreEqual(SoundLevels.Parse(c.AuditoryStimulus.InitialLevelDbfs[0]), levelDbfs, where);
+        var azimuth = SoundAzimuths.Parse(c.AuditoryStimulus.InitialAzimuthDeg[0]).Value;
         Assert.AreEqual(!double.IsNaN(levelDbfs) && !double.IsNaN(azimuth) ? SoundAzimuths.NearestSpeaker(Fixture.Speakers(), azimuth, 0).Value.Position.Azimuth : double.NaN, auditoryAzimuth, where);
-        Assert.AreEqual(c.Track.LengthsCm[0], trackLengthCm, 1e-9, where);
-        Assert.AreEqual(c.Track.WheelGain, wheelGain, where);
-        Assert.IsTrue(rewardOfferedUl == c.Reward.SizeUl || rewardOfferedUl == c.Reward.SizeUl * c.Reward.LargeMultiplier, where);
+        Assert.AreEqual(c.Track.LengthCm[0], trackLengthCm, 1e-9, where);
+        Assert.AreEqual(c.Track.WheelGain[0], wheelGain, where);
+        Assert.IsTrue(rewardOfferedUl == c.Reward.SizeUl[0] || rewardOfferedUl == c.Reward.SizeUl[0] * c.Reward.LargeMultiplier[0], where);
     }
 
     [TestMethod]
