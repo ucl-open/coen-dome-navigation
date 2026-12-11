@@ -1398,7 +1398,7 @@ public class TrialRulesTests
         StringAssert.Contains(error.Message, "ZapitDaq had not armed trial 1 by its trigger");
     }
 
-    // ZapitDaq's Armed event is checked by OpenRigs.Opto.ZapitBonsai's ZapitDaqTrial.CheckArmed, the dome tasks' one check:
+    // ZapitDaq's Armed event is checked by OpenRigs.Opto's ZapitDaqTrial.CheckArmed, the dome tasks' one check:
     // its words, and a refusal for another trial, another condition or another laser state.
     [TestMethod]
     public void TheArmedEventIsZapitDaqTrialsCheckArmed()
