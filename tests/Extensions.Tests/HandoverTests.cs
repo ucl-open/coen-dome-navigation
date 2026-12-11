@@ -1,18 +1,18 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using OpenRigs.Core;
-using OpenRigs.Trials;
+using CoenRigs.Core;
+using CoenRigs.Trials;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UclOpenCoenDomeNavigationTask;
 using YamlDotNet.RepresentationModel;
-using BuiltTrialCondition = OpenRigs.Trials.BuiltTrialCondition<UclOpenCoenDomeNavigationTask.UclOpenCoenDomeNavigationTaskParameters>;
-using TrialEventOf = OpenRigs.Trials.TrialEvent<Trial, StimulusFrame, TrialOutcome>;
+using BuiltTrialCondition = CoenRigs.Trials.BuiltTrialCondition<UclOpenCoenDomeNavigationTask.UclOpenCoenDomeNavigationTaskParameters>;
+using TrialEventOf = CoenRigs.Trials.TrialEvent<Trial, StimulusFrame, TrialOutcome>;
 
 /// <summary>The task files app-rig-control writes at launch (tests\fixtures\handover, golden files its tests\test_handover.py
 /// writes for every stage of the share's curricula; HANDOVER_DIR names another folder, as its scripts\mutation_check.py
-/// does), each read as the workflow reads it (ReadTask) and drawn by this repo's C#: the draw and the trials run by lib-open-rigs' TrialLoop with a pretend mouse running and licking at random, each logged row
+/// does), each read as the workflow reads it (ReadTask) and drawn by this repo's C#: the draw and the trials run by lib-coen-rigs' TrialLoop with a pretend mouse running and licking at random, each logged row
 /// checked. The share's curriculum has one condition per stage, so the weights' shares prove little here; the combinations'
 /// shares (track lengths) do.</summary>
 [TestClass]
@@ -21,7 +21,7 @@ public class HandoverTests
     const int Draws = 5000;   // trials drawn per file for the shares
     const int Run = 200;      // trials run through the loop per file
 
-    // Each golden file (OpenRigs.Trials GoldenTaskFiles: its text, rngSeed set to 1, as app-rig-control leaves it null for
+    // Each golden file (CoenRigs.Trials GoldenTaskFiles: its text, rngSeed set to 1, as app-rig-control leaves it null for
     // the workflow to draw), its task as ReadTask reads it, and its conditions as written, read apart from the draw's own
     // reader: their weights (a condition stores no trialType: it is derived, and test_combinations.py holds the derived one
     // in Settings_Combinations to the Python build's).
@@ -104,7 +104,7 @@ public class HandoverTests
     [TestMethod]
     public void EachGoldenFileRunsInTheTrialLoopAndLogsItsCombinationsValues()
     {
-        // Item 3: the trials as the workflow runs them (TrialRules on lib-open-rigs' TrialLoop, a 1 ms clock), a pretend
+        // Item 3: the trials as the workflow runs them (TrialRules on lib-coen-rigs' TrialLoop, a 1 ms clock), a pretend
         // mouse running at a speed drawn per trial and licking the left spout at random between the stimulus and the outcome;
         // each row as LogTrials writes it.
         foreach (var golden in Goldens())

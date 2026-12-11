@@ -1,9 +1,10 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using OpenRigs.Core;
-using OpenRigs.Trials;
-using OpenRigs.Opto.ZapitBonsai;
-using OpenRigs.Devices.Rigs;
-using OpenRigs.Zapit;
+using CoenRigs.Core;
+using CoenRigs.Trials;
+using OptoDevice = UclOpenCoenDomeNavigationTask.OptoDevice;
+using CoenRigs.Opto;
+using CoenRigs.Rigs;
+using CoenRigs.Zapit;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -13,8 +14,8 @@ using System.Reactive.Linq;
 using System.Runtime.CompilerServices;
 using UclOpenCoenDomeNavigationTask;
 using YamlDotNet.Serialization;
-using BuiltTrialCondition = OpenRigs.Trials.BuiltTrialCondition<UclOpenCoenDomeNavigationTask.UclOpenCoenDomeNavigationTaskParameters>;
-using TrialEventOf = OpenRigs.Trials.TrialEvent<Trial, StimulusFrame, TrialOutcome>;
+using BuiltTrialCondition = CoenRigs.Trials.BuiltTrialCondition<UclOpenCoenDomeNavigationTask.UclOpenCoenDomeNavigationTaskParameters>;
+using TrialEventOf = CoenRigs.Trials.TrialEvent<Trial, StimulusFrame, TrialOutcome>;
 
 static class Fixture
 {
@@ -117,7 +118,7 @@ static class Fixture
     }
 
     /// <summary>How long the trigger line is held after the outcome on the stand-in bank at this ramp-down: ZapitDaq busy after an
-    /// early-stopped laser (ZapitBonsaiOptoSystem.BusyAfterEndSeconds: a scan cycle, the ramp-down, the free margin, the early stop's lead).</summary>
+    /// early-stopped laser (ZapitDaqOptoSystem.BusyAfterEndSeconds: a scan cycle, the ramp-down, the free margin, the early stop's lead).</summary>
     public static double Hold(double rampDownSeconds = RampDown)
     {
         return ZapitDaqTrial.FreeAfterLaserSeconds(Bank(rampDownSeconds)) + ZapitDaq.EarlyStopLeadSeconds;
@@ -151,7 +152,7 @@ static class Fixture
     /// <summary>The stand-in bank's conditions' points, as each trial logs them (laserPointsMm).</summary>
     public static readonly string[] Points = { "-0.7 1.5;-0.7 -1.5", "1.5 1;1.5 -1", "-4 2.4;-4 -2.4", "0.8 0.71" };
 
-    /// <summary>A stand-in Zapit bank (index version 2, read by OpenRigs.Zapit ZapitBank.Load, made as coen-dome-decision-making's
+    /// <summary>A stand-in Zapit bank (index version 2, read by CoenRigs.Zapit ZapitBank.Load, made as coen-dome-decision-making's
     /// tests make theirs) with the four conditions at Points, laser off and on, every sample 0 V, and a ramp-down of
     /// rampDownSeconds: 10-row cycles at 100 samples/s, so 0.1 s a cycle.</summary>
     public static ZapitBank Bank(double rampDownSeconds = RampDown)
@@ -193,7 +194,7 @@ static class Fixture
     /// <summary>rig.yml: the speakers (Speakers) and a zapit block naming Zapit-Bonsai's NI device.</summary>
     public static LabRig RigYml()
     {
-        return new LabRig { SpeakerArray = Speakers(), Zapit = new OpenRigs.Devices.Rigs.Zapit { Device = "Dev1" } };
+        return new LabRig { SpeakerArray = Speakers(), Zapit = new CoenRigs.Rigs.ZapitRig { Device = "Dev1" } };
     }
 
     public static TrialDraw Draw(UclOpenCoenDomeNavigationTaskParameters task, bool speakers = true)
@@ -223,7 +224,7 @@ static class Fixture
     }
 }
 
-/// <summary>Runs lib-open-rigs' TrialLoop with the task's rules on a stand-in Harp clock, 1 ms a tick, the wheel,
+/// <summary>Runs lib-coen-rigs' TrialLoop with the task's rules on a stand-in Harp clock, 1 ms a tick, the wheel,
 /// both spouts and ZapitDaq's events put in by the test (as RunTrials feeds it).</summary>
 class Rig
 {
@@ -233,7 +234,7 @@ class Rig
 
     public Rig(TrialRules rules)
     {
-        Loop = new TrialLoop<Trial, StimulusFrame, TrialOutcome>(rules, true, ZapitBonsaiOptoSystem.Instance);
+        Loop = new TrialLoop<Trial, StimulusFrame, TrialOutcome>(rules, true, ZapitDaqOptoSystem.Instance);
     }
 
     /// <summary>ZapitDaq's Armed event for a trial as asked: its number, condition, laser and power.</summary>
@@ -328,31 +329,31 @@ public class TrialDrawTests
         var text = Fixture.Text(Fixture.Task());
         var rig = new LabRig { SpeakerArray = Fixture.Speakers() };   // rig.yml with no zapit block: Zapit is null
         Assert.IsNull(rig.Zapit);
-        var rules = new CheckTaskAtGo().Process(Observable.Return(Tuple.Create(text, rig, Fixture.Sweep())), Observable.Empty<OpenRigs.Zapit.ZapitBank>(), Observable.Empty<OpenRigs.Devices.Rigs.Zapit>()).Wait();
+        var rules = new CheckTaskAtGo().Process(Observable.Return(Tuple.Create(text, rig, Fixture.Sweep())), Observable.Empty<CoenRigs.Zapit.ZapitBank>(), Observable.Empty<CoenRigs.Rigs.ZapitRig>()).Wait();
         Assert.IsNull(rules.Laser);
-        Assert.AreEqual(OpenRigs.Opto.OptoDevice.None, rules.OptoDevice);
+        Assert.AreEqual(CoenRigs.Trials.OptoDevice.None, rules.OptoDevice);
     }
 
     [TestMethod]
     public void ZapitBonsaiIsRefusedWhenZapitDaqDidNotOpenAtLaunch()
     {
-        // OpenRigs.Opto OptoExperiment's refusals: Zapit-Bonsai on a rig.yml without its fields, with ZapitDaq closed at launch
+        // CoenRigs.Opto OptoExperiment's refusals: Zapit-Bonsai on a rig.yml without its fields, with ZapitDaq closed at launch
         // (the task file then chose another device), or with no bank loaded before Go.
         var task = Fixture.Task(4);
         Fixture.Opto(task);
         var text = Fixture.Text(task);
-        var bare = new LabRig { SpeakerArray = Fixture.Speakers(), Zapit = new OpenRigs.Devices.Rigs.Zapit() };
+        var bare = new LabRig { SpeakerArray = Fixture.Speakers(), Zapit = new CoenRigs.Rigs.ZapitRig() };
         StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => TrialRules.Create(text, Fixture.Sweep(), bare, Fixture.Bank(), false)).Message, "no Zapit-Bonsai fields");
         StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => TrialRules.Create(text, Fixture.Sweep(), Fixture.RigYml(), Fixture.Bank(), false)).Message, "launch again with zapitBonsai");
         StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => TrialRules.Create(text, Fixture.Sweep(), Fixture.RigYml(), null, true)).Message, "no Zapit bank was loaded before Go");
-        Assert.AreEqual(OpenRigs.Opto.OptoDevice.ZapitBonsai, Fixture.Setup(task).OptoDevice);
+        Assert.AreEqual(CoenRigs.Trials.OptoDevice.ZapitBonsai, Fixture.Setup(task).OptoDevice);
     }
 
     [TestMethod]
     public void ZapitMatlabIsARecordLabelNeverLaunched()
     {
         // zapitMatlab stays in the schema's device enum so old records load (MATLAB Zapit ran them, retired 2026); a task file
-        // that still says it is refused at Go with the lib's message (OpenRigs.Opto), never run as none.
+        // that still says it is refused at Go with the lib's message (CoenRigs.Opto), never run as none.
         var task = Fixture.Task(4);
         Fixture.Opto(task);
         task.Optogenetics.Device = OptoDevice.ZapitMatlab;
@@ -960,7 +961,7 @@ public class TrialDrawTests
     [TestMethod]
     public void ZapitIsSentEachTrialsConditionPowerAndLaserState()
     {
-        // lib-open-rigs' ZapitDaqTrial.Arm (ZapitDaqTrialCommand's) reads the trial through IOptoTrial: played until the outcome's
+        // lib-coen-rigs' ZapitDaqTrial.Arm (ZapitDaqTrialCommand's) reads the trial through IOptoTrial: played until the outcome's
         // early stop, for at most the Arm event's laser seconds (the cap).
         var off = new Trial { trialNumber = 3, laserCondition = 2, laserOn = false, laserPowerMw = 0 };
         var on = new Trial { trialNumber = 4, laserCondition = 1, laserOn = true, laserPowerMw = 2.0 };
@@ -1421,7 +1422,7 @@ public class TrialRulesTests
         StringAssert.Contains(error.Message, "ZapitDaq had not armed trial 1 by its trigger");
     }
 
-    // ZapitDaq's Armed event is checked by OpenRigs.Opto's ZapitDaqTrial.CheckArmed, the dome tasks' one check:
+    // ZapitDaq's Armed event is checked by CoenRigs.Opto's ZapitDaqTrial.CheckArmed, the dome tasks' one check:
     // its words, and a refusal for another trial, another condition or another laser state.
     [TestMethod]
     public void TheArmedEventIsZapitDaqTrialsCheckArmed()

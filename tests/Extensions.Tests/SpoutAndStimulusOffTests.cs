@@ -1,14 +1,14 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using OpenRigs.Devices;
-using OpenRigs.Trials;
+using CoenRigs.Devices;
+using CoenRigs.Trials;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reactive.Linq;
 using UclOpenCoenDomeNavigationTask;
-using TrialEventOf = OpenRigs.Trials.TrialEvent<Trial, StimulusFrame, TrialOutcome>;
+using TrialEventOf = CoenRigs.Trials.TrialEvent<Trial, StimulusFrame, TrialOutcome>;
 
-/// <summary>The spouts block (OpenRigs.Trials Spouts, SpoutCommands) and the stimulus block (StimulusTiming, the StimulusOff
+/// <summary>The spouts block (CoenRigs.Trials Spouts, SpoutCommands) and the stimulus block (StimulusTiming, the StimulusOff
 /// event and AfterOutcome) on the trial loop.</summary>
 [TestClass]
 public class SpoutAndStimulusOffTests

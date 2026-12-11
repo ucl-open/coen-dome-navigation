@@ -6,26 +6,26 @@ import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-import open_rigs.rigs
+import coen_rigs.rigs
 import yaml
-from open_rigs.rigs import workflow_checks
-from open_rigs.rigs import workflow_lint as lint
-from open_rigs.rigs.lab_rig import LabRig
+from coen_rigs.rigs import workflow_checks
+from coen_rigs.rigs import workflow_lint as lint
+from coen_rigs.rigs.lab_rig import LabRig
 
 ROOT = Path(__file__).parents[1]
-# The workflow checks every open-rigs task runs (lib-open-rigs workflow_checks, one copy); this task's own follow, and a
+# The workflow checks every coen-rigs task runs (lib-coen-rigs workflow_checks, one copy); this task's own follow, and a
 # test defined below with a shared one's name (the hardware's pinned devices) replaces it.
 globals().update(workflow_checks.tests(ROOT))
 W = "{https://bonsai-rx.org/2018/workflow}"
 XSI = "{http://www.w3.org/2001/XMLSchema-instance}type"
 TEXT = (ROOT / "src" / "main.bonsai").read_text(encoding="utf-8-sig")
 MAIN = ET.fromstring(TEXT.encode("utf-8"))
-OUTCOME_EFFECTS = "OpenRigs.Trials:TrialOutcomeEffects.bonsai"
-PLAY_REWARD_TONE = "OpenRigs.Audio:PlayRewardTone.bonsai"
-OPTO_TRIALS = "OpenRigs.Opto:OptoTrials.bonsai"
-CONNECT_OPTO = "OpenRigs.Opto:ConnectOptoForTask.bonsai"
-OPTO_LOGS = "OpenRigs.Opto:ConditionedTaskLogsOpto.bonsai"
-PLAY_PENALTY_FLASH = "OpenRigs.Vision:PlayPenaltyFlash.bonsai"
+OUTCOME_EFFECTS = "CoenRigs.Blocks:TrialOutcomeEffects.bonsai"
+PLAY_REWARD_TONE = "CoenRigs.Blocks:PlayRewardTone.bonsai"
+OPTO_TRIALS = "CoenRigs.Opto:OptoTrials.bonsai"
+CONNECT_OPTO = "CoenRigs.Opto:ConnectOptoForTask.bonsai"
+OPTO_LOGS = "CoenRigs.Opto:ConditionedTaskLogsOpto.bonsai"
+PLAY_PENALTY_FLASH = "CoenRigs.Blocks:PlayPenaltyFlash.bonsai"
 
 
 def group(name: str) -> ET.Element:
@@ -48,17 +48,17 @@ def test_rewarded_follows_the_boards_answer():
     # it unrewarded or not at all. Included once, and no row of main.bonsai's own goes into TrialRow around it.
     assert TEXT.count(f'Path="{OUTCOME_EFFECTS}"') == 1
     assert not [e for e in MAIN.iter(W + "Expression") if e.get(XSI) == "MulticastSubject" and e.findtext(W + "Name") == "TrialRow"]
-    assert TEXT.index('Path="OpenRigs.Devices:Rewards.bonsai"') < TEXT.index(f'Path="{OUTCOME_EFFECTS}"')
+    assert TEXT.index('Path="CoenRigs.Devices:Rewards.bonsai"') < TEXT.index(f'Path="{OUTCOME_EFFECTS}"')
     rewarded = yaml.safe_load((ROOT / "schemas" / "trial-columns.yml").read_text(encoding="utf-8"))["rewarded"]["description"]
     assert rewarded.startswith("True when the board answered the write that opened the valve") and "had not answered by the next outcome" in rewarded
 
 
 def test_the_shared_blocks_replace_the_local_copies():
     includes = {e.get("Path") for e in MAIN.iter(W + "Expression") if e.get(XSI) == "IncludeWorkflow"}
-    assert {"OpenRigs.Devices:DomeHardware.bonsai", lint.REWARDS, CONNECT_OPTO, OPTO_TRIALS, OPTO_LOGS, "OpenRigs.Logging:ExperimentLogs.bonsai",
+    assert {"CoenRigs.Blocks:DomeHardware.bonsai", lint.REWARDS, CONNECT_OPTO, OPTO_TRIALS, OPTO_LOGS, "CoenRigs.Blocks:ExperimentLogs.bonsai",
             lint.LAUNCH_SETTINGS, lint.BACKGROUND_NOISE, lint.EXPERIMENT_RECORDS} <= includes
-    # The opto pieces are OpenRigs.Opto's three includes alone (each Zapit's connect, trials and logs inside them).
-    assert not includes & {"OpenRigs.Logging:ConditionedTaskLogs.bonsai", "OpenRigs.Opto.ZapitBonsai:ConnectForTaskZapitDaq.bonsai"}
+    # The opto pieces are CoenRigs.Opto's three includes alone (each Zapit's connect, trials and logs inside them).
+    assert not includes & {"CoenRigs.Blocks:ConditionedTaskLogs.bonsai", "CoenRigs.Zapit:ConnectForTaskZapitDaq.bonsai"}
     # The speakers and the projector are DomeHardware's (every task has background noise and a screen).
     assert not includes & {lint.SPEAKER_MIXER, lint.PROJECTOR_DISPLAY}
     assert not [p for p in includes if p.startswith("Extensions")]
@@ -83,10 +83,10 @@ def test_the_launch_properties():
 
 
 def test_the_metrics_are_the_view_s():
-    names = {c.findtext("{clr-namespace:OpenRigs.Control;assembly=OpenRigs.Control}Name") for c in MAIN.iter(W + "Combinator") if c.get(XSI) == "orcl:ReportMetric"}
+    names = {c.findtext("{clr-namespace:CoenRigs.Control;assembly=CoenRigs.Control}Name") for c in MAIN.iter(W + "Combinator") if c.get(XSI) == "orcl:ReportMetric"}
     assert names == {"curriculumStage"}
     # The shared ones (trialNumber, trialType as coen-dome-decision-making reports it: the view's type_metric, rewardOfferedUl,
-    # laserCondition), OpenRigs.Control's ReportTrialMetrics at its default Members, once, on each trial at its start.
+    # laserCondition), CoenRigs.Control's ReportTrialMetrics at its default Members, once, on each trial at its start.
     nodes, edges = _scope(group("Status"))
     (report,) = [i for i, n in enumerate(nodes) if n.find(W + "Combinator") is not None and n.find(W + "Combinator").get(XSI) == "orcl:ReportTrialMetrics"]
     assert TEXT.count("orcl:ReportTrialMetrics") == 1 and "Members" not in ET.tostring(nodes[report], encoding="unicode")
@@ -103,7 +103,7 @@ def test_the_metrics_are_the_view_s():
 
 def test_stimulus_state_reaches_disk_row_by_row():
     log = next(e for e in group("Logging").iter(W + "Expression")
-               if e.get("Path") == "OpenRigs.Logging:LogWorkflowData.bonsai" and e.findtext(W + "LogName") == "WorkflowData_StimulusState")
+               if e.get("Path") == "CoenRigs.Logging:LogWorkflowData.bonsai" and e.findtext(W + "LogName") == "WorkflowData_StimulusState")
     assert log.findtext(W + "AutoFlush") == "true"
 
 
@@ -123,21 +123,21 @@ def _upstream(edges: list[tuple[int, int]], node: int) -> set[int]:
     return seen
 
 
-TRL_KIND = "{clr-namespace:OpenRigs.Trials;assembly=OpenRigs.Trials}Kind"
+TRL_KIND = "{clr-namespace:CoenRigs.Trials;assembly=CoenRigs.Trials}Kind"
 
 
 def _picked(nodes: list[ET.Element], i: int) -> str | None:
-    """The TrialEvents kind node i picks (lib-open-rigs' PickTrialEvents), or None."""
+    """The TrialEvents kind node i picks (lib-coen-rigs' PickTrialEvents), or None."""
     return next(nodes[i].iter(TRL_KIND)).text if lint.kind(nodes[i]) == "trl:PickTrialEvents" else None
 
 
 def test_the_opto_devices_are_the_lib_s_includes():
-    # OpenRigs.Opto's ConnectOptoForTask at the top level after DomeHardware (it reads TaskConfig, the board and the trigger line), then
+    # CoenRigs.Opto's ConnectOptoForTask at the top level after DomeHardware (it reads TaskConfig, the board and the trigger line), then
     # TaskRules, whose CheckTaskAtGo reads its Zapit.Bank and ZapitRig; OptoTrials once in TaskLogic (it subscribes TrialRules
     # itself and gives them to the device's trials by OptoDevice: each Arm, the laser's stop at the outcome or LaserCap, the
     # ZapitTrigger line); none of it is built here.
     top = [n.get("Path") or n.findtext(W + "Name") for n in MAIN.find(W + "Workflow").find(W + "Nodes")]
-    assert top.index("OpenRigs.Devices:DomeHardware.bonsai") < top.index(CONNECT_OPTO) < top.index("TaskRules") < top.index("Audio")
+    assert top.index("CoenRigs.Blocks:DomeHardware.bonsai") < top.index(CONNECT_OPTO) < top.index("TaskRules") < top.index("Audio")
     assert top.index("TaskFile") < top.index(CONNECT_OPTO)
     nodes, edges = _scope(group("TaskRules"))
     (check,) = [i for i, n in enumerate(nodes) if "ext:CheckTaskAtGo" in combinators(n)]
@@ -153,7 +153,7 @@ def test_the_opto_devices_are_the_lib_s_includes():
 
 
 def test_the_trial_loop_starts_on_the_clock_thread():
-    # The dome tasks' one TaskLogic shape (lib-open-rigs TrialLoop): TrialRules reaches RunTrials from lib-open-rigs'
+    # The dome tasks' one TaskLogic shape (lib-coen-rigs TrialLoop): TrialRules reaches RunTrials from lib-coen-rigs'
     # OnNextTick on the Harp clock's thread, not from a wall-clock Delay, and RunTrials' events go into TrialEvents.
     nodes, edges = _scope(group("TaskLogic"))
     (task,) = [i for i, n in enumerate(nodes) if "ext:RunTrials" in combinators(n)]
@@ -166,7 +166,7 @@ def test_the_trial_loop_starts_on_the_clock_thread():
     assert "rx:Delay" not in TEXT
 
 
-AUD = "{clr-namespace:OpenRigs.Audio;assembly=OpenRigs.Audio}"
+AUD = "{clr-namespace:CoenRigs.Audio;assembly=CoenRigs.Audio}"
 
 
 def _audio_chain(subject: str) -> tuple[list[ET.Element], set[int]]:
@@ -181,7 +181,7 @@ def _labels(nodes: list[ET.Element], indices: set[int]) -> list[str]:
 
 
 def test_the_speakers_and_the_mixer_are_the_shared_block_s():
-    # OpenRigs.Audio's SpeakerMixer loads rig.yml's speakers once into Speakers (every filter checked, so a speaker without
+    # CoenRigs.Audio's SpeakerMixer loads rig.yml's speakers once into Speakers (every filter checked, so a speaker without
     # one stops the workflow at Start, naming it) and starts the mixer no sooner than 3 s after Start.
     assert lint.speaker_mixer_problems(WORKFLOW) == []
     assert "RequireSpeakerFilters" not in TEXT and "RequireSpeakerFilters" not in (ROOT / "src" / "TaskLogic" / "Sweep.cs").read_text(encoding="utf-8")
@@ -193,7 +193,7 @@ def _speaker_buffer(nodes: list[ET.Element], upstream: set[int]) -> ET.Element:
 
 
 def test_the_pips_and_the_reward_tone_play_equalised_on_every_speaker():
-    # Each sound is one row laid out on rig.yml's channels, equalised for each speaker: the reward tone by OpenRigs.Audio's
+    # Each sound is one row laid out on rig.yml's channels, equalised for each speaker: the reward tone by CoenRigs.Audio's
     # PlayRewardTone (SpeakerBuffer at the highest reward.tone.levelDbfs on every speaker, played at the trial's) on each rewarded
     # outcome TrialOutcomeEffects and PlayPenaltyFlash pass on, its input the trial's RewardToneLevelDbfs, from this repo's file; the pips by
     # LayOutPips (PipSet: SpeakerSet.Layout on every speaker as stored, checked at the highest level the conditions draw,
@@ -231,7 +231,7 @@ def test_the_pips_and_the_reward_tone_play_equalised_on_every_speaker():
 
 
 def test_the_background_noise_is_the_shared_include():
-    # OpenRigs.Audio's BackgroundNoise: the noise equalised on every speaker
+    # CoenRigs.Audio's BackgroundNoise: the noise equalised on every speaker
     # from Ready. The noise is the lab's one file, rig.yml's
     # speakerArray.backgroundNoise (on the server's config\shared): the include takes no file and the repo keeps none (the lint).
     assert lint.background_noise_problems(WORKFLOW) == []
@@ -243,7 +243,7 @@ def test_the_background_noise_is_the_shared_include():
 def test_the_speakers_are_declared_before_every_user():
     # A GroupWorkflow does not scope subjects; keep the declaration (DomeHardware's SpeakerMixer) ahead of its subscribers.
     top, _ = _scope(MAIN)
-    declared = next(i for i, n in enumerate(top) if n.get("Path") == "OpenRigs.Devices:DomeHardware.bonsai")
+    declared = next(i for i, n in enumerate(top) if n.get("Path") == "CoenRigs.Blocks:DomeHardware.bonsai")
     users = [i for i, n in enumerate(top) for s in n.iter(W + "Expression")
              if s.get(XSI) == "SubscribeSubject" and s.findtext(W + "Name") == "Speakers"]
     users += [i for i, n in enumerate(top) for s in n.iter(W + "Expression") if s.get("Path") in (lint.BACKGROUND_NOISE, OUTCOME_EFFECTS, PLAY_REWARD_TONE)]
@@ -265,7 +265,7 @@ def test_the_hardware_is_the_lab_s_pieces():
         ("StepperDriver-A", "stepperDriver"), ("StepperDriver-B", "stepperDriver"),
         ("Camera-Face", "camera"), ("Camera-Pupil", "camera"), ("Camera-Body", "camera")]
 
-# The lab's rules for every workflow (open_rigs.rigs.workflow_lint, one copy in lib-open-rigs).
+# The lab's rules for every workflow (coen_rigs.rigs.workflow_lint, one copy in lib-coen-rigs).
 WORKFLOW = lint.Workflow(ROOT)
 
 
@@ -280,12 +280,12 @@ def test_every_sound_plays_at_the_task_file_s_level():
 
 
 def test_every_reward_goes_through_the_lab_s_rewards():
-    # OpenRigs.Devices' Rewards (RewardRequests, RewardDelivered), then one RewardValve per valve, before TaskLogic.
+    # CoenRigs.Devices' Rewards (RewardRequests, RewardDelivered), then one RewardValve per valve, before TaskLogic.
     assert lint.reward_problems(WORKFLOW) == []
 
 
 def test_the_rng_seed_is_logged_at_trial_1s_start():
-    # OpenRigs.Logging's LogRngSeed at TaskLogic's top level, given TrialRules' Seed at each trial's Start.
+    # CoenRigs.Logging's LogRngSeed at TaskLogic's top level, given TrialRules' Seed at each trial's Start.
     assert lint.rng_seed_problems(WORKFLOW) == []
     nodes, edges = lint.scope(WORKFLOW.named("TaskLogic"))
     (log,) = [i for i, n in enumerate(nodes) if n.get("Path") == lint.LOG_RNG_SEED]
@@ -329,7 +329,7 @@ def test_the_sweep_is_read_at_start_and_checked_against_rig_yml_s_rate():
 
 def test_the_waveforms_are_at_the_lab_rig_s_rate():
     # The committed waveforms' rate (sweep.json) is the rig template's audio device's, as every dome's rig.yml.
-    rig = LabRig.model_validate(yaml.safe_load((Path(open_rigs.rigs.__file__).parent / "rig-template.yml").read_text(encoding="utf-8").replace("CHANGE-ME", "X")))
+    rig = LabRig.model_validate(yaml.safe_load((Path(coen_rigs.rigs.__file__).parent / "rig-template.yml").read_text(encoding="utf-8").replace("CHANGE-ME", "X")))
     sweep = json.loads((ROOT / "src" / "sounds" / "sweep.json").read_text(encoding="utf-8"))
     assert sweep["sampleRate"] == rig.speaker_array.device.sample_rate == 48000
 
@@ -369,7 +369,7 @@ def test_one_grating_subject_sets_the_grating():
 
 
 def test_the_penalty_flash_is_the_shared_include_fed_each_outcome():
-    # OpenRigs.Vision PlayPenaltyFlash, once, on each outcome TrialOutcomeEffects passes on (a penalised one's kind's
+    # CoenRigs.Blocks PlayPenaltyFlash, once, on each outcome TrialOutcomeEffects passes on (a penalised one's kind's
     # penalty.<kind>.flash, checked at Go against the penalty sound by TrialRules.PenaltyFlashes); it passes each one on.
     nodes, edges = _scope(group("TaskLogic"))
     assert TEXT.count(f'Path="{PLAY_PENALTY_FLASH}"') == 1
@@ -381,7 +381,7 @@ def test_the_penalty_flash_is_the_shared_include_fed_each_outcome():
 
 
 def test_the_zapit_camera_s_view_is_connect_for_task_zapit_daq_s():
-    # lib-open-rigs' ConnectForTaskZapitDaq (inside ConnectOptoForTask) publishes Camera-Zapit.Data on the recording's
+    # lib-coen-rigs' ConnectForTaskZapitDaq (inside ConnectOptoForTask) publishes Camera-Zapit.Data on the recording's
     # scale, its one writer; the task neither declares nor multicasts it and has no view of its own.
     writers = [e for e in MAIN.iter(W + "Expression") if e.get(XSI) in {"rx:PublishSubject", "rx:BehaviorSubject", "rx:ReplaySubject", "rx:AsyncSubject", "MulticastSubject"}
                and "Camera-Zapit.Data" in {c.text for c in e}]

@@ -38,7 +38,7 @@ taskParameters:
     initialContrast: [1.0]    # grating contrast (BonVision's Contrast); 0 no grating
     initialSpatialFrequencyCpd: [0.03]
     trackEndSpatialFrequencyCpd: [0.3]
-  # Every sound plays at a level in dBFS RMS of the sound as stored, before equalisation (lib-open-rigs OpenRigs.Audio
+  # Every sound plays at a level in dBFS RMS of the sound as stored, before equalisation (lib-coen-rigs CoenRigs.Audio
   # SoundLevel); mute plays nothing. Each is condition-level; the background noise's level is rig.yml's speakerArray.backgroundNoiseLevelDbfs, not a task setting. The sweep is src\sounds\sweep.json's, made with the tone files (generate-waveforms).
   auditoryStimulus:           # the tone sweep's pips
     initialLevelDbfs: [-45]   # dBFS RMS; mute: no tone
@@ -54,9 +54,9 @@ taskParameters:
   penalty:                    # each kind its own full values, nothing inherited
     incorrect:                # a trial ending outside the reward zone
       timeoutSeconds: [4.0]   # s after the outcome, before the interval
-      sound:                  # the lab's penalty sound (OpenRigs.Audio), on rig.yml's penaltySoundChannel alone
+      sound:                  # the lab's penalty sound (CoenRigs.Audio), on rig.yml's penaltySoundChannel alone
         levelDbfs: [-35]      # dBFS RMS; mute: none
-      flash:                  # the whole projector field flashing for the penalty sound's length (OpenRigs.Vision PlayPenaltyFlash)
+      flash:                  # the whole projector field flashing for the penalty sound's length (CoenRigs.Blocks PlayPenaltyFlash)
         brightness: [0]       # 0 to 1 of full white; 0: no flash
         rateHz: [10]          # flashes per second, at most 30
     noResponse:               # a trial out of time or track (a miss)

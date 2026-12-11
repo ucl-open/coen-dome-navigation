@@ -134,7 +134,7 @@
     },
     "OptogeneticsSettings": {
       "additionalProperties": false,
-      "description": "Optogenetics (the lab's block, open_rigs.rigs.opto Optogenetics): device none or zapitBonsai (zapitMatlab a record label\nonly, OptoDevice), and the laser until the outcome only (LASER_ENDS). The laser starts at the trigger, laserToStimulusSeconds before the first tone\npip (stimulus onset; after it if negative), and stops at the trial's outcome, or at a cap derived at Go (the longest\nstimulusToResponseWindowSeconds plus responseWindowSeconds plus laserToStimulusSeconds any weighted condition can draw, plus\n0.25 s), so a device needs a response window in every condition. The lead, ramp-down and laser-limit rules are the lib's\n(OpenRigs.Opto OptoExperiment, open_rigs.rigs.opto optogenetics_problems).",
+      "description": "Optogenetics (the lab's block, coen_rigs.opto Optogenetics): device none or zapitBonsai (zapitMatlab a record label\nonly, OptoDevice), and the laser until the outcome only (LASER_ENDS). The laser starts at the trigger, laserToStimulusSeconds before the first tone\npip (stimulus onset; after it if negative), and stops at the trial's outcome, or at a cap derived at Go (the longest\nstimulusToResponseWindowSeconds plus responseWindowSeconds plus laserToStimulusSeconds any weighted condition can draw, plus\n0.25 s), so a device needs a response window in every condition. The lead, ramp-down and laser-limit rules are the lib's\n(CoenRigs.Opto OptoExperiment, coen_rigs.opto optogenetics_problems).",
       "if": {
         "additionalProperties": true,
         "properties": {
@@ -264,7 +264,7 @@
       "type": "object"
     },
     "Penalty": {
-      "description": "What a penalised trial costs, by its kind (OpenRigs.Trials Penalties.For): incorrect (a wrong choice, a go/no-go\nfalse alarm, a probe's tails) or noResponse (a miss), each its own full values, nothing inherited. noResponse null:\nmisses are never penalised, and a task that penalises one refuses it at Go (check_misses). Which trials are penalised,\nand of which kind, is the task's.",
+      "description": "What a penalised trial costs, by its kind (CoenRigs.Trials Penalties.For): incorrect (a wrong choice, a go/no-go\nfalse alarm, a probe's tails) or noResponse (a miss), each its own full values, nothing inherited. noResponse null:\nmisses are never penalised, and a task that penalises one refuses it at Go (check_misses). Which trials are penalised,\nand of which kind, is the task's.",
       "properties": {
         "incorrect": {
           "$ref": "#/$defs/PenaltyCost",
@@ -367,7 +367,7 @@
       "type": "object"
     },
     "PenaltyFlash": {
-      "description": "The penalty flash (OpenRigs.Vision PlayPenaltyFlash, the same in every task with a projector): the whole projector\nfield at brightness of full white, flashing at rateHz from the outcome for the penalty sound's length, which must fit in\nthe kind's timeout (checked at Go against the sound file, OpenRigs.Trials PenaltyFlashRules, the same rules).",
+      "description": "The penalty flash (CoenRigs.Blocks PlayPenaltyFlash, the same in every task with a projector): the whole projector\nfield at brightness of full white, flashing at rateHz from the outcome for the penalty sound's length, which must fit in\nthe kind's timeout (checked at Go against the sound file, CoenRigs.Trials PenaltyFlashRules, the same rules).",
       "properties": {
         "brightness": {
           "default": [
@@ -402,7 +402,7 @@
       "type": "object"
     },
     "PenaltySound": {
-      "description": "The lab's penalty sound (OpenRigs.Audio PlayPenaltySound, the same in every task), on rig.yml's speakerArray.penaltySoundChannel alone,\nequalised for that speaker, at each penalised trial's levelDbfs.",
+      "description": "The lab's penalty sound (CoenRigs.Blocks PlayPenaltySound, the same in every task), on rig.yml's speakerArray.penaltySoundChannel alone,\nequalised for that speaker, at each penalised trial's levelDbfs.",
       "properties": {
         "levelDbfs": {
           "default": [
@@ -431,7 +431,7 @@
       "type": "object"
     },
     "Reward": {
-      "description": "Reward delivery on the left spout's valve (the lab's reward block): the size, the large-reward trials and the reward\ntone (src/sounds/reward_tone.bin, OpenRigs.Audio PlayRewardTone) at tone.levelDbfs, on every speaker.",
+      "description": "Reward delivery on the left spout's valve (the lab's reward block): the size, the large-reward trials and the reward\ntone (src/sounds/reward_tone.bin, CoenRigs.Blocks PlayRewardTone) at tone.levelDbfs, on every speaker.",
       "properties": {
         "sizeUl": {
           "description": "Reward size, in microlitres, planned into valve pulses from the valve's calibration; at most 20, the most one reward may ask for",
@@ -489,7 +489,7 @@
       "type": "object"
     },
     "RewardTone": {
-      "description": "A task's reward tone, played at each rewarded trial's levelDbfs (OpenRigs.Audio PlayRewardTone): reward.tone.",
+      "description": "A task's reward tone, played at each rewarded trial's levelDbfs (CoenRigs.Blocks PlayRewardTone): reward.tone.",
       "properties": {
         "levelDbfs": {
           "default": [
@@ -518,7 +518,7 @@
       "type": "object"
     },
     "SpoutsSettings": {
-      "description": "The spouts (the lab's block, open_rigs.core.task Spouts; OpenRigs.Trials SpoutCommands): only the left spout counts.\nAlways in (this task's default): both spouts stay where Ready put them all experiment, as before the block. Otherwise the left\nspout alone comes in at the SpoutsIn cue, stimulusToSpoutsInSeconds from the first pip (negative: before it, the trial\nstarting that much earlier; always in, no lead), stays in on a reward and goes out without one, and goes out\nrewardConsumptionSeconds into the next interval (time to drink a reward, inside the interval; nothing while always in). A lick counts from the response window's opening (trialStructure.stimulusToResponseWindowSeconds after\nthe first pip), so a positive stimulusToSpoutsInSeconds is at most that (lib's Spouts.check_fits); a negative one, the\ntrial's lead, is in whole 50 ms steps (the pips' grid from the trial start).",
+      "description": "The spouts (the lab's block, coen_rigs.core.task Spouts; CoenRigs.Trials SpoutCommands): only the left spout counts.\nAlways in (this task's default): both spouts stay where Ready put them all experiment, as before the block. Otherwise the left\nspout alone comes in at the SpoutsIn cue, stimulusToSpoutsInSeconds from the first pip (negative: before it, the trial\nstarting that much earlier; always in, no lead), stays in on a reward and goes out without one, and goes out\nrewardConsumptionSeconds into the next interval (time to drink a reward, inside the interval; nothing while always in). A lick counts from the response window's opening (trialStructure.stimulusToResponseWindowSeconds after\nthe first pip), so a positive stimulusToSpoutsInSeconds is at most that (lib's Spouts.check_fits); a negative one, the\ntrial's lead, is in whole 50 ms steps (the pips' grid from the trial start).",
       "properties": {
         "alwaysIn": {
           "default": [
@@ -562,7 +562,7 @@
       "type": "object"
     },
     "Stimulus": {
-      "description": "When the tone and grating end (the lab's block, open_rigs.core.task StimulusTiming): durationSeconds from the first pip,\nor responseToStimulusOffSeconds after the outcome (on a miss, the response window's end or the track's end), whichever comes\nfirst; until then they go on following the wheel and the auto-progress after the outcome, held at the track's end. A cutoff\ntrial's cut stimuli stay off. Logged as stimulusOffTime (the earlier of this and a cutoff where neither stimulus plays).",
+      "description": "When the tone and grating end (the lab's block, coen_rigs.core.task StimulusTiming): durationSeconds from the first pip,\nor responseToStimulusOffSeconds after the outcome (on a miss, the response window's end or the track's end), whichever comes\nfirst; until then they go on following the wheel and the auto-progress after the outcome, held at the track's end. A cutoff\ntrial's cut stimuli stay off. Logged as stimulusOffTime (the earlier of this and a cutoff where neither stimulus plays).",
       "properties": {
         "durationSeconds": {
           "default": [
@@ -731,7 +731,7 @@
       "type": "object"
     },
     "TrialStructure": {
-      "description": "Timing of each trial. The inter-trial interval (open_rigs.core.task Iti) runs to this trial's first tone pip, with a\nquiet mouse, from the last trial's outcome when rewarded (outcome, interval; the spouts out spouts.rewardConsumptionSeconds into it)\nor its outcome plus its penalty timeout when penalised (outcome, timeout, interval); trial 1: from the first clock tick after Go. The response window opens stimulusToResponseWindowSeconds\nafter the first tone pip, licks before it not counted, and runs responseWindowSeconds from there; null: it never closes\n(optogenetics then refused, as the laser's cap is derived from it). The quiet waits count from the interval's start\n(open_rigs.core.task LickQuietWait, WheelQuietWait).",
+      "description": "Timing of each trial. The inter-trial interval (coen_rigs.core.task Iti) runs to this trial's first tone pip, with a\nquiet mouse, from the last trial's outcome when rewarded (outcome, interval; the spouts out spouts.rewardConsumptionSeconds into it)\nor its outcome plus its penalty timeout when penalised (outcome, timeout, interval); trial 1: from the first clock tick after Go. The response window opens stimulusToResponseWindowSeconds\nafter the first tone pip, licks before it not counted, and runs responseWindowSeconds from there; null: it never closes\n(optogenetics then refused, as the laser's cap is derived from it). The quiet waits count from the interval's start\n(coen_rigs.core.task LickQuietWait, WheelQuietWait).",
       "properties": {
         "wheelQuietSeconds": {
           "default": [
@@ -931,7 +931,7 @@
         },
         "penalty": {
           "$ref": "#/$defs/Penalty",
-          "description": "What a penalised trial costs by its kind (open_rigs.core.task Penalty): incorrect, a trial ending outside the zone; noResponse, one out of time or track (a miss), which this task penalises, so never null"
+          "description": "What a penalised trial costs by its kind (coen_rigs.core.task Penalty): incorrect, a trial ending outside the zone; noResponse, one out of time or track (a miss), which this task penalises, so never null"
         },
         "optogenetics": {
           "$ref": "#/$defs/OptogeneticsSettings",

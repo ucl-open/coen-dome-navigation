@@ -1,6 +1,6 @@
 ﻿/// <summary>A WorkflowData_Trials row; fields in schemas\trial-columns.yml's order, after harpTime (the row's timestamp, its
 /// outcome). The fields up to autoReward are the lab's shared block, its core with the quietWait, optogenetics, conditions,
-/// stimulus and autoReward blocks (lib-open-rigs open_rigs.rigs.trials), in coen-dome-decision-making's order and words too;
+/// stimulus and autoReward blocks (lib-coen-rigs coen_rigs.trials.trials), in coen-dome-decision-making's order and words too;
 /// this task's own follow. Every distance is in track cm.</summary>
 public class TrialRow
 {

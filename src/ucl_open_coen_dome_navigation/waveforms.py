@@ -6,7 +6,7 @@ SWEEP_PIP_COUNT, Tom's 2000 to 25000 Hz in 100 pips) and recorded in sweep.json,
 frequencies (Sweep.cs) and task.py for the reward zone's bounds. Each pip is stored at PIP_LEVEL_DBFS RMS, -58.1, the level
 the pips played at from 15 Nov 2026 (Tom's 0.05 squared peak, -58.06, rounded); the workflow scales them to the trial's
 auditoryStimulus.initialLevelDbfs (PipSet). The reward tone plays at reward.tone.levelDbfs of the file as
-stored, on rig.yml's speakers, equalised for each (OpenRigs.Audio PlayRewardTone); the penalty sound is the lab's, from OpenRigs.Audio,
+stored, on rig.yml's speakers, equalised for each (CoenRigs.Blocks PlayRewardTone); the penalty sound is the lab's, from CoenRigs.Audio,
 and the background noise the lab's one file, rig.yml's speakerArray.backgroundNoise. Run `uv run generate-waveforms` after changing one of them, and commit.
 """
 
@@ -26,7 +26,7 @@ SWEEP_PIP_COUNT = 100
 TONE_AMPLITUDE = 0.05  # Tom's toneAmplitude
 REWARD_TONE_PEAK = TONE_AMPLITUDE * TONE_AMPLITUDE  # the reward tone peaks at amplitude squared, as it always played
 PIP_LEVEL_DBFS = -58.1  # each pip's RMS as made, in dBFS; sweep.json's pipLevelDbfs is the pips' level measured (level_dbfs)
-SILENT_STRETCH_SECONDS = 0.001  # a run of exactly-zero samples this long or longer is silence, left out of a level (OpenRigs.Audio SoundLevel)
+SILENT_STRETCH_SECONDS = 0.001  # a run of exactly-zero samples this long or longer is silence, left out of a level (CoenRigs.Audio SoundLevel)
 REWARD_TONES_HZ = (6000, 9000)  # the reward tone: 250 ms of each, as Tom's FunctionGenerator pair
 REWARD_TONE_MS = 250
 
@@ -47,7 +47,7 @@ def pips(frequencies: np.ndarray, level_dbfs: float = PIP_LEVEL_DBFS) -> np.ndar
 
 
 def level_dbfs(samples: np.ndarray, sample_rate: int = SAMPLE_RATE) -> float:
-    """A sound's level in dBFS RMS by the lab's rule (OpenRigs.Audio SoundLevel.RmsDbfs): the RMS of its samples outside
+    """A sound's level in dBFS RMS by the lab's rule (CoenRigs.Audio SoundLevel.RmsDbfs): the RMS of its samples outside
     silent stretches, runs of exactly-zero samples at least SILENT_STRETCH_SECONDS long (a lone zero counts)."""
     x = np.asarray(samples, dtype=np.float64).ravel()
     keep = np.ones(x.size, dtype=bool)
@@ -77,7 +77,7 @@ def sweep() -> dict:
 
 def write(out_dir: Path = OUT_DIR) -> None:
     """Write pips.bin (n x 2400 float32, row-major, no header; row i is pip_frequencies()[i], as Sweep.cs computes it),
-    reward_tone.bin (float32) and sweep.json. The penalty sound is OpenRigs.Audio's; the background noise is rig.yml's
+    reward_tone.bin (float32) and sweep.json. The penalty sound is CoenRigs.Audio's; the background noise is rig.yml's
     speakerArray.backgroundNoise."""
     out_dir.mkdir(parents=True, exist_ok=True)
     pips(pip_frequencies()).tofile(out_dir / "pips.bin")

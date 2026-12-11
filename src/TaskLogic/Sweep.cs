@@ -2,8 +2,8 @@
 using Bonsai.Harp;
 using Newtonsoft.Json.Linq;
 using OpenCV.Net;
-using OpenRigs.Audio;
-using OpenRigs.Trials;
+using CoenRigs.Audio;
+using CoenRigs.Trials;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -49,7 +49,7 @@ public class Sweep
     }
 
     /// <summary>Loads the sweep and throws unless its waveforms were made at the audio device's rate: nothing converts them,
-    /// so they would play at the wrong pitch and speed (as OpenRigs.Audio's CheckWaveRate for a WAV).</summary>
+    /// so they would play at the wrong pitch and speed (as CoenRigs.Audio's CheckWaveRate for a WAV).</summary>
     public static Sweep Load(string path, int deviceRate)
     {
         var sweep = Load(path);
@@ -219,7 +219,7 @@ public class CreateStimulusStateRow
 }
 
 [Combinator]
-[Description("The grating's state from the trial events (the Grating subject): each pip's (an Update event) as it comes, after the outcome too until the stimulus goes off, and at each StimulusOff (OpenRigs.Trials StimulusTiming: the task's stimulus block) the last pip's at opacity 0, hiding the grating until the next trial's first pip.")]
+[Description("The grating's state from the trial events (the Grating subject): each pip's (an Update event) as it comes, after the outcome too until the stimulus goes off, and at each StimulusOff (CoenRigs.Trials StimulusTiming: the task's stimulus block) the last pip's at opacity 0, hiding the grating until the next trial's first pip.")]
 [WorkflowElementCategory(ElementCategory.Transform)]
 public class GratingStates
 {

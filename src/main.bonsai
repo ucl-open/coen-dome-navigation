@@ -3,12 +3,10 @@
                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
                  xmlns:ext="clr-namespace:;assembly=Extensions"
                  xmlns:task="clr-namespace:UclOpenCoenDomeNavigationTask;assembly=Extensions"
-                 xmlns:core="clr-namespace:OpenRigs.Core;assembly=OpenRigs.Core"
-                 xmlns:zap="clr-namespace:OpenRigs.Devices.Zapit;assembly=OpenRigs.Devices"
-                 xmlns:trl="clr-namespace:OpenRigs.Trials;assembly=OpenRigs.Trials"
-                 xmlns:orcl="clr-namespace:OpenRigs.Control;assembly=OpenRigs.Control"
-                 xmlns:lv="clr-namespace:OpenRigs.LiveView;assembly=OpenRigs.LiveView"
-                 xmlns:aud="clr-namespace:OpenRigs.Audio;assembly=OpenRigs.Audio"
+                 xmlns:core="clr-namespace:CoenRigs.Core;assembly=CoenRigs.Core"
+                 xmlns:trl="clr-namespace:CoenRigs.Trials;assembly=CoenRigs.Trials"
+                 xmlns:orcl="clr-namespace:CoenRigs.Control;assembly=CoenRigs.Control"
+                 xmlns:lv="clr-namespace:CoenRigs.LiveView;assembly=CoenRigs.LiveView"
                  xmlns:rx="clr-namespace:Bonsai.Reactive;assembly=Bonsai.Core"
                  xmlns:sys="clr-namespace:System;assembly=mscorlib"
                  xmlns:scr="clr-namespace:Bonsai.Scripting.Expressions;assembly=Bonsai.Scripting.Expressions"
@@ -20,7 +18,7 @@
       <Expression xsi:type="ExternalizedMapping">
         <Property Name="ConfigRoot" Description="The root under which each machine has its own configuration directory, &lt;ConfigRoot&gt;\&lt;MACHINE-NAME&gt;\rig.yml, read by ReadLabRig, which publishes it to every device piece; the launch's own, which app-rig-control always sets to C:\Coen-Lab-Local\RigConfigs. ExperimentRecords and LiveView take it from ReadLabRig." />
       </Expression>
-      <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Devices:ReadLabRig.bonsai">
+      <Expression xsi:type="IncludeWorkflow" Path="CoenRigs.Rigs:ReadLabRig.bonsai">
         <Description>This machine's rig.yml (ConfigRoot\MACHINE\rig.yml) read once into the lab rig model: RigConfigs, RigFile and ConfigRoot, which every device piece reads. First, before anything that reads them.</Description>
         <ConfigRoot>C:\Coen-Lab-Local\RigConfigs</ConfigRoot>
       </Expression>
@@ -31,8 +29,8 @@
         <Property Name="SessionId" Description="The session number; the launch's own, from app-rig-control." />
         <Property Name="LaunchId" Description="The launcher's run id; the launch's own, from app-rig-control." />
       </Expression>
-      <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Control:ExperimentControl.bonsai">
-        <Description>The experiment controller (OpenRigs.Control, ExperimentControl) over TCP 5561: SubjectId (the mouse's lab ID, or test), SessionId and LaunchId (the launcher's run id, in the manifest) are the launch's; the experiment declares no parameter of its own: the task's own settings are the task file's, which app-rig-control writes at launch and again at Go with the form's edits, and names in TaskPath, its curriculum the only record of the stage; the pieces declare their own parameters and commands. The workflow starts into ready mode (devices connected, spouts homed and at this mouse's positions, live view on, nothing recorded) and reports Ready from DomeHardware. TaskFile publishes the stage as CurriculumStage (code-version, like S03A-k7f2, from the task file's curriculum) at Go and reports it as the metric curriculumStage. SpoutStepSize and the spout commands are DomeHardware's LickSpoutStage's, which takes the step size live and shows its default. RewardValve-Left.Reward and RewardValve-Right.Reward each give 2.5 ul before and during a run through the valve's calibration (each RewardValve piece's manual drop).</Description>
+      <Expression xsi:type="IncludeWorkflow" Path="CoenRigs.Control:ExperimentControl.bonsai">
+        <Description>The experiment controller (CoenRigs.Control, ExperimentControl) over TCP 5561: SubjectId (the mouse's lab ID, or test), SessionId and LaunchId (the launcher's run id, in the manifest) are the launch's; the experiment declares no parameter of its own: the task's own settings are the task file's, which app-rig-control writes at launch and again at Go with the form's edits, and names in TaskPath, its curriculum the only record of the stage; the pieces declare their own parameters and commands. The workflow starts into ready mode (devices connected, spouts homed and at this mouse's positions, live view on, nothing recorded) and reports Ready from DomeHardware. TaskFile publishes the stage as CurriculumStage (code-version, like S03A-k7f2, from the task file's curriculum) at Go and reports it as the metric curriculumStage. SpoutStepSize and the spout commands are DomeHardware's LickSpoutStage's, which takes the step size live and shows its default. RewardValve-Left.Reward and RewardValve-Right.Reward each give 2.5 ul before and during a run through the valve's calibration (each RewardValve piece's manual drop).</Description>
         <SubjectId />
         <SessionId />
         <LaunchId />
@@ -43,17 +41,17 @@
       <Expression xsi:type="ExternalizedMapping">
         <Property Name="TaskPath" Description="The task file: app-rig-control's copy of the one chosen at launch, read at Go with the form's edits; from the editor, config\task-abstract-corridor.yml." />
       </Expression>
-      <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Control:LaunchSettings.bonsai">
-        <Description>Publishes SubjectId and TaskPath at Start and ExperimentIds (SubjectId, SessionId) at Go (OpenRigs.Control).</Description>
+      <Expression xsi:type="IncludeWorkflow" Path="CoenRigs.Control:LaunchSettings.bonsai">
+        <Description>Publishes SubjectId and TaskPath at Start and ExperimentIds (SubjectId, SessionId) at Go (CoenRigs.Control).</Description>
         <SubjectId />
         <TaskPath>..\config\task-abstract-corridor.yml</TaskPath>
       </Expression>
       <Expression xsi:type="GroupWorkflow">
         <Name>TaskFile</Name>
-        <Description>Reads src\sounds\sweep.json at Start into Sweep (LoadSweep), which stops the workflow at Start naming the file when it is missing or naming both rates when its waveforms' rate is not rig.yml's speakerArray.device.sampleRate; at Go, with the form's edits, into TaskText (OpenRigs.Core TaskFileText: the file's text) and TaskConfig (each read by ReadTask, which keeps a trial condition's set values as numbers), whose TaskParameters.Optogenetics ConnectOptoForTask reads. TaskRules, after ConnectOptoForTask, checks TaskText at Go and builds the trials' rules.</Description>
+        <Description>Reads src\sounds\sweep.json at Start into Sweep (LoadSweep), which stops the workflow at Start naming the file when it is missing or naming both rates when its waveforms' rate is not rig.yml's speakerArray.device.sampleRate; at Go, with the form's edits, into TaskText (CoenRigs.Core TaskFileText: the file's text) and TaskConfig (each read by ReadTask, which keeps a trial condition's set values as numbers), whose TaskParameters.Optogenetics ConnectOptoForTask reads. TaskRules, after ConnectOptoForTask, checks TaskText at Go and builds the trials' rules.</Description>
         <Workflow>
           <Nodes>
-            <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Core:TaskFileText.bonsai" />
+            <Expression xsi:type="IncludeWorkflow" Path="CoenRigs.Core:TaskFileText.bonsai" />
             <Expression xsi:type="Combinator">
               <Combinator xsi:type="ext:ReadTask" />
             </Expression>
@@ -107,21 +105,21 @@
           </Edges>
         </Workflow>
       </Expression>
-      <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Logging:ExperimentLogs.bonsai">
+      <Expression xsi:type="IncludeWorkflow" Path="CoenRigs.Blocks:ExperimentLogs.bonsai">
         <Description>The experiment folder at Go (PathPrefix), WorkflowData_Events, Settings_Rig, Settings_Experiment and the Recording phase. Before DomeHardware: every device's log waits for PathPrefix, so its definition must read nothing the devices define.</Description>
       </Expression>
       <Expression xsi:type="ExternalizedMapping">
         <Property Name="DisplayDevice" Description="The display the dome projector is on (DomeHardware's ProjectorDisplay); a launch property." />
       </Expression>
-      <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Devices:DomeHardware.bonsai">
-        <Description>The dome's devices (OpenRigs.Devices DomeHardware: every device as a piece, each logging itself; the cameras triggered once all three acquire; the speakers and their mixer; the projector, DisplayDevice a launch property), with Ready once the Harp clock is set, the spouts are homed, each camera has sent a frame and the mixer has started, and a stop naming what never came after 180 s. Every dome device as a piece, named as in the data (lib-open-rigs Building Blocks): the Ready gate, the timestamp generator's clock, the Behavior board with its reward lines, Zapit line and wheel, both Lickety Splits, the lick spout stage, the three cameras, which start triggering once all three acquire, the speakers (SpeakerMixer) and the projector (ProjectorDisplay, stimuli on DrawStimuli).</Description>
+      <Expression xsi:type="IncludeWorkflow" Path="CoenRigs.Blocks:DomeHardware.bonsai">
+        <Description>The dome's devices (CoenRigs.Blocks DomeHardware: every device as a piece, each logging itself; the cameras triggered once all three acquire; the speakers and their mixer; the projector, DisplayDevice a launch property), with Ready once the Harp clock is set, the spouts are homed, each camera has sent a frame and the mixer has started, and a stop naming what never came after 180 s. Every dome device as a piece, named as in the data (lib-coen-rigs Building Blocks): the Ready gate, the timestamp generator's clock, the Behavior board with its reward lines, Zapit line and wheel, both Lickety Splits, the lick spout stage, the three cameras, which start triggering once all three acquire, the speakers (SpeakerMixer) and the projector (ProjectorDisplay, stimuli on DrawStimuli).</Description>
         <WorkflowStages>LabClockChecked</WorkflowStages>
       </Expression>
       <Expression xsi:type="ExternalizedMapping">
         <Property Name="LaserCeilingVolts" Description="The laser ceiling as control volts (ConnectOptoForTask's, for ConnectForTaskZapitDaq): rig.yml's zapit.ceilingMw through the rig's laser curve, lib_zapit's max_control_volts, a launch property from rig-control. ZapitDaq and the Zapit setup refuse any laser volts above it; 0, the default, refuses any laser." />
       </Expression>
-      <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Opto:ConnectOptoForTask.bonsai">
-        <Description>The opto devices, chosen by the task file's optogenetics.device (OpenRigs.Opto ConnectOptoForTask): Zapit-Bonsai (zapitBonsai), ZapitDaq on the NI card, the Zapit camera and the setup phase from launch on a rig whose rig.yml names zapit.device, only when the task file at launch says zapitBonsai, publishing Optogenetics, OptogeneticsLaserEnabled, ZapitRig, Zapit.Commands, Zapit.Events and Zapit.Bank; and OptogeneticsExperiment, a device chosen, the condition of the conditions file's copy in ExpectedFiles.</Description>
+      <Expression xsi:type="IncludeWorkflow" Path="CoenRigs.Opto:ConnectOptoForTask.bonsai">
+        <Description>The opto devices, chosen by the task file's optogenetics.device (CoenRigs.Opto ConnectOptoForTask): Zapit-Bonsai (zapitBonsai), ZapitDaq on the NI card, the Zapit camera and the setup phase from launch on a rig whose rig.yml names zapit.device, only when the task file at launch says zapitBonsai, publishing Optogenetics, OptogeneticsLaserEnabled, ZapitRig, Zapit.Commands, Zapit.Events and Zapit.Bank; and OptogeneticsExperiment, a device chosen, the condition of the conditions file's copy in ExpectedFiles.</Description>
       </Expression>
       <Expression xsi:type="GroupWorkflow">
         <Name>TaskRules</Name>
@@ -148,7 +146,7 @@
             </Expression>
             <Expression xsi:type="Combinator">
               <Name>CheckTaskAtGo</Name>
-              <Description>The task file's text checked once, at Go, with rig.yml and the sweep, and the trials' rules built from it (TrialRules, tested C#): a curriculum empty or malformed, a trial condition that cannot be built, a reward zone outside the sweep, and the optogenetics rules (OpenRigs.Opto OptoExperiment: the device against rig.yml and what opened at launch (ZapitRig), the lead, the outcome cap, with Zapit-Bonsai the bank the setup loaded (Zapit.Bank, ConnectOptoForTask's: hence after it), the laser limit and the ZapitTrigger pulse). A problem stops the workflow here, naming each, before the first trial.</Description>
+              <Description>The task file's text checked once, at Go, with rig.yml and the sweep, and the trials' rules built from it (TrialRules, tested C#): a curriculum empty or malformed, a trial condition that cannot be built, a reward zone outside the sweep, and the optogenetics rules (CoenRigs.Opto OptoExperiment: the device against rig.yml and what opened at launch (ZapitRig), the lead, the outcome cap, with Zapit-Bonsai the bank the setup loaded (Zapit.Bank, ConnectOptoForTask's: hence after it), the laser limit and the ZapitTrigger pulse). A problem stops the workflow here, naming each, before the first trial.</Description>
               <Combinator xsi:type="ext:CheckTaskAtGo" />
             </Expression>
             <Expression xsi:type="rx:AsyncSubject">
@@ -230,7 +228,7 @@
       </Expression>
       <Expression xsi:type="GroupWorkflow">
         <Name>Audio</Name>
-        <Description>The dome's sounds, played by DomeHardware's speakers and mixer (OpenRigs.Audio SpeakerMixer: Speakers, rig.yml's speakers and filters loaded once at Start, and the mixer started no sooner than 3 s after Start, as a fault while the sound card boots can blue-screen the PC). At Go, each sound is laid out on every rig.yml speaker, each equalised with its filter, and stops the workflow if any would peak at -1 dBFS after equalisation: the pips (StimulusSoundBuffers, LayOutPips: pips.bin read at Start at sweep.json's rate, one 50 ms pip a buffer, both from Sweep) as stored (sweep.json's pipLevelDbfs), checked at the highest auditoryStimulus.initialLevelDbfs any condition can draw (TrialRules.MaxStimulusLevel), each pip then played at its trial's auditoryInitialLevelDbfs (PipBuffer); the reward tone (OpenRigs.Audio PlayRewardTone) at each rewarded trial's reward.tone.levelDbfs and the lab's penalty sound (PlayPenaltySound, in OpenRigs.Trials TrialOutcomeEffects) are made in TaskLogic. The background noise is the BackgroundNoise include's, after this group. TaskLogic sends the pips, the reward tone and the penalty sound to the mixer (StimulusSounds, RewardToneSounds, PenaltySounds), which plays them over each other.</Description>
+        <Description>The dome's sounds, played by DomeHardware's speakers and mixer (CoenRigs.Audio SpeakerMixer: Speakers, rig.yml's speakers and filters loaded once at Start, and the mixer started no sooner than 3 s after Start, as a fault while the sound card boots can blue-screen the PC). At Go, each sound is laid out on every rig.yml speaker, each equalised with its filter, and stops the workflow if any would peak at -1 dBFS after equalisation: the pips (StimulusSoundBuffers, LayOutPips: pips.bin read at Start at sweep.json's rate, one 50 ms pip a buffer, both from Sweep) as stored (sweep.json's pipLevelDbfs), checked at the highest auditoryStimulus.initialLevelDbfs any condition can draw (TrialRules.MaxStimulusLevel), each pip then played at its trial's auditoryInitialLevelDbfs (PipBuffer); the reward tone (CoenRigs.Blocks PlayRewardTone) at each rewarded trial's reward.tone.levelDbfs and the lab's penalty sound (PlayPenaltySound, in CoenRigs.Blocks TrialOutcomeEffects) are made in TaskLogic. The background noise is the BackgroundNoise include's, after this group. TaskLogic sends the pips, the reward tone and the penalty sound to the mixer (StimulusSounds, RewardToneSounds, PenaltySounds), which plays them over each other.</Description>
         <Workflow>
           <Nodes>
             <Expression xsi:type="SubscribeSubject">
@@ -296,18 +294,18 @@
           </Edges>
         </Workflow>
       </Expression>
-      <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Audio:BackgroundNoise.bonsai">
+      <Expression xsi:type="IncludeWorkflow" Path="CoenRigs.Audio:BackgroundNoise.bonsai">
         <Description>The background noise, the lab's one file, rig.yml's speakerArray.backgroundNoise (60 s of pink noise from 1.5 to 24 kHz, 32-bit float; white until 10 Dec 2026), equalised on every speaker as the stimuli are, at rig.yml's speakerArray.backgroundNoiseLevelDbfs from Ready (no task setting).</Description>
       </Expression>
       <Expression xsi:type="GroupWorkflow">
         <Name>Logging</Name>
-        <Description>Everything else written to the experiment folder (ExperimentLogs, before DomeHardware, makes the folder): ConditionedTaskLogsOpto (OpenRigs.Opto) writes Settings_Task (the task file as JSON), WorkflowData_Trials and each ZapitDaq event as an Events row (Event Zapit) through ConditionedTaskLogsZapitDaq, and Settings_Combinations (TrialRules.CombinationsJson) every combination the conditions built at Go, each a row the trial log's trialCombinationId names, with the values that vary, LogWorkflowData the task's own WorkflowData_StimulusState; each device logs itself; Rewards logs each reward (RewardDelivered) and each RewardValve piece its calibration file; ExperimentRecords, last but LiveView, takes the controller's events, records the Harp devices and writes the manifest.</Description>
+        <Description>Everything else written to the experiment folder (ExperimentLogs, before DomeHardware, makes the folder): ConditionedTaskLogsOpto (CoenRigs.Opto) writes Settings_Task (the task file as JSON), WorkflowData_Trials and each ZapitDaq event as an Events row (Event Zapit) through ConditionedTaskLogsZapitDaq, and Settings_Combinations (TrialRules.CombinationsJson) every combination the conditions built at Go, each a row the trial log's trialCombinationId names, with the values that vary, LogWorkflowData the task's own WorkflowData_StimulusState; each device logs itself; Rewards logs each reward (RewardDelivered) and each RewardValve piece its calibration file; ExperimentRecords, last but LiveView, takes the controller's events, records the Harp devices and writes the manifest.</Description>
         <Workflow>
           <Nodes>
             <Expression xsi:type="SubscribeSubject">
               <Name>StimulusStateRow</Name>
             </Expression>
-            <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Logging:LogWorkflowData.bonsai">
+            <Expression xsi:type="IncludeWorkflow" Path="CoenRigs.Logging:LogWorkflowData.bonsai">
               <Description>The task's own log, one file for the experiment once its folder exists: WorkflowData_StimulusState, row by row.</Description>
               <LogName>WorkflowData_StimulusState</LogName>
               <Selector />
@@ -322,7 +320,7 @@
                 <task:Formatting>Indented</task:Formatting>
               </Combinator>
             </Expression>
-            <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Opto:ConditionedTaskLogsOpto.bonsai" />
+            <Expression xsi:type="IncludeWorkflow" Path="CoenRigs.Opto:ConditionedTaskLogsOpto.bonsai" />
           </Nodes>
           <Edges>
             <Edge From="0" To="1" Label="Source1" />
@@ -333,7 +331,7 @@
       </Expression>
       <Expression xsi:type="GroupWorkflow">
         <Name>Status</Name>
-        <Description>The current trial's facts as metrics, named as WorkflowData_Trials's columns, at each trial's start: the shared ones (OpenRigs.Control ReportTrialMetrics: trialNumber, trialType, rewardOfferedUl, laserCondition); the curriculumStage, code-version, is TaskFile's; app-rig-control computes counts and performance from the trial rows.</Description>
+        <Description>The current trial's facts as metrics, named as WorkflowData_Trials's columns, at each trial's start: the shared ones (CoenRigs.Control ReportTrialMetrics: trialNumber, trialType, rewardOfferedUl, laserCondition); the curriculumStage, code-version, is TaskFile's; app-rig-control computes counts and performance from the trial rows.</Description>
         <Workflow>
           <Nodes>
             <Expression xsi:type="SubscribeSubject">
@@ -348,14 +346,14 @@
           </Edges>
         </Workflow>
       </Expression>
-      <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Devices:Rewards.bonsai" />
-      <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Devices:RewardValve.bonsai">
+      <Expression xsi:type="IncludeWorkflow" Path="CoenRigs.Devices:Rewards.bonsai" />
+      <Expression xsi:type="IncludeWorkflow" Path="CoenRigs.Devices:RewardValve.bonsai">
         <Name>RewardValve-Left</Name>
         <Board>BehaviorBoard-Main</Board>
         <BoardTriggerCalibratedPulseSubjectName>BehaviorBoard-Main.TriggerCalibratedPulse</BoardTriggerCalibratedPulseSubjectName>
         <BoardDataSubjectName>BehaviorBoard-Main.Data</BoardDataSubjectName>
       </Expression>
-      <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Devices:RewardValve.bonsai">
+      <Expression xsi:type="IncludeWorkflow" Path="CoenRigs.Devices:RewardValve.bonsai">
         <Name>RewardValve-Right</Name>
         <Board>BehaviorBoard-Main</Board>
         <BoardTriggerCalibratedPulseSubjectName>BehaviorBoard-Main.TriggerCalibratedPulse</BoardTriggerCalibratedPulseSubjectName>
@@ -363,7 +361,7 @@
       </Expression>
       <Expression xsi:type="GroupWorkflow">
         <Name>TaskLogic</Name>
-        <Description>The task in tested C# (src\TaskLogic\TrialLogic.cs, tests\Extensions.Tests) on lib-open-rigs' TrialLoop: once the experiment folder exists and the tones are loaded, TrialRules comes on the next Harp clock tick (OnNextTick); RunTrials draws each trial (TrialDraw) at the start of its interval (the last outcome, plus its timeout when penalised), has Zapit armed during it (Arm, once the last trigger line has fallen), starts it (Start, step 0: the interval's end less the lead, max(laserToStimulusSeconds, -spouts.stimulusToSpoutsInSeconds unless spouts.alwaysIn, 0), or later until the quiet waits hold, both spouts released), then runs it along the virtual track (VirtualTrack) with a pip every 50 ms from the lead after the trial start, all on the Harp clock (Timestamp), until the outcome. Its events (TrialEvents, each kind picked by PickTrialEvents) drive the hardware here: Start publishes the trial (Trial); OpenRigs.Opto OptoTrials, with a device only (optogenetics.device), gives the trial's condition to it at Arm (laser-off trials at 0 mW; ZapitDaq's Arm), raises the ZapitTrigger line at the Trigger, laserToStimulusSeconds before the first pip (after it if negative), stops the laser at the outcome or its cap and clears the line at TriggerOff; RunTrials stops the task if the device has not armed by the Trigger; each Update (a pip, after the outcome too until the StimulusOff, IStimulusAfterOutcome) plays the pip and sets the grating (GratingStates, which hides it at the StimulusOff, as StopStimulusSounds stops the pips); every spout move is SpoutCommands' over all the events, into LickSpoutStage.Commands; Outcome (OpenRigs.Trials TrialOutcomeEffects) writes the trial row, rewards (RewardRequests, the left valve) and plays the reward tone at the trial's level (PlayRewardTone) or plays the penalty sound at the trial's level (PlayPenaltySound) and the penalty flash (OpenRigs.Vision PlayPenaltyFlash, at its kind's penalty.&lt;kind&gt;.flash); TriggerOff comes once the laser's ramp-down has played after the outcome (the bank's). Zapit adds no time.</Description>
+        <Description>The task in tested C# (src\TaskLogic\TrialLogic.cs, tests\Extensions.Tests) on lib-coen-rigs' TrialLoop: once the experiment folder exists and the tones are loaded, TrialRules comes on the next Harp clock tick (OnNextTick); RunTrials draws each trial (TrialDraw) at the start of its interval (the last outcome, plus its timeout when penalised), has Zapit armed during it (Arm, once the last trigger line has fallen), starts it (Start, step 0: the interval's end less the lead, max(laserToStimulusSeconds, -spouts.stimulusToSpoutsInSeconds unless spouts.alwaysIn, 0), or later until the quiet waits hold, both spouts released), then runs it along the virtual track (VirtualTrack) with a pip every 50 ms from the lead after the trial start, all on the Harp clock (Timestamp), until the outcome. Its events (TrialEvents, each kind picked by PickTrialEvents) drive the hardware here: Start publishes the trial (Trial); CoenRigs.Opto OptoTrials, with a device only (optogenetics.device), gives the trial's condition to it at Arm (laser-off trials at 0 mW; ZapitDaq's Arm), raises the ZapitTrigger line at the Trigger, laserToStimulusSeconds before the first pip (after it if negative), stops the laser at the outcome or its cap and clears the line at TriggerOff; RunTrials stops the task if the device has not armed by the Trigger; each Update (a pip, after the outcome too until the StimulusOff, IStimulusAfterOutcome) plays the pip and sets the grating (GratingStates, which hides it at the StimulusOff, as StopStimulusSounds stops the pips); every spout move is SpoutCommands' over all the events, into LickSpoutStage.Commands; Outcome (CoenRigs.Blocks TrialOutcomeEffects) writes the trial row, rewards (RewardRequests, the left valve) and plays the reward tone at the trial's level (PlayRewardTone) or plays the penalty sound at the trial's level (PlayPenaltySound) and the penalty flash (CoenRigs.Blocks PlayPenaltyFlash, at its kind's penalty.&lt;kind&gt;.flash); TriggerOff comes once the laser's ramp-down has played after the outcome (the bank's). Zapit adds no time.</Description>
         <Workflow>
           <Nodes>
             <Expression xsi:type="MemberSelector">
@@ -380,7 +378,7 @@
             </Expression>
             <Expression xsi:type="Combinator">
               <Name>RunTrials</Name>
-              <Description>The trials (TrialRules, tested C#, run by lib-open-rigs' TrialLoop on the experiment's opto device, OpenRigs.Opto ZapitOpto) on the Harp clock: each drawn at its interval's start, the device armed during it (Arm), started at the interval's end less the lead or later until the quiet waits hold, then run along the virtual track with a pip every 50 ms until the outcome, reading ZapitDaq's events. Inputs: the rules, the clock, the wheel, the licks, ZapitDaq's events (Zapit.Events).</Description>
+              <Description>The trials (TrialRules, tested C#, run by lib-coen-rigs' TrialLoop on the experiment's opto device, CoenRigs.Opto ZapitOpto) on the Harp clock: each drawn at its interval's start, the device armed during it (Arm), started at the interval's end less the lead or later until the quiet waits hold, then run along the virtual track with a pip every 50 ms until the outcome, reading ZapitDaq's events. Inputs: the rules, the clock, the wheel, the licks, ZapitDaq's events (Zapit.Events).</Description>
               <Combinator xsi:type="ext:RunTrials" />
             </Expression>
             <Expression xsi:type="MulticastSubject">
@@ -389,8 +387,8 @@
             <Expression xsi:type="SubscribeSubject">
               <Name>Zapit.Events</Name>
             </Expression>
-            <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Opto:OptoTrials.bonsai">
-              <Description>The device's trials from TrialRules (OpenRigs.Opto OptoTrials, by the rules' OptoDevice; none with no device): with Zapit-Bonsai ZapitDaqTrials, each trial armed on ZapitDaq at Arm, the laser early-stopped at its outcome or LaserCap (the cap derived at Go, OptoExperiment.LaserCapSeconds, on the Harp clock); the ZapitTrigger line raised at each Trigger and cleared at each TriggerOff.</Description>
+            <Expression xsi:type="IncludeWorkflow" Path="CoenRigs.Opto:OptoTrials.bonsai">
+              <Description>The device's trials from TrialRules (CoenRigs.Opto OptoTrials, by the rules' OptoDevice; none with no device): with Zapit-Bonsai ZapitDaqTrials, each trial armed on ZapitDaq at Arm, the laser early-stopped at its outcome or LaserCap (the cap derived at Go, OptoExperiment.LaserCapSeconds, on the Harp clock); the ZapitTrigger line raised at each Trigger and cleared at each TriggerOff.</Description>
             </Expression>
             <Expression xsi:type="SubscribeSubject">
               <Name>TrialEvents</Name>
@@ -443,7 +441,7 @@
             <Expression xsi:type="MemberSelector">
               <Selector>Outcome</Selector>
             </Expression>
-            <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Trials:TrialOutcomeEffects.bonsai">
+            <Expression xsi:type="IncludeWorkflow" Path="CoenRigs.Blocks:TrialOutcomeEffects.bonsai">
               <Description>A rewarded outcome's reward into RewardRequests (the left valve) first, then each outcome's row into TrialRow, rewarded only when the valve's RewardDelivered came for it (RewardedAsDelivered), the penalty sound (PlayPenaltySound) when penalised, at its kind's level (penalty.incorrect.sound.levelDbfs, or on a miss penalty.noResponse's; none when mute); the outcome passed on.</Description>
             </Expression>
             <Expression xsi:type="rx:Condition">
@@ -464,7 +462,7 @@
                 </Edges>
               </Workflow>
             </Expression>
-            <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Audio:PlayRewardTone.bonsai">
+            <Expression xsi:type="IncludeWorkflow" Path="CoenRigs.Blocks:PlayRewardTone.bonsai">
               <Description>The reward tone at each rewarded outcome, at its trial's reward.tone.levelDbfs (RewardToneLevelDbfs; nothing when mute): sounds/reward_tone.bin laid out at Go on every speaker, equalised, at the highest level any condition can draw (RewardToneBuffer), into RewardToneSounds.</Description>
               <RewardToneFile>./sounds/reward_tone.bin</RewardToneFile>
             </Expression>
@@ -479,7 +477,7 @@
             <Expression xsi:type="Combinator">
               <Combinator xsi:type="rx:WithLatestFrom" />
             </Expression>
-            <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Logging:LogRngSeed.bonsai">
+            <Expression xsi:type="IncludeWorkflow" Path="CoenRigs.Logging:LogRngSeed.bonsai">
               <Description>The seed every draw of the experiment follows from (TrialRules.Seed: the task file's rngSeed, or one drawn at Go when it is null), logged once at trial 1's start.</Description>
             </Expression>
             <Expression xsi:type="SubscribeSubject">
@@ -499,7 +497,7 @@
             </Expression>
             <Expression xsi:type="Combinator">
               <Name>OnNextTick</Name>
-              <Description>The rules, once the experiment folder exists and the tones are loaded, stamped with the next Harp clock tick and given from the clock's thread (lib-open-rigs' OpenRigs.Core OnNextTick), with no lock held, so trial 1 runs as every later one does.</Description>
+              <Description>The rules, once the experiment folder exists and the tones are loaded, stamped with the next Harp clock tick and given from the clock's thread (lib-coen-rigs' CoenRigs.Core OnNextTick), with no lock held, so trial 1 runs as every later one does.</Description>
               <Combinator xsi:type="core:OnNextTick" />
             </Expression>
             <Expression xsi:type="SubscribeSubject">
@@ -522,7 +520,7 @@
             </Expression>
             <Expression xsi:type="Combinator">
               <Name>SpoutCommands</Name>
-              <Description>Every spout move from the trial events (OpenRigs.Trials SpoutCommands, the task's spouts block): with spouts.alwaysIn only each SpoutsIn cue's SpoutsIn, where Ready left the spouts, so the stage does not move; otherwise both out at trial 1's interval start, the left spout alone at each SpoutsIn cue (stimulusToSpoutsInSeconds from the first pip), the left alone at a reward else both out at the outcome, and both out at each SpoutsOut cue (spouts.rewardConsumptionSeconds into the next interval) unless the coming trial's are always in.</Description>
+              <Description>Every spout move from the trial events (CoenRigs.Trials SpoutCommands, the task's spouts block): with spouts.alwaysIn only each SpoutsIn cue's SpoutsIn, where Ready left the spouts, so the stage does not move; otherwise both out at trial 1's interval start, the left spout alone at each SpoutsIn cue (stimulusToSpoutsInSeconds from the first pip), the left alone at a reward else both out at the outcome, and both out at each SpoutsOut cue (spouts.rewardConsumptionSeconds into the next interval) unless the coming trial's are always in.</Description>
               <Combinator xsi:type="trl:SpoutCommands" />
             </Expression>
             <Expression xsi:type="MulticastSubject">
@@ -538,9 +536,9 @@
             </Expression>
             <Expression xsi:type="MulticastSubject">
               <Name>StopStimulusSounds</Name>
-              <Description>The pips stopped as the grating hides (OpenRigs.Audio SpeakerMixer: faded over 5 ms) at each StimulusOff: at the outcome, stimulus.responseToStimulusOffSeconds after it, or stimulus.durationSeconds after the first pip, whichever comes first.</Description>
+              <Description>The pips stopped as the grating hides (CoenRigs.Audio SpeakerMixer: faded over 5 ms) at each StimulusOff: at the outcome, stimulus.responseToStimulusOffSeconds after it, or stimulus.durationSeconds after the first pip, whichever comes first.</Description>
             </Expression>
-            <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Vision:PlayPenaltyFlash.bonsai">
+            <Expression xsi:type="IncludeWorkflow" Path="CoenRigs.Blocks:PlayPenaltyFlash.bonsai">
               <Description>The penalty flash at each penalised outcome whose kind's penalty.&lt;kind&gt;.flash.brightness is above 0 (penalty.incorrect, or on a miss penalty.noResponse): the whole projector field on DrawStimuli at that brightness, white the first half of each 1/rateHz cycle, for the penalty sound's length; its rules checked at Go (TrialRules.PenaltyFlashes); the outcome passed on.</Description>
             </Expression>
           </Nodes>
@@ -590,10 +588,10 @@
           </Edges>
         </Workflow>
       </Expression>
-      <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Logging:LabClockReady.bonsai">
-        <Description>The lab clock checked at Start (OpenRigs.Logging LabClockReady): a clock that disagrees with the lab's stops the workflow before Ready; it announces LabClockChecked, which ReadyGate waits for (WorkflowStages).</Description>
+      <Expression xsi:type="IncludeWorkflow" Path="CoenRigs.Logging:LabClockReady.bonsai">
+        <Description>The lab clock checked at Start (CoenRigs.Logging LabClockReady): a clock that disagrees with the lab's stops the workflow before Ready; it announces LabClockChecked, which ReadyGate waits for (WorkflowStages).</Description>
       </Expression>
-      <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Logging:ExperimentRecords.bonsai">
+      <Expression xsi:type="IncludeWorkflow" Path="CoenRigs.Blocks:ExperimentRecords.bonsai">
         <Description>The controller's events (LogControlEvents), every Harp device in rig.yml checked at Start and recorded (RecordHarpDevices: the Behavior board, the timestamp generator, both stepper drivers and both Lickety Splits), and manifest.json (ExperimentManifest: rig.yml, every file it names and this mouse's spout positions ({RigFiles}), schemas\trial-columns.yml and, for WorkflowData_StimulusState, schemas\stimulus-state-columns.yml (StreamColumns), and what the experiment must leave: a folder for each device in rig.yml, the Harp device records, the three settings files, WorkflowData (Trials, Events and StimulusState), with a device (OptogeneticsExperiment, ConnectOptoForTask's) Settings_ZapitConditions, with Zapit-Bonsai (Optogenetics) Camera-Zapit and the Zapit bank, sample and scanner fit settings, and with the laser enabled too (OptogeneticsLaserEnabled: rig.yml zapit.ceilingMw above 0) ZapitScanner, the accuracy and the laser curve settings, which only a beam makes). Last but LiveView, as it finds each device by the subjects published before it.</Description>
         <IngestScript />
         <ExpectedFiles>auto;harp;Settings/Settings_Rig_;Settings/Settings_Task_;Settings/Settings_Combinations_;Settings/Settings_Experiment_;WorkflowData/WorkflowData_Trials_;WorkflowData/WorkflowData_Events_;WorkflowData/WorkflowData_StimulusState_;Camera-Zapit/?Optogenetics;ZapitScanner/?OptogeneticsLaserEnabled;Settings/Settings_ZapitBank_?Optogenetics;Settings/Settings_ZapitSample_?Optogenetics;Settings/Settings_ZapitScannerFit_?Optogenetics;Settings/Settings_ZapitAccuracy_?OptogeneticsLaserEnabled;Settings/Settings_ZapitLaserCurve_?OptogeneticsLaserEnabled;Settings/Settings_ZapitConditions_?OptogeneticsExperiment</ExpectedFiles>
@@ -601,7 +599,7 @@
       </Expression>
       <Expression xsi:type="lv:StreamDevices">
         <Name>LiveView</Name>
-        <Description>Streams every device in this machine's rig.yml that the workflow publishes, over ZeroMQ, for the live view (OpenRigs.LiveView): data on TCP 5556, video on 5558, from Start, in ready mode too. The three cameras as Camera-Face/Pupil/Body.video, 5 JPEG frames a second at 320 x 240, and the Behavior board's encoder from BehaviorBoard-Main.Data, 10 a second; each rate and size can be changed in rig.yml under the device's liveView:. Also elapsed, seconds since the experiment folder appeared, and liveview, this workflow and its commit. Every message carries the rig and the session key, ready until the experiment folder exists. Last in the workflow, because it streams only subjects built before it. A port already in use stops the workflow at Start.</Description>
+        <Description>Streams every device in this machine's rig.yml that the workflow publishes, over ZeroMQ, for the live view (CoenRigs.LiveView): data on TCP 5556, video on 5558, from Start, in ready mode too. The three cameras as Camera-Face/Pupil/Body.video, 5 JPEG frames a second at 320 x 240, and the Behavior board's encoder from BehaviorBoard-Main.Data, 10 a second; each rate and size can be changed in rig.yml under the device's liveView:. Also elapsed, seconds since the experiment folder appeared, and liveview, this workflow and its commit. Every message carries the rig and the session key, ready until the experiment folder exists. Last in the workflow, because it streams only subjects built before it. A port already in use stops the workflow at Start.</Description>
         <lv:DataPort>5556</lv:DataPort>
         <lv:VideoPort>5558</lv:VideoPort>
       </Expression>

@@ -478,20 +478,20 @@ namespace UclOpenCoenDomeNavigationTask
 
 
     /// <summary>
-    /// Optogenetics (the lab's block, open_rigs.rigs.opto Optogenetics): device none or zapitBonsai (zapitMatlab a record label
+    /// Optogenetics (the lab's block, coen_rigs.opto Optogenetics): device none or zapitBonsai (zapitMatlab a record label
     ///only, OptoDevice), and the laser until the outcome only (LASER_ENDS). The laser starts at the trigger, laserToStimulusSeconds before the first tone
     ///pip (stimulus onset; after it if negative), and stops at the trial's outcome, or at a cap derived at Go (the longest
     ///stimulusToResponseWindowSeconds plus responseWindowSeconds plus laserToStimulusSeconds any weighted condition can draw, plus
     ///0.25 s), so a device needs a response window in every condition. The lead, ramp-down and laser-limit rules are the lib's
-    ///(OpenRigs.Opto OptoExperiment, open_rigs.rigs.opto optogenetics_problems).
+    ///(CoenRigs.Opto OptoExperiment, coen_rigs.opto optogenetics_problems).
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0, YamlDotNet v16.0.0.0)")]
-    [System.ComponentModel.DescriptionAttribute(@"Optogenetics (the lab's block, open_rigs.rigs.opto Optogenetics): device none or zapitBonsai (zapitMatlab a record label
+    [System.ComponentModel.DescriptionAttribute(@"Optogenetics (the lab's block, coen_rigs.opto Optogenetics): device none or zapitBonsai (zapitMatlab a record label
     only, OptoDevice), and the laser until the outcome only (LASER_ENDS). The laser starts at the trigger, laserToStimulusSeconds before the first tone
     pip (stimulus onset; after it if negative), and stops at the trial's outcome, or at a cap derived at Go (the longest
     stimulusToResponseWindowSeconds plus responseWindowSeconds plus laserToStimulusSeconds any weighted condition can draw, plus
     0.25 s), so a device needs a response window in every condition. The lead, ramp-down and laser-limit rules are the lib's
-    (OpenRigs.Opto OptoExperiment, open_rigs.rigs.opto optogenetics_problems).")]
+    (CoenRigs.Opto OptoExperiment, coen_rigs.opto optogenetics_problems).")]
     [Bonsai.WorkflowElementCategoryAttribute(Bonsai.ElementCategory.Source)]
     [Bonsai.CombinatorAttribute(MethodName="Generate")]
     public partial class OptogeneticsSettings
@@ -736,13 +736,13 @@ namespace UclOpenCoenDomeNavigationTask
 
 
     /// <summary>
-    /// What a penalised trial costs, by its kind (OpenRigs.Trials Penalties.For): incorrect (a wrong choice, a go/no-go
+    /// What a penalised trial costs, by its kind (CoenRigs.Trials Penalties.For): incorrect (a wrong choice, a go/no-go
     ///false alarm, a probe's tails) or noResponse (a miss), each its own full values, nothing inherited. noResponse null:
     ///misses are never penalised, and a task that penalises one refuses it at Go (check_misses). Which trials are penalised,
     ///and of which kind, is the task's.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0, YamlDotNet v16.0.0.0)")]
-    [System.ComponentModel.DescriptionAttribute(@"What a penalised trial costs, by its kind (OpenRigs.Trials Penalties.For): incorrect (a wrong choice, a go/no-go
+    [System.ComponentModel.DescriptionAttribute(@"What a penalised trial costs, by its kind (CoenRigs.Trials Penalties.For): incorrect (a wrong choice, a go/no-go
     false alarm, a probe's tails) or noResponse (a miss), each its own full values, nothing inherited. noResponse null:
     misses are never penalised, and a task that penalises one refuses it at Go (check_misses). Which trials are penalised,
     and of which kind, is the task's.")]
@@ -962,14 +962,14 @@ namespace UclOpenCoenDomeNavigationTask
 
 
     /// <summary>
-    /// The penalty flash (OpenRigs.Vision PlayPenaltyFlash, the same in every task with a projector): the whole projector
+    /// The penalty flash (CoenRigs.Blocks PlayPenaltyFlash, the same in every task with a projector): the whole projector
     ///field at brightness of full white, flashing at rateHz from the outcome for the penalty sound's length, which must fit in
-    ///the kind's timeout (checked at Go against the sound file, OpenRigs.Trials PenaltyFlashRules, the same rules).
+    ///the kind's timeout (checked at Go against the sound file, CoenRigs.Trials PenaltyFlashRules, the same rules).
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0, YamlDotNet v16.0.0.0)")]
-    [System.ComponentModel.DescriptionAttribute(@"The penalty flash (OpenRigs.Vision PlayPenaltyFlash, the same in every task with a projector): the whole projector
+    [System.ComponentModel.DescriptionAttribute(@"The penalty flash (CoenRigs.Blocks PlayPenaltyFlash, the same in every task with a projector): the whole projector
     field at brightness of full white, flashing at rateHz from the outcome for the penalty sound's length, which must fit in
-    the kind's timeout (checked at Go against the sound file, OpenRigs.Trials PenaltyFlashRules, the same rules).")]
+    the kind's timeout (checked at Go against the sound file, CoenRigs.Trials PenaltyFlashRules, the same rules).")]
     [Bonsai.WorkflowElementCategoryAttribute(Bonsai.ElementCategory.Source)]
     [Bonsai.CombinatorAttribute(MethodName="Generate")]
     public partial class PenaltyFlash
@@ -1065,13 +1065,13 @@ namespace UclOpenCoenDomeNavigationTask
 
 
     /// <summary>
-    /// The lab's penalty sound (OpenRigs.Audio PlayPenaltySound, the same in every task), on rig.yml's speakerArray.penaltySoundChannel alone,
+    /// The lab's penalty sound (CoenRigs.Blocks PlayPenaltySound, the same in every task), on rig.yml's speakerArray.penaltySoundChannel alone,
     ///equalised for that speaker, at each penalised trial's levelDbfs.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0, YamlDotNet v16.0.0.0)")]
-    [System.ComponentModel.DescriptionAttribute("The lab\'s penalty sound (OpenRigs.Audio PlayPenaltySound, the same in every task)" +
-        ", on rig.yml\'s speakerArray.penaltySoundChannel alone,\nequalised for that speake" +
-        "r, at each penalised trial\'s levelDbfs.")]
+    [System.ComponentModel.DescriptionAttribute("The lab\'s penalty sound (CoenRigs.Blocks PlayPenaltySound, the same in every task" +
+        "), on rig.yml\'s speakerArray.penaltySoundChannel alone,\nequalised for that speak" +
+        "er, at each penalised trial\'s levelDbfs.")]
     [Bonsai.WorkflowElementCategoryAttribute(Bonsai.ElementCategory.Source)]
     [Bonsai.CombinatorAttribute(MethodName="Generate")]
     public partial class PenaltySound
@@ -1141,12 +1141,12 @@ namespace UclOpenCoenDomeNavigationTask
 
     /// <summary>
     /// Reward delivery on the left spout's valve (the lab's reward block): the size, the large-reward trials and the reward
-    ///tone (src/sounds/reward_tone.bin, OpenRigs.Audio PlayRewardTone) at tone.levelDbfs, on every speaker.
+    ///tone (src/sounds/reward_tone.bin, CoenRigs.Blocks PlayRewardTone) at tone.levelDbfs, on every speaker.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0, YamlDotNet v16.0.0.0)")]
     [System.ComponentModel.DescriptionAttribute("Reward delivery on the left spout\'s valve (the lab\'s reward block): the size, the" +
-        " large-reward trials and the reward\ntone (src/sounds/reward_tone.bin, OpenRigs.A" +
-        "udio PlayRewardTone) at tone.levelDbfs, on every speaker.")]
+        " large-reward trials and the reward\ntone (src/sounds/reward_tone.bin, CoenRigs.B" +
+        "locks PlayRewardTone) at tone.levelDbfs, on every speaker.")]
     [Bonsai.WorkflowElementCategoryAttribute(Bonsai.ElementCategory.Source)]
     [Bonsai.CombinatorAttribute(MethodName="Generate")]
     public partial class Reward
@@ -1288,11 +1288,11 @@ namespace UclOpenCoenDomeNavigationTask
 
 
     /// <summary>
-    /// A task's reward tone, played at each rewarded trial's levelDbfs (OpenRigs.Audio PlayRewardTone): reward.tone.
+    /// A task's reward tone, played at each rewarded trial's levelDbfs (CoenRigs.Blocks PlayRewardTone): reward.tone.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0, YamlDotNet v16.0.0.0)")]
-    [System.ComponentModel.DescriptionAttribute("A task\'s reward tone, played at each rewarded trial\'s levelDbfs (OpenRigs.Audio P" +
-        "layRewardTone): reward.tone.")]
+    [System.ComponentModel.DescriptionAttribute("A task\'s reward tone, played at each rewarded trial\'s levelDbfs (CoenRigs.Blocks " +
+        "PlayRewardTone): reward.tone.")]
     [Bonsai.WorkflowElementCategoryAttribute(Bonsai.ElementCategory.Source)]
     [Bonsai.CombinatorAttribute(MethodName="Generate")]
     public partial class RewardTone
@@ -1361,7 +1361,7 @@ namespace UclOpenCoenDomeNavigationTask
 
 
     /// <summary>
-    /// The spouts (the lab's block, open_rigs.core.task Spouts; OpenRigs.Trials SpoutCommands): only the left spout counts.
+    /// The spouts (the lab's block, coen_rigs.core.task Spouts; CoenRigs.Trials SpoutCommands): only the left spout counts.
     ///Always in (this task's default): both spouts stay where Ready put them all experiment, as before the block. Otherwise the left
     ///spout alone comes in at the SpoutsIn cue, stimulusToSpoutsInSeconds from the first pip (negative: before it, the trial
     ///starting that much earlier; always in, no lead), stays in on a reward and goes out without one, and goes out
@@ -1370,7 +1370,7 @@ namespace UclOpenCoenDomeNavigationTask
     ///trial's lead, is in whole 50 ms steps (the pips' grid from the trial start).
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0, YamlDotNet v16.0.0.0)")]
-    [System.ComponentModel.DescriptionAttribute(@"The spouts (the lab's block, open_rigs.core.task Spouts; OpenRigs.Trials SpoutCommands): only the left spout counts.
+    [System.ComponentModel.DescriptionAttribute(@"The spouts (the lab's block, coen_rigs.core.task Spouts; CoenRigs.Trials SpoutCommands): only the left spout counts.
     Always in (this task's default): both spouts stay where Ready put them all experiment, as before the block. Otherwise the left
     spout alone comes in at the SpoutsIn cue, stimulusToSpoutsInSeconds from the first pip (negative: before it, the trial
     starting that much earlier; always in, no lead), stays in on a reward and goes out without one, and goes out
@@ -1494,13 +1494,13 @@ namespace UclOpenCoenDomeNavigationTask
 
 
     /// <summary>
-    /// When the tone and grating end (the lab's block, open_rigs.core.task StimulusTiming): durationSeconds from the first pip,
+    /// When the tone and grating end (the lab's block, coen_rigs.core.task StimulusTiming): durationSeconds from the first pip,
     ///or responseToStimulusOffSeconds after the outcome (on a miss, the response window's end or the track's end), whichever comes
     ///first; until then they go on following the wheel and the auto-progress after the outcome, held at the track's end. A cutoff
     ///trial's cut stimuli stay off. Logged as stimulusOffTime (the earlier of this and a cutoff where neither stimulus plays).
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0, YamlDotNet v16.0.0.0)")]
-    [System.ComponentModel.DescriptionAttribute(@"When the tone and grating end (the lab's block, open_rigs.core.task StimulusTiming): durationSeconds from the first pip,
+    [System.ComponentModel.DescriptionAttribute(@"When the tone and grating end (the lab's block, coen_rigs.core.task StimulusTiming): durationSeconds from the first pip,
     or responseToStimulusOffSeconds after the outcome (on a miss, the response window's end or the track's end), whichever comes
     first; until then they go on following the wheel and the auto-progress after the outcome, held at the track's end. A cutoff
     trial's cut stimuli stay off. Logged as stimulusOffTime (the earlier of this and a cutoff where neither stimulus plays).")]
@@ -1952,20 +1952,20 @@ namespace UclOpenCoenDomeNavigationTask
 
 
     /// <summary>
-    /// Timing of each trial. The inter-trial interval (open_rigs.core.task Iti) runs to this trial's first tone pip, with a
+    /// Timing of each trial. The inter-trial interval (coen_rigs.core.task Iti) runs to this trial's first tone pip, with a
     ///quiet mouse, from the last trial's outcome when rewarded (outcome, interval; the spouts out spouts.rewardConsumptionSeconds into it)
     ///or its outcome plus its penalty timeout when penalised (outcome, timeout, interval); trial 1: from the first clock tick after Go. The response window opens stimulusToResponseWindowSeconds
     ///after the first tone pip, licks before it not counted, and runs responseWindowSeconds from there; null: it never closes
     ///(optogenetics then refused, as the laser's cap is derived from it). The quiet waits count from the interval's start
-    ///(open_rigs.core.task LickQuietWait, WheelQuietWait).
+    ///(coen_rigs.core.task LickQuietWait, WheelQuietWait).
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCodeAttribute("Bonsai.Sgen", "0.9.0.0 (Newtonsoft.Json v13.0.0.0, YamlDotNet v16.0.0.0)")]
-    [System.ComponentModel.DescriptionAttribute(@"Timing of each trial. The inter-trial interval (open_rigs.core.task Iti) runs to this trial's first tone pip, with a
+    [System.ComponentModel.DescriptionAttribute(@"Timing of each trial. The inter-trial interval (coen_rigs.core.task Iti) runs to this trial's first tone pip, with a
     quiet mouse, from the last trial's outcome when rewarded (outcome, interval; the spouts out spouts.rewardConsumptionSeconds into it)
     or its outcome plus its penalty timeout when penalised (outcome, timeout, interval); trial 1: from the first clock tick after Go. The response window opens stimulusToResponseWindowSeconds
     after the first tone pip, licks before it not counted, and runs responseWindowSeconds from there; null: it never closes
     (optogenetics then refused, as the laser's cap is derived from it). The quiet waits count from the interval's start
-    (open_rigs.core.task LickQuietWait, WheelQuietWait).")]
+    (coen_rigs.core.task LickQuietWait, WheelQuietWait).")]
     [Bonsai.WorkflowElementCategoryAttribute(Bonsai.ElementCategory.Source)]
     [Bonsai.CombinatorAttribute(MethodName="Generate")]
     public partial class TrialStructure
@@ -2428,12 +2428,12 @@ namespace UclOpenCoenDomeNavigationTask
         }
     
         /// <summary>
-        /// What a penalised trial costs by its kind (open_rigs.core.task Penalty): incorrect, a trial ending outside the zone; noResponse, one out of time or track (a miss), which this task penalises, so never null
+        /// What a penalised trial costs by its kind (coen_rigs.core.task Penalty): incorrect, a trial ending outside the zone; noResponse, one out of time or track (a miss), which this task penalises, so never null
         /// </summary>
         [System.Xml.Serialization.XmlIgnoreAttribute()]
         [Newtonsoft.Json.JsonPropertyAttribute("penalty", Required=Newtonsoft.Json.Required.Always)]
         [YamlDotNet.Serialization.YamlMemberAttribute(Alias="penalty")]
-        [System.ComponentModel.DescriptionAttribute("What a penalised trial costs by its kind (open_rigs.core.task Penalty): incorrect" +
+        [System.ComponentModel.DescriptionAttribute("What a penalised trial costs by its kind (coen_rigs.core.task Penalty): incorrect" +
             ", a trial ending outside the zone; noResponse, one out of time or track (a miss)" +
             ", which this task penalises, so never null")]
         public Penalty Penalty

@@ -1,11 +1,11 @@
 # What each WorkflowData_Trials column this workflow writes means. ExperimentManifest (TrialColumns) copies
 # this file into every experiment's manifest.json at Start, so each experiment carries the meaning of its
-# own trial log; open_rigs.trial_log reads it from there.
+# own trial log; coen_rigs.trial_log reads it from there.
 #
 # Each column: type (int, double, bool or string), and where they apply values (the strings it may hold),
 # unit, description (what it is), and note (this task's detail); copyOf, a task
 # path (dotted) the column copies from the trial's Settings_Combinations row (else Settings_Task), and nanWhen {column,
-# equals}, the rows where it is NaN instead, which open_rigs.trial_log checks on every load. The names and types must also be in the lab's
+# equals}, the rows where it is NaN instead, which coen_rigs.trial_log checks on every load. The names and types must also be in the lab's
 # Data Dictionary (K:\config\data-dictionary.json, edited on app-rig-control's Lab Names page): app-rig-control checks
 # both before it launches the workflow.
 #
@@ -13,7 +13,7 @@
 # unit (itiSeconds, rewardOfferedUl); never a stored latency. Every distance is in track cm.
 #
 # The first 29 columns, harpTime to autoReward, are the lab's shared block, its core with the quietWait, optogenetics,
-# conditions, stimulus and autoReward blocks, defined once in lib-open-rigs open_rigs.rigs.trials: coen-dome-decision-making and
+# conditions, stimulus and autoReward blocks, defined once in lib-coen-rigs coen_rigs.trials.trials: coen-dome-decision-making and
 # coen-dome-navigation list them in this order with these types, units and descriptions, word for word
 # (tests/test_trial_columns.py holds both), so one analysis reads both tasks.
 # trialType and outcome are described per task, and which trials are rewarded and penalised in those columns' notes. This task's own columns follow.
@@ -27,7 +27,7 @@
 harpTime:
   type: double
   unit: s
-  description: Harp time the row was complete, when the outcome was known (outcomeTime). The lab's time column, first in every log (lib-open-rigs specs/logging.md, section 4); a trial's moments are read from their own columns.
+  description: Harp time the row was complete, when the outcome was known (outcomeTime). The lab's time column, first in every log (lib-coen-rigs specs/logging.md, section 4); a trial's moments are read from their own columns.
 trialNumber:
   type: int
   description: The trial's number in the experiment, from 1.
@@ -51,7 +51,7 @@ itiSeconds:
 quietWaitSeconds:
   type: double
   unit: s
-  description: How long the quiet waits (lickQuietSeconds, wheelQuietSeconds and wheelQuietCm; OpenRigs.Core QuietWait) held this trial's start past the end of its interval less the lead; 0 with the waits off or a quiet mouse.
+  description: How long the quiet waits (lickQuietSeconds, wheelQuietSeconds and wheelQuietCm; CoenRigs.Core QuietWait) held this trial's start past the end of its interval less the lead; 0 with the waits off or a quiet mouse.
 trialStartTime:
   type: double
   unit: s
@@ -65,7 +65,7 @@ stimulusOnsetTime:
 stimulusOffTime:
   type: double
   unit: s
-  description: "Harp time the workflow commanded the stimulus off (OpenRigs.Trials StimulusTiming): the earlier of stimulusOnsetTime plus stimulus.durationSeconds and outcomeTime plus stimulus.responseToStimulusOffSeconds (unless null), at the first tick at or after it; known at the outcome, so logged in the row although it may come later. NaN if the stimulus never came on, or in a task whose stimulus the trial loop does not time. A task that ends it sooner itself says so (its note)."
+  description: "Harp time the workflow commanded the stimulus off (CoenRigs.Trials StimulusTiming): the earlier of stimulusOnsetTime plus stimulus.durationSeconds and outcomeTime plus stimulus.responseToStimulusOffSeconds (unless null), at the first tick at or after it; known at the outcome, so logged in the row although it may come later. NaN if the stimulus never came on, or in a task whose stimulus the trial loop does not time. A task that ends it sooner itself says so (its note)."
   note: "Off at the outcome by default (stimulus.responseToStimulusOffSeconds 0); with a later off the tone and grating go on following the wheel and the auto-progress after the outcome, held at the track's end, until then. Earlier on a cutoff trial that leaves neither the tone nor the grating playing (stimulusCutoff, auditoryCutoffPositionCm and visualCutoffPositionCm): the 50 ms pip step at which neither played any more, so the row logs the earlier of the two."
 outcomeTime:
   type: double
@@ -87,7 +87,7 @@ penaltyTimeoutSeconds:
   description: 'The timeout after this trial when it was penalised, else 0: the trial''s penalty.incorrect.timeoutSeconds, or on a miss its penalty.noResponse.timeoutSeconds. The next interval starts after it (itiStartTime).'
 penaltyFlashBrightness:
   type: double
-  description: 'The brightness of the penalty flash after this trial when it was penalised, else 0: the trial''s penalty.incorrect.flash.brightness, or on a miss its penalty.noResponse.flash.brightness, 0 to 1 of the projector''s full white after gamma correction; 0 when no flash played. A flash covers the whole projector field at its kind''s flash.rateHz (white the first half of each cycle) from the outcome for the penalty sound''s length (OpenRigs.Vision PlayPenaltyFlash).'
+  description: 'The brightness of the penalty flash after this trial when it was penalised, else 0: the trial''s penalty.incorrect.flash.brightness, or on a miss its penalty.noResponse.flash.brightness, 0 to 1 of the projector''s full white after gamma correction; 0 when no flash played. A flash covers the whole projector field at its kind''s flash.rateHz (white the first half of each cycle) from the outcome for the penalty sound''s length (CoenRigs.Blocks PlayPenaltyFlash).'
 penalised:
   type: bool
   description: 'True when the trial was penalised: the timeout (penaltyTimeoutSeconds) and the penalty sound at the trial''s penalty.incorrect.sound.levelDbfs, or on a miss its penalty.noResponse.sound.levelDbfs (none when mute), followed its outcome. Which trials are penalised, and which are misses, is the task''s (its note).'
@@ -126,7 +126,7 @@ visualInitialContrast:
 visualPhaseRad:
   type: double
   unit: rad
-  description: The grating's phase, drawn uniformly from 0 to 2 pi for every trial from the seeded stream (OpenRigs.Trials ConditionedTrial).
+  description: The grating's phase, drawn uniformly from 0 to 2 pi for every trial from the seeded stream (CoenRigs.Trials ConditionedTrial).
 auditoryInitialLevelDbfs:
   type: double
   unit: dBFS

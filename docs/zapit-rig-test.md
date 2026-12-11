@@ -35,4 +35,4 @@ Laser trials reach the set power; laser-off trials stay dark; at every offset th
 
 ## If Bonsai dies mid-experiment
 
-Close the shutter. Stopped or killed mid-trial, the trigger line (and the masking LEDs) goes low on its own once its pulse width in rig.yml has passed (15 s on the BLUE-OPTO rigs): the board runs it in pulse mode (lib-open-rigs #16).
+Close the shutter. Stopped or killed mid-trial, the trigger line (and the masking LEDs) goes low on its own once its pulse width in rig.yml has passed (15 s on the BLUE-OPTO rigs): the board runs it in pulse mode (lib-coen-rigs #16).

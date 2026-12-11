@@ -11,7 +11,7 @@ made with the tone files (`uv run generate-waveforms`), not the task file's. Eve
 level in rig.yml (speakerArray.backgroundNoiseLevelDbfs). The pips are stored at sweep.json's pipLevelDbfs.
 
 What a trial shows and offers is its trial condition's combination: a condition may set any field but the experiment fields
-(x-experiment-fields, EXPERIMENT_FIELDS). Every other value is a list of at least one entry (LIST_FIELDS, open_rigs.core.task
+(x-experiment-fields, EXPERIMENT_FIELDS). Every other value is a list of at least one entry (LIST_FIELDS, coen_rigs.core.task
 Many), named in the singular, and expands into its combinations, one entry each; the draw reads every value per trial from the
 trial's combination (its row of Settings_Combinations the trialCombinationId column). Its trialType, derived from its values
 (TRIAL_TYPES), names it and drives nothing."""
@@ -22,9 +22,9 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Annotated, Literal
 
-# Integers are int: open_rigs' Int carries its own range, which drops a Field's ge or gt.
-from open_rigs.core.base import Bool, Double, String
-from open_rigs.core.task import (
+# Integers are int: coen_rigs' Int carries its own range, which drops a Field's ge or gt.
+from coen_rigs.core.base import Bool, Double, String
+from coen_rigs.core.task import (
     MAX_REWARD_UL,
     Iti,
     LickQuietWait,
@@ -41,12 +41,12 @@ from open_rigs.core.task import (
     level_dbfs,
     single,
 )
-from open_rigs.core.task import (
+from coen_rigs.core.task import (
     Reward as LabReward,
 )
-from open_rigs.rigs import conditioned_task as ct
-from open_rigs.rigs.conditioned_task import ALL_SPEAKERS, SoundAzimuth
-from open_rigs.rigs.opto import LaserEndMode, Optogenetics
+from coen_rigs.trials import conditioned_task as ct
+from coen_rigs.trials.conditioned_task import ALL_SPEAKERS, SoundAzimuth
+from coen_rigs.opto import LaserEndMode, Optogenetics
 from pydantic import ConfigDict, Field, model_validator
 
 from ucl_open_coen_dome_navigation import __semver__
@@ -74,12 +74,12 @@ def min_outcome_to_iti(task: dict) -> float:
 
 
 class TrialStructure(Iti, ResponseWindow, LickQuietWait, WheelQuietWait):
-    """Timing of each trial. The inter-trial interval (open_rigs.core.task Iti) runs to this trial's first tone pip, with a
+    """Timing of each trial. The inter-trial interval (coen_rigs.core.task Iti) runs to this trial's first tone pip, with a
     quiet mouse, from the last trial's outcome when rewarded (outcome, interval; the spouts out spouts.rewardConsumptionSeconds into it)
     or its outcome plus its penalty timeout when penalised (outcome, timeout, interval); trial 1: from the first clock tick after Go. The response window opens stimulusToResponseWindowSeconds
     after the first tone pip, licks before it not counted, and runs responseWindowSeconds from there; null: it never closes
     (optogenetics then refused, as the laser's cap is derived from it). The quiet waits count from the interval's start
-    (open_rigs.core.task LickQuietWait, WheelQuietWait)."""
+    (coen_rigs.core.task LickQuietWait, WheelQuietWait)."""
 
     stimulus_to_response_window_seconds: Many[Annotated[Double, Field(ge=0)]] = Field(
         default=[0.0],
@@ -148,7 +148,7 @@ class StimulusCutoff(TaskBlock):
 
 
 class SpoutsSettings(Spouts):
-    """The spouts (the lab's block, open_rigs.core.task Spouts; OpenRigs.Trials SpoutCommands): only the left spout counts.
+    """The spouts (the lab's block, coen_rigs.core.task Spouts; CoenRigs.Trials SpoutCommands): only the left spout counts.
     Always in (this task's default): both spouts stay where Ready put them all experiment, as before the block. Otherwise the left
     spout alone comes in at the SpoutsIn cue, stimulusToSpoutsInSeconds from the first pip (negative: before it, the trial
     starting that much earlier; always in, no lead), stays in on a reward and goes out without one, and goes out
@@ -170,7 +170,7 @@ class SpoutsSettings(Spouts):
 
 
 class Stimulus(StimulusTiming):
-    """When the tone and grating end (the lab's block, open_rigs.core.task StimulusTiming): durationSeconds from the first pip,
+    """When the tone and grating end (the lab's block, coen_rigs.core.task StimulusTiming): durationSeconds from the first pip,
     or responseToStimulusOffSeconds after the outcome (on a miss, the response window's end or the track's end), whichever comes
     first; until then they go on following the wheel and the auto-progress after the outcome, held at the track's end. A cutoff
     trial's cut stimuli stay off. Logged as stimulusOffTime (the earlier of this and a cutoff where neither stimulus plays)."""
@@ -192,12 +192,12 @@ class OptoDevice(StrEnum):
 
 
 class OptogeneticsSettings(Optogenetics):
-    """Optogenetics (the lab's block, open_rigs.rigs.opto Optogenetics): device none or zapitBonsai (zapitMatlab a record label
+    """Optogenetics (the lab's block, coen_rigs.opto Optogenetics): device none or zapitBonsai (zapitMatlab a record label
     only, OptoDevice), and the laser until the outcome only (LASER_ENDS). The laser starts at the trigger, laserToStimulusSeconds before the first tone
     pip (stimulus onset; after it if negative), and stops at the trial's outcome, or at a cap derived at Go (the longest
     stimulusToResponseWindowSeconds plus responseWindowSeconds plus laserToStimulusSeconds any weighted condition can draw, plus
     0.25 s), so a device needs a response window in every condition. The lead, ramp-down and laser-limit rules are the lib's
-    (OpenRigs.Opto OptoExperiment, open_rigs.rigs.opto optogenetics_problems)."""
+    (CoenRigs.Opto OptoExperiment, coen_rigs.opto optogenetics_problems)."""
 
     LASER_ENDS = (LaserEndMode.OUTCOME,)
 
@@ -219,7 +219,7 @@ _COMMON = ct.COMMON_EXPERIMENT_FIELDS
 EXPERIMENT_FIELDS = dict(_COMMON)
 
 
-# Where one setting limits another (the schema's x-rules, JSON Schema over dotted paths; open_rigs.rigs.conditions
+# Where one setting limits another (the schema's x-rules, JSON Schema over dotted paths; coen_rigs.core.conditions
 # evaluates them), as coen-dome-decision-making's. No corridor setting limits another, so its rules only say what goes unread.
 RULES = (
     {"if": ct.if_({"visualStimulus.initialContrast": {"items": {"const": 0}}}), "unused": ["visualStimulus.initialSpatialFrequencyCpd", "visualStimulus.trackEndSpatialFrequencyCpd"],
@@ -247,7 +247,7 @@ TRIAL_TYPES = (
     {"trialType": "auditory", "if": ct.if_({"auditoryStimulus.initialLevelDbfs": ct.SOUNDING})},
     {"trialType": "neutral"},
 )
-# What some weighted condition must draw (the schema's x-required-conditions; open_rigs.rigs.conditions.required_problems):
+# What some weighted condition must draw (the schema's x-required-conditions; coen_rigs.core.conditions.required_problems):
 # nothing, as the corridor has no target.
 REQUIRED_CONDITIONS = ()
 
@@ -274,7 +274,7 @@ class Curriculum(ct.Curriculum):
 
 class Reward(LabReward):
     """Reward delivery on the left spout's valve (the lab's reward block): the size, the large-reward trials and the reward
-    tone (src/sounds/reward_tone.bin, OpenRigs.Audio PlayRewardTone) at tone.levelDbfs, on every speaker."""
+    tone (src/sounds/reward_tone.bin, CoenRigs.Blocks PlayRewardTone) at tone.levelDbfs, on every speaker."""
 
 
 class UclOpenCoenDomeNavigationTaskParameters(TaskParameters, ct.ConditionedTask):
@@ -310,7 +310,7 @@ class UclOpenCoenDomeNavigationTaskParameters(TaskParameters, ct.ConditionedTask
         default=[1.0], description="Probability that a trial is an auto-reward trial, rewarded on reaching the zone's floor without a lick; 0: never, 1: every trial"
     )
     penalty: Penalty = Field(
-        description="What a penalised trial costs by its kind (open_rigs.core.task Penalty): incorrect, a trial ending outside the zone; noResponse, one out of time or track (a miss), which this task penalises, so never null"
+        description="What a penalised trial costs by its kind (coen_rigs.core.task Penalty): incorrect, a trial ending outside the zone; noResponse, one out of time or track (a miss), which this task penalises, so never null"
     )
     optogenetics: OptogeneticsSettings = Field(description="Optogenetics: the device (none or zapitBonsai) and the laser until the outcome")
     spouts: SpoutsSettings = Field(
@@ -345,7 +345,7 @@ class UclOpenCoenDomeNavigationTaskParameters(TaskParameters, ct.ConditionedTask
 
     @model_validator(mode="after")
     def _spouts_and_stimulus_fit(self):
-        # TrialLogic.cs TrialDraw.Check's same rules (OpenRigs.Trials Spouts.Problems, StimulusTiming.Problems and
+        # TrialLogic.cs TrialDraw.Check's same rules (CoenRigs.Trials Spouts.Problems, StimulusTiming.Problems and
         # Penalties.Problems): a lick counts from the response window's opening, the soonest outcome; a miss is penalised.
         s, spouts, stimulus = self.trial_structure, self.spouts, self.stimulus
         self.penalty.check_misses(True)
@@ -362,10 +362,10 @@ class UclOpenCoenDomeNavigationTaskParameters(TaskParameters, ct.ConditionedTask
 
     @classmethod
     def between_trials(cls, tasks: list[dict], context: dict | None = None) -> None:
-        """TrialLogic.cs TrialDraw.CheckTask's rules across the weighted combinations (OpenRigs.Trials StimulusTiming
+        """TrialLogic.cs TrialDraw.CheckTask's rules across the weighted combinations (CoenRigs.Trials StimulusTiming
         BetweenTrialsProblems): each stimulus off before the soonest next stimulus, its durationSeconds past its soonest outcome
         (stimulusToResponseWindowSeconds) and the longest responseToStimulusOffSeconds each within the shortest outcome to next
-        interval (min_outcome_to_iti over every combination) plus the shortest itiMinSeconds; and (OpenRigs.Trials Spouts
+        interval (min_outcome_to_iti over every combination) plus the shortest itiMinSeconds; and (CoenRigs.Trials Spouts
         BetweenTrialsProblems) the longest spouts.rewardConsumptionSeconds plus the spouts' longest lead before the first pip
         (a negative stimulusToSpoutsInSeconds where the spouts are not always in) at most the shortest itiMinSeconds. Each
         combination's list fields hold its one entry."""
@@ -393,7 +393,7 @@ class UclOpenCoenDomeNavigationTaskParameters(TaskParameters, ct.ConditionedTask
         return self
 
 
-# The list fields, every task value but the experiment fields, one entry of which each trial draws (open_rigs.rigs.conditions.pick_lists).
+# The list fields, every task value but the experiment fields, one entry of which each trial draws (coen_rigs.core.conditions.pick_lists).
 LIST_FIELDS = UclOpenCoenDomeNavigationTaskParameters.list_fields()
 
 

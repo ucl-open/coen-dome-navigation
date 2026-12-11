@@ -1,25 +1,25 @@
 using Bonsai;
-using OpenRigs.Core;
-using OpenRigs.Trials;
-using OpenRigs.Opto;
-using OpenRigs.Devices;
-using OpenRigs.Zapit;
+using CoenRigs.Core;
+using CoenRigs.Devices;
+using CoenRigs.Trials;
+using CoenRigs.Opto;
+using CoenRigs.Zapit;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.IO;
 using System.Reactive.Linq;
-using OpenRigs.Devices.Rigs;
+using CoenRigs.Rigs;
 using UclOpenCoenDomeNavigationTask;
 using YamlDotNet.RepresentationModel;
-using BuiltTrialCondition = OpenRigs.Trials.BuiltTrialCondition<UclOpenCoenDomeNavigationTask.UclOpenCoenDomeNavigationTaskParameters>;
-using OptoDevice = OpenRigs.Opto.OptoDevice;
+using BuiltTrialCondition = CoenRigs.Trials.BuiltTrialCondition<UclOpenCoenDomeNavigationTask.UclOpenCoenDomeNavigationTaskParameters>;
+using OptoDevice = CoenRigs.Trials.OptoDevice;
 // stimulusCutoff.stimulus's entries (Bonsai.Sgen names the entry enum Stimulus2, Stimulus being the stimulus block's class).
 using CutoffStimulus = UclOpenCoenDomeNavigationTask.Stimulus2;
 
 // The task in tested C#: each trial's draw, its timing and its run along the virtual track, as the rules
-// lib-open-rigs' TrialLoop runs on the Harp clock (RunTrials). main.bonsai drives the hardware from the loop's events;
+// lib-coen-rigs' TrialLoop runs on the Harp clock (RunTrials). main.bonsai drives the hardware from the loop's events;
 // tests\Extensions.Tests runs the same loop and rules on stand-in clocks.
 
 /// <summary>
@@ -51,7 +51,7 @@ public class VirtualTrack
     public bool AtEnd { get { return Position >= length; } }
 }
 
-/// <summary>One trial as drawn: the lab's conditioned trial (lib-open-rigs ConditionedTrial, the trial log's shared columns) and
+/// <summary>One trial as drawn: the lab's conditioned trial (lib-coen-rigs ConditionedTrial, the trial log's shared columns) and
 /// this task's own draws; every other value the rules read from its combination (values), each task value a list whose one
 /// entry the combination holds ([0]).</summary>
 public class Trial : ConditionedTrial, ISpoutTrial
@@ -76,10 +76,10 @@ public class Trial : ConditionedTrial, ISpoutTrial
     public double WheelGain { get { return values.Track.WheelGain[0]; } }
 }
 
-/// <summary>A trial's outcome (lib-open-rigs' TrialOutcome): its row, the reward at the left valve, the penalty sound at the
+/// <summary>A trial's outcome (lib-coen-rigs' TrialOutcome): its row, the reward at the left valve, the penalty sound at the
 /// trial's level and its flash (PlayPenaltyFlash), the timeout before the next interval, and the
 /// reward tone's level (PlayRewardTone).</summary>
-public class TrialOutcome : OpenRigs.Trials.TrialOutcome<TrialRow>
+public class TrialOutcome : CoenRigs.Trials.TrialOutcome<TrialRow>
 {
     public TrialOutcome(TrialRow row, double penaltyLevelDbfs, double penaltyFlashRateHz, double rewardToneLevelDbfs) : base(row, "left", penaltyLevelDbfs, penaltyFlashRateHz)
     {
@@ -91,12 +91,12 @@ public class TrialOutcome : OpenRigs.Trials.TrialOutcome<TrialRow>
 }
 
 /// <summary>
-/// This task's rules for lib-open-rigs' TrialLoop, with everything fixed for the experiment that the trials are
+/// This task's rules for lib-coen-rigs' TrialLoop, with everything fixed for the experiment that the trials are
 /// drawn from and run on. The loop times each trial: its interval from the last outcome plus its timeout when penalised
-/// (trial 1 from the first clock tick), the experiment's opto device (optogenetics.device; OpenRigs.Opto OptoExperiment)
+/// (trial 1 from the first clock tick), the experiment's opto device (optogenetics.device; CoenRigs.Opto OptoExperiment)
 /// armed during it once the last trial's trigger line has fallen, the trial start (step 0) at the interval's end less the lead, max(laserToStimulusSeconds,
 /// -spouts.stimulusToSpoutsInSeconds unless alwaysIn, 0), or later until the quiet waits hold, the SpoutsIn cue stimulusToSpoutsInSeconds
-/// from the first pip and the SpoutsOut cue spouts.rewardConsumptionSeconds into the next interval (OpenRigs.Trials Spouts), the
+/// from the first pip and the SpoutsOut cue spouts.rewardConsumptionSeconds into the next interval (CoenRigs.Trials Spouts), the
 /// trigger laserToStimulusSeconds before the first pip, the first pip the lead after the start, and the StimulusOff
 /// (StimulusTiming: the stimulus block). These rules run the trial along the virtual track: a pip every 50 ms on the trial
 /// start's grid, the left spout's licks from the first pip, the end of the track, and the outcome; after the outcome, until
@@ -135,27 +135,27 @@ public class TrialRules : ITrialRules<Trial, StimulusFrame, TrialOutcome>, IStim
     /// <summary>The stage as code-version (S03A-k7f2) from the task file's curriculum, which the check has found well formed.</summary>
     public string CurriculumStage { get { return task.Curriculum.Code + "-" + task.Curriculum.Version; } }
 
-    /// <summary>The highest tone the task's conditions can draw (OpenRigs.Trials MaxSoundLevel.Of), for the pips' peak check (LayOutPips).</summary>
+    /// <summary>The highest tone the task's conditions can draw (CoenRigs.Trials MaxSoundLevel.Of), for the pips' peak check (LayOutPips).</summary>
     public MaxSoundLevel MaxStimulusLevel { get { return MaxSoundLevel.Of(draw.Conditions, t => t.AuditoryStimulus.InitialLevelDbfs[0]); } }
 
     /// <summary>The highest penalty.incorrect.sound.levelDbfs or penalty.noResponse.sound.levelDbfs any condition can draw (NaN:
     /// every one mute), PlayPenaltySound's buffer level.</summary>
     public double MaxPenaltyLevelDbfs { get { return MaxSoundLevel.Of(draw.Conditions, t => t.Penalty.Incorrect.Sound.LevelDbfs[0], t => t.Penalty.NoResponse == null ? null : t.Penalty.NoResponse.Sound.LevelDbfs[0]).LevelDbfs; } }
 
-    /// <summary>The penalty flashes the weighted conditions can draw (OpenRigs.Trials PenaltyFlashRules), checked at Go by
+    /// <summary>The penalty flashes the weighted conditions can draw (CoenRigs.Trials PenaltyFlashRules), checked at Go by
     /// PlayPenaltyFlash against the penalty sound's length.</summary>
     public PenaltyFlashRules PenaltyFlashes { get { return PenaltyFlashRules.Of(draw.Conditions, t => Cost(t.Penalty.Incorrect), t => Cost(t.Penalty.NoResponse)); } }
 
     /// <summary>The highest reward.tone.levelDbfs any condition can draw (NaN: every one mute), PlayRewardTone's buffer level.</summary>
     public double MaxRewardToneLevelDbfs { get { return MaxSoundLevel.Of(draw.Conditions, t => t.Reward.Tone.LevelDbfs[0]).LevelDbfs; } }
 
-    // One penalty kind's cost in a combination (OpenRigs.Trials Penalties.Of); null for a null kind.
+    // One penalty kind's cost in a combination (CoenRigs.Trials Penalties.Of); null for a null kind.
     static ResolvedPenalty Cost(PenaltyCost kind)
     {
         return kind == null ? null : Penalties.Of(kind.TimeoutSeconds[0], kind.Sound.LevelDbfs[0], kind.Flash.Brightness[0], kind.Flash.RateHz[0]);
     }
 
-    /// <summary>Settings_Combinations' text (OpenRigs.Trials TrialConditions.CombinationsJson): every combination built at Go, each a row the trial
+    /// <summary>Settings_Combinations' text (CoenRigs.Trials TrialConditions.CombinationsJson): every combination built at Go, each a row the trial
     /// log's trialCombinationId names; logged by ConditionedTaskLogs in the Logging group.</summary>
     public string CombinationsJson { get { return TrialConditions.CombinationsJson(task, draw.Conditions, TrialDraw.Schema); } }
 
@@ -346,7 +346,7 @@ public class TrialRules : ITrialRules<Trial, StimulusFrame, TrialOutcome>, IStim
         // What a penalised trial costs by its kind, resolved once for the row's timeout and flash and the sound's level: a trial
         // that ran out (a miss) penalty.noResponse's, else penalty.incorrect's (Go refuses noResponse null: misses are penalised).
         var cost = ranOut ? Cost(p.Penalty.NoResponse) : Cost(p.Penalty.Incorrect);
-        // The shared block (trialNumber, the times, rewardOfferedUl, rewarded, the penalty, the laser) is lib-open-rigs';
+        // The shared block (trialNumber, the times, rewardOfferedUl, rewarded, the penalty, the laser) is lib-coen-rigs';
         // the conditions, stimulus and autoReward blocks are the trial's (ConditionedTrial). Distances in track cm.
         var row = SharedTrialColumns.Fill(new TrialRow
         {
@@ -382,7 +382,7 @@ public class TrialDraw
     /// <summary>What the draw reads from the task schema (TaskSchema, generated).</summary>
     public static readonly ConditionsSchema Schema = new ConditionsSchema(TaskSchema.ExperimentFields, TaskSchema.ListFields, TaskSchema.MaxCombinations, TaskSchema.TrialTypes);
 
-    /// <summary>Each trial condition as drawn (OpenRigs.Trials TrialConditions.Build, the Python build's rule): its set and
+    /// <summary>Each trial condition as drawn (CoenRigs.Trials TrialConditions.Build, the Python build's rule): its set and
     /// pairs over the task's text, every combination read back, each combination's Id its row in Settings_Combinations. Adds a
     /// problem for each condition that cannot be built, and returns null then.</summary>
     public static List<BuiltTrialCondition> BuildConditions(string taskText, UclOpenCoenDomeNavigationTaskParameters task, List<string> problems)
@@ -399,7 +399,7 @@ public class TrialDraw
     /// <summary>The seed the random stream started from: the task's rngSeed, or one drawn when it is null.</summary>
     public int Seed { get; private set; }
 
-    /// <summary>The experiment's optogenetics (OpenRigs.Opto OptoExperiment): the device, the lead, the laser until the outcome
+    /// <summary>The experiment's optogenetics (CoenRigs.Opto OptoExperiment): the device, the lead, the laser until the outcome
     /// capped at the longest trigger to response window's close plus 0.25 s, the limits, and each trial's draw.</summary>
     public OptoExperiment Opto { get; private set; }
 
@@ -471,7 +471,7 @@ public class TrialDraw
         return 0;
     }
 
-    // A sound's levelDbfs: a number of dBFS RMS from -120 to -1, or mute (OpenRigs.Trials SoundLevels; task.py SoundLevelDbfs).
+    // A sound's levelDbfs: a number of dBFS RMS from -120 to -1, or mute (CoenRigs.Trials SoundLevels; task.py SoundLevelDbfs).
     static void Level(List<string> problems, string name, object value)
     {
         double level;
@@ -523,7 +523,7 @@ public class TrialDraw
         var structure = task.TrialStructure;
         var trackBlock = task.Track;
         number("track.lengthCm", trackBlock.LengthCm, true);
-        // The quiet waits, the lab's one check each (OpenRigs.Core QuietWait: finite, 0 or more, at most 10 s and 20 cm): a long
+        // The quiet waits, the lab's one check each (CoenRigs.Core QuietWait: finite, 0 or more, at most 10 s and 20 cm): a long
         // wait and a licking mouse would hold the trial start with no message.
         foreach (var v in structure.LickQuietSeconds) foreach (var p in QuietWait.LickProblems(v)) problems.Add("trialStructure." + p);
         number("track.wheelGain", trackBlock.WheelGain, true);
@@ -577,7 +577,7 @@ public class TrialDraw
             return;
         }
         // Between fields, on one combination's values (or a task whose values are single): the lab's blocks by their one C#
-        // check each (OpenRigs.Core TaskBlocks, QuietWait), the spouts and the stimulus off (OpenRigs.Trials Spouts.Problems,
+        // check each (CoenRigs.Trials TaskBlocks, QuietWait), the spouts and the stimulus off (CoenRigs.Trials Spouts.Problems,
         // StimulusTiming.Problems; task.py's same): a positive stimulusToSpoutsInSeconds at most the response window's opening;
         // the stimulus off before the soonest next one (its soonest outcome the response window's opening, then the shortest
         // penalty timeout, 0 where a reward can come, and itiMinSeconds).
@@ -653,7 +653,7 @@ public class TrialDraw
 }
 
 [Combinator]
-[Description("Reads the task file's text into the task (OpenRigs.Core TaskYaml.Read): as DeserializeFromYaml, but a trial condition's set values keep their YAML types (numbers, bools), so Settings_Task logs them as such.")]
+[Description("Reads the task file's text into the task (CoenRigs.Core TaskYaml.Read): as DeserializeFromYaml, but a trial condition's set values keep their YAML types (numbers, bools), so Settings_Task logs them as such.")]
 [WorkflowElementCategory(ElementCategory.Transform)]
 public class ReadTask
 {
@@ -664,11 +664,11 @@ public class ReadTask
 }
 
 [Combinator]
-[Description("Checks the task at Go and makes the rules the trials are drawn from and run by. Inputs: (the task file's text, TaskText; rig.yml; sweep), Zapit's bank (Zapit.Bank) and ZapitRig (a value when ZapitDaq opened at launch); the task is read as ReadTask reads it and its conditions built over the text as written; rig.yml's speakerArray places initialAzimuthDeg's nearest speaker. Stops the workflow on a task whose curriculum is empty or malformed, a trial condition that cannot be built (its set and pairs over the task's values, every combination), a reward zone outside the track's tones or the optogenetics rules (OpenRigs.Opto OptoExperiment: the device against the rig and what opened at launch, the lead, the outcome cap, the bank, the laser limit and the ZapitTrigger pulse width, at most 65535 ms).")]
+[Description("Checks the task at Go and makes the rules the trials are drawn from and run by. Inputs: (the task file's text, TaskText; rig.yml; sweep), Zapit's bank (Zapit.Bank) and ZapitRig (a value when ZapitDaq opened at launch); the task is read as ReadTask reads it and its conditions built over the text as written; rig.yml's speakerArray places initialAzimuthDeg's nearest speaker. Stops the workflow on a task whose curriculum is empty or malformed, a trial condition that cannot be built (its set and pairs over the task's values, every combination), a reward zone outside the track's tones or the optogenetics rules (CoenRigs.Opto OptoExperiment: the device against the rig and what opened at launch, the lead, the outcome cap, the bank, the laser limit and the ZapitTrigger pulse width, at most 65535 ms).")]
 [WorkflowElementCategory(ElementCategory.Transform)]
 public class CheckTaskAtGo
 {
-    public IObservable<TrialRules> Process(IObservable<Tuple<string, LabRig, Sweep>> source, IObservable<ZapitBank> bank, IObservable<OpenRigs.Devices.Rigs.Zapit> zapitRig)
+    public IObservable<TrialRules> Process(IObservable<Tuple<string, LabRig, Sweep>> source, IObservable<ZapitBank> bank, IObservable<CoenRigs.Rigs.ZapitRig> zapitRig)
     {
         // The bank as loaded at Go, null when none was (a rig without Zapit-Bonsai never loads one). Zapit.Bank is a
         // BehaviorSubject, subscribed first, so its last bank is in hand before the task text comes, once. ZapitRig is an
@@ -680,7 +680,7 @@ public class CheckTaskAtGo
 }
 
 [Combinator]
-[Description("Runs the trials (lib-open-rigs TrialLoop) by the task's rules on the experiment's opto device (OpenRigs.Opto ZapitOpto, on ZapitDaq's events). Inputs: the rules, the Harp clock in seconds, the wheel in cm, the left and right lick states, ZapitDaq's events (Zapit.Events). The right spout is not the task's answer, but a lick on it holds the trial start, as the left's does.")]
+[Description("Runs the trials (lib-coen-rigs TrialLoop) by the task's rules on the experiment's opto device (CoenRigs.Opto ZapitOpto, on ZapitDaq's events). Inputs: the rules, the Harp clock in seconds, the wheel in cm, the left and right lick states, ZapitDaq's events (Zapit.Events). The right spout is not the task's answer, but a lick on it holds the trial start, as the left's does.")]
 [WorkflowElementCategory(ElementCategory.Combinator)]
 public class RunTrials
 {

@@ -1,8 +1,7 @@
 ﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenCV.Net;
-using OpenRigs.Audio;
-using OpenRigs.Devices.Zapit;
-using OpenRigs.Trials;
+using CoenRigs.Audio;
+using CoenRigs.Trials;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -12,7 +11,7 @@ using System.Runtime.CompilerServices;
 using UclOpenCoenDomeNavigationTask;
 using YamlDotNet.Serialization;
 
-// The speakers' filters are loaded and checked by OpenRigs.Audio (its own tests); these cover the pips laid out on them.
+// The speakers' filters are loaded and checked by CoenRigs.Audio (its own tests); these cover the pips laid out on them.
 [TestClass]
 public class PipSetTests
 {

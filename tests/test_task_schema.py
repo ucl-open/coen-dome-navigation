@@ -9,13 +9,13 @@ import numpy as np
 import pydantic
 import pytest
 import yaml
-from open_rigs.rigs import check_task
-from open_rigs.rigs import conditioned_task as ct
-from open_rigs.rigs.conditioned_task import MAX_WEIGHT_SUM, experiment_field
-from open_rigs.rigs.conditions import MAX_COMBINATIONS, flatten, unused_paths
+from coen_rigs.trials import check_task
+from coen_rigs.trials import conditioned_task as ct
+from coen_rigs.trials.conditioned_task import MAX_WEIGHT_SUM, experiment_field
+from coen_rigs.core.conditions import MAX_COMBINATIONS, flatten, unused_paths
 
 from ucl_open_coen_dome_navigation import waveforms
-from open_rigs.rigs.opto import BankTiming, LaserEndMode, optogenetics_problems, trigger_pulse_width_ms
+from coen_rigs.opto import BankTiming, LaserEndMode, optogenetics_problems, trigger_pulse_width_ms
 
 from ucl_open_coen_dome_navigation.task import (
     LIST_FIELDS,
@@ -182,7 +182,7 @@ def test_a_stored_trial_type_is_refused():
 
 
 def test_the_rules_say_what_goes_unread():
-    # The corridor's rules only say what goes unread (open_rigs.rigs.conditions evaluates them).
+    # The corridor's rules only say what goes unread (coen_rigs.core.conditions evaluates them).
     values = UclOpenCoenDomeNavigationTaskParameters.model_validate(task()["taskParameters"]).model_dump(by_alias=True, mode="json")
     values["visualStimulus"]["initialContrast"] = [0, 0]
     values.update(autoRewardProbability=[0.5])
@@ -287,7 +287,7 @@ def test_the_committed_task_schema_cs_is_the_schema_s():
 
 
 def test_weights_may_add_to_the_draw_s_int_and_no_more():
-    # Go refuses the same sum (OpenRigs.Trials TrialConditions.Build's int.MaxValue): 2147 conditions at the cap and one of 483647 make it exactly.
+    # Go refuses the same sum (CoenRigs.Trials TrialConditions.Build's int.MaxValue): 2147 conditions at the cap and one of 483647 make it exactly.
     assert MAX_WEIGHT_SUM == 2**31 - 1
     params = task()["taskParameters"]
     params["trialConditions"] = [{"weight": 1000000}] * 2147 + [{"weight": 483647}]
@@ -357,7 +357,7 @@ def test_the_sweep_s_frequencies_are_the_c_sharp_sweep_s():
 
 
 def test_the_penalty_sound_is_the_lab_s():
-    # The penalty sound is OpenRigs.Audio's (PenaltySoundBuffer), so the task file names no file and
+    # The penalty sound is CoenRigs.Audio's (PenaltySoundBuffer), so the task file names no file and
     # waveforms.py makes none; it plays at levelDbfs (mute: none), with no enabled switch. Each kind has its own full
     # values (nothing inherited), the flash off.
     penalty = task()["taskParameters"]["penalty"]
@@ -428,12 +428,12 @@ def test_a_zapit_matlab_record_loads_through_the_task_model_as_it_ran():
 
 
 def test_a_zapit_matlab_task_file_is_never_launched():
-    # Rig Control's model check at each edit and Launch (open_rigs.rigs.check_task) and the opto rules refuse it in so many words.
+    # Rig Control's model check at each edit and Launch (coen_rigs.trials.check_task) and the opto rules refuse it in so many words.
     assert check_task.problems(UclOpenCoenDomeNavigationTaskParameters, _matlab_record()) == [RETIRED]
     assert optogenetics_problems(_matlab_record(), []) == [RETIRED]
 
 def test_the_optogenetics_block_has_the_lab_s_names():
-    # The lab's block (open_rigs.rigs.opto Optogenetics): laserDurationSeconds null under outcome (in the file, as Bonsai reads a
+    # The lab's block (coen_rigs.opto Optogenetics): laserDurationSeconds null under outcome (in the file, as Bonsai reads a
     # missing list as empty), no cap (derived at Go), no old switch.
     names = ["device", "zapitConditionsPath", "laserPowerMw", "laserOnProbability", "laserToStimulusSeconds", "trialsBeforeLaser", "laserEnd", "laserDurationSeconds"]
     assert list(task()["taskParameters"]["optogenetics"]) == names
@@ -514,7 +514,7 @@ def test_a_12_s_stage_with_zapit_bonsai_passes_go_s_opto_rules(stage, ramp_down,
     [("trialStructure", "itiMaxSeconds", [math.inf]), ("stimulusCutoff", "trackFraction", [math.nan]), ("optogenetics", "laserToStimulusSeconds", [math.inf])],
 )
 def test_the_task_s_own_blocks_refuse_inf_and_nan(block, key, value):
-    # Each is a lib-open-rigs TaskBlock (allow_inf_nan off), as the lab's blocks are.
+    # Each is a lib-coen-rigs TaskBlock (allow_inf_nan off), as the lab's blocks are.
     doc = task()
     doc["taskParameters"][block][key] = value
     with pytest.raises(pydantic.ValidationError, match="finite number"):
@@ -543,9 +543,9 @@ def test_the_default_cut_point_is_the_track_s_end():
 
 @pytest.mark.parametrize("key, value, pair", [("lickQuietSeconds", [10.5], None), ("wheelQuietSeconds", [10.5], ("wheelQuietCm", [1])), ("wheelQuietCm", [20.5], ("wheelQuietSeconds", [1]))])
 def test_a_quiet_wait_above_its_maximum_is_refused(key, value, pair):
-    # A long wait and a licking mouse would hold the trial start with no message. The caps are the lab's (open_rigs.core.task
+    # A long wait and a licking mouse would hold the trial start with no message. The caps are the lab's (coen_rigs.core.task
     # LickQuietWait and WheelQuietWait, both in trialStructure); TrialLogic.cs refuses them at Go too, through
-    # OpenRigs.Core QuietWait.LickProblems and WheelProblems.
+    # CoenRigs.Core QuietWait.LickProblems and WheelProblems.
     doc = task()
     row = doc["taskParameters"]["trialStructure"]
     row[key] = value
@@ -591,10 +591,10 @@ def test_a_malformed_curriculum_is_refused_by_the_model_and_the_schema(key, bad)
 
 
 def test_a_reward_over_the_cap_is_refused():
-    # lib-open-rigs' MAX_REWARD_UL, RewardValve's MaxRewardUl.
+    # lib-coen-rigs' MAX_REWARD_UL, RewardValve's MaxRewardUl.
     import copy
 
-    from open_rigs.core.task import MAX_REWARD_UL
+    from coen_rigs.core.task import MAX_REWARD_UL
 
     from ucl_open_coen_dome_navigation.task import UclOpenCoenDomeNavigationTaskParameters
 
@@ -610,7 +610,7 @@ def test_a_reward_over_the_cap_is_refused():
 def test_a_large_reward_over_the_cap_is_refused():
     # sizeUl x largeMultiplier is what a large-reward trial asks the valve for: over MAX_REWARD_UL (20 ul) it is refused,
     # unless largeProbability is 0 and no trial is a large one.
-    from open_rigs.core.task import MAX_REWARD_UL
+    from coen_rigs.core.task import MAX_REWARD_UL
 
     assert MAX_REWARD_UL == 20
     params = task()["taskParameters"]
@@ -625,8 +625,8 @@ def test_a_large_reward_over_the_cap_is_refused():
     with pytest.raises(pydantic.ValidationError, match="greater than 1"):
         UclOpenCoenDomeNavigationTaskParameters.model_validate(params)
 
-# The optogenetics rules, the lib's (open_rigs.rigs.opto): laserToStimulusSeconds in whole steps up to 0.2 s, a response window
-# for the laser's derived cap, the ramp-down and the laser limit; OpenRigs.Opto OptoExperiment checks the same at Go.
+# The optogenetics rules, the lib's (coen_rigs.opto): laserToStimulusSeconds in whole steps up to 0.2 s, a response window
+# for the laser's derived cap, the ramp-down and the laser limit; CoenRigs.Opto OptoExperiment checks the same at Go.
 
 PARAMS = yaml.safe_load(TASK.read_text(encoding="utf-8"))["taskParameters"]
 TRIAL_LOGIC = (ROOT / "src" / "TaskLogic" / "TrialLogic.cs").read_text(encoding="utf-8-sig")
@@ -675,7 +675,7 @@ def test_a_trigger_past_the_response_window_is_refused():
 def test_the_conditions_file_s_ramp_down_given_as_context_must_end_before_the_next_trigger():
     # On the rig check_task passes the file's largest ramp-down; without it Go decides. The shipped values (itiMin 2.5, lead 0.1)
     # hold the line at most 2.5 - 0.1 - 0.2 s past the laser's end.
-    from open_rigs.components.zapit import RAMP_DOWN_CONTEXT
+    from coen_rigs.components.zapit import RAMP_DOWN_CONTEXT
     params([12], context={RAMP_DOWN_CONTEXT: 0.25})
     with pytest.raises(pydantic.ValidationError, match="Zapit ramp-down"):
         params([12], context={RAMP_DOWN_CONTEXT: 2.25})
@@ -684,7 +684,7 @@ def test_the_conditions_file_s_ramp_down_given_as_context_must_end_before_the_ne
 
 def test_navigation_s_12_s_stages_pass_the_one_laser_rule():
     # The plan's section 3: the outcome cap (12.35 s) within the trial end plus itiMin less the device's overhead.
-    from open_rigs.components.zapit import RAMP_DOWN_CONTEXT
+    from coen_rigs.components.zapit import RAMP_DOWN_CONTEXT
     assert params([12], context={RAMP_DOWN_CONTEXT: 0.25}).optogenetics.device == OptoDevice.ZAPIT_BONSAI
 
 
@@ -717,7 +717,7 @@ def test_laser_power_is_required_with_a_device_and_above_0():
 
 
 def test_trial_logic_cs_leaves_the_opto_rules_to_the_lib():
-    # The lead, cap, ramp-down and laser-limit rules are OpenRigs.Opto OptoExperiment's; TrialLogic.cs keeps only the pip step.
+    # The lead, cap, ramp-down and laser-limit rules are CoenRigs.Opto OptoExperiment's; TrialLogic.cs keeps only the pip step.
     assert float(re.search(r"const double StepSeconds = ([\d.]+);", TRIAL_LOGIC).group(1)) == STEP_SECONDS
     assert "OptoExperiment.Create(" in TRIAL_LOGIC
     for gone in ("LaserCapMarginSeconds", "MaxLeadSeconds", "UnlimitedWindowTriggerAfterSeconds", "ZapitTrial.Draw(", "ZapitTrial.LeadProblem("):
@@ -738,7 +738,7 @@ def test_the_laser_cap_and_trigger_hold_are_not_task_settings():
     (("auditoryStimulus",), "initialLevelDbfs", -121), (("auditoryStimulus",), "initialLevelDbfs", "loud"),
     (("trialConditions", 0), "weight", -1)])
 def test_the_bounds_hold_with_the_lab_s_types(where, key, value):
-    # The task model's types are decision-making's (Double, Bool, String; int, as open_rigs' Int drops a ge).
+    # The task model's types are decision-making's (Double, Bool, String; int, as coen_rigs' Int drops a ge).
     data = task()["taskParameters"]
     block = data
     for step in where:
@@ -798,7 +798,7 @@ def test_every_sound_s_level_is_a_condition_s_and_the_plan_s_values():
 
 
 def test_the_pips_level_is_measured_by_the_lab_s_rule():
-    # sweep.json's pipLevelDbfs is the pips' level by OpenRigs.Audio SoundLevel's rule: the RMS outside runs of exactly-zero
+    # sweep.json's pipLevelDbfs is the pips' level by CoenRigs.Audio SoundLevel's rule: the RMS outside runs of exactly-zero
     # samples at least 1 ms long (a lone zero counts), to 0.01 dB; the pips have no such run, so it is their RMS, -58.1.
     assert waveforms.sweep()["pipLevelDbfs"] == json.loads((WAVES / "sweep.json").read_text(encoding="utf-8"))["pipLevelDbfs"] == -58.1
     on = np.full(480, 0.5)
@@ -808,7 +808,7 @@ def test_the_pips_level_is_measured_by_the_lab_s_rule():
 
 
 def test_the_spouts_stay_in_by_default_and_come_in_by_the_first_pip():
-    # The lab's spouts block (open_rigs.core.task Spouts): the file keeps them always in, as before the block (no lead then),
+    # The lab's spouts block (coen_rigs.core.task Spouts): the file keeps them always in, as before the block (no lead then),
     # with the left spout in 0.5 s before the first pip when they move; a file without the block is always in with no lead.
     params = task()["taskParameters"]
     assert params["spouts"] == {"alwaysIn": [True], "stimulusToSpoutsInSeconds": [-0.5], "rewardConsumptionSeconds": [1.5]}
