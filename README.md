@@ -32,7 +32,7 @@ The lab's trial optogenetics (lib-open-rigs' `OpenRigs.Opto`, the same block, Go
 | `config\task-abstract-corridor.yml` | The task file app-rig-control copies at launch and again at Go with the form's edits, read at Go |
 | `schemas\trial-columns.yml` | What each `WorkflowData_Trials` column means |
 | `src\sounds` | The tone pips and reward tone (float32 `.bin`), each one channel; each pip in `pips.bin` stored at `sweep.json`'s `pipLevelDbfs` and played at its trial's `auditoryStimulus.initialLevelDbfs` (the penalty sound is the lab's, from `OpenRigs.Audio`; the background noise the lab's one file, rig.yml's `speakerArray.backgroundNoise`), and `sweep.json`, the sweep they were made for and their rate (48 kHz), which must be rig.yml's `speakerArray.device.sampleRate` (the workflow stops at Start, naming both, if not); made by `uv run generate-waveforms` and committed |
-| `src\ucl_open_coen_dome_navigation` | The task model (`regenerate-schemas` makes `src\DataSchemas` and its C#; the rig model is lib-open-rigs' `open_rigs.rigs.lab_rig`, its C# OpenRigs.Devices' and its template open-rigs' `rigs\rig-template.yml`), waveforms, stage suggestion |
+| `src\ucl_open_coen_dome_navigation` | The task model (`regenerate-schemas` makes `src\DataSchemas` and its C#; the rig model is lib-open-rigs' `open_rigs.rigs.lab_rig`, its C# `OpenRigs.Devices.Rigs` and its template open-rigs' `rigs\rig-template.yml`), waveforms, stage suggestion |
 | `local_packages` | The lab's OpenRigs packages from `Coen-Lab/lib-open-rigs`; never edited here |
 
 ## Shared Blocks
