@@ -33,7 +33,7 @@ public class PipSetTests
             speakers += "    " + s.Item1 + ":\n      position: {azimuth: " + s.Item2 + ", elevation: 15.0, radius: 1.0}\n      channel: " + s.Item3 + "\n      filter: calibration/sym.json\n";
         }
         File.WriteAllText(Path.Combine(rig, "rig.yml"), "speakerArray:\n  device:\n    sampleRate: 48000\n    channelCount: 4\n  speakers:\n" + speakers +
-            "  syncChannel: 3\n  penaltySoundChannel: 1\n  backgroundNoise: ../shared/sounds/background_noise.wav\n  penaltySound: ../shared/sounds/penalty_tone.wav\n");
+            "  syncChannel: 3\n  penaltySoundChannel: 1\n  backgroundNoise: ../shared/sounds/background_noise.wav\n  backgroundNoiseLevelDbfs: -50\n  penaltySound: ../shared/sounds/penalty_tone.wav\n");
     }
 
     [TestCleanup]
