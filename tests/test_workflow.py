@@ -231,7 +231,7 @@ def test_the_pips_and_the_reward_tone_play_equalised_on_every_speaker():
 
 
 def test_the_background_noise_is_the_shared_include():
-    # OpenRigs.Audio's BackgroundNoise: the noise unequalised on every speaker
+    # OpenRigs.Audio's BackgroundNoise: the noise equalised on every speaker
     # from Ready. The noise is the lab's one file, rig.yml's
     # speakerArray.backgroundNoise (on the server's config\shared): the include takes no file and the repo keeps none (the lint).
     assert lint.background_noise_problems(WORKFLOW) == []
