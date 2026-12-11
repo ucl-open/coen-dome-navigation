@@ -297,7 +297,7 @@
         </Workflow>
       </Expression>
       <Expression xsi:type="IncludeWorkflow" Path="OpenRigs.Audio:BackgroundNoise.bonsai">
-        <Description>The background noise, the lab's one file, rig.yml's speakerArray.backgroundNoise (60 s of pink noise from 1.5 to 24 kHz, 32-bit float; white until 10 Dec 2026), equalised on every speaker as the stimuli are, at the lab's -50 dBFS RMS from Ready (no task setting).</Description>
+        <Description>The background noise, the lab's one file, rig.yml's speakerArray.backgroundNoise (60 s of pink noise from 1.5 to 24 kHz, 32-bit float; white until 10 Dec 2026), equalised on every speaker as the stimuli are, at rig.yml's speakerArray.backgroundNoiseLevelDbfs from Ready (no task setting).</Description>
       </Expression>
       <Expression xsi:type="GroupWorkflow">
         <Name>Logging</Name>
