@@ -8,7 +8,7 @@ timing, track the track, reward the reward and its tone, penalty each penalised 
 and flash, and rngSeed seeds every draw. The sweep is src/sounds/sweep.json's,
 made with the tone files (`uv run generate-waveforms`), not the task file's. Every sound plays at a level in dBFS RMS
 (auditoryStimulus, reward.tone and each penalty kind's sound), each a condition-level value; the background noise is the lab's, at its
-constant level (open_rigs.core.task BACKGROUND_LEVEL_DBFS). The pips are stored at sweep.json's pipLevelDbfs.
+level in rig.yml (speakerArray.backgroundNoiseLevelDbfs). The pips are stored at sweep.json's pipLevelDbfs.
 
 What a trial shows and offers is its trial condition's combination: a condition may set any field but the experiment fields
 (x-experiment-fields, EXPERIMENT_FIELDS), and every list field (LIST_FIELDS: the initial contrasts, the initial azimuths, the track lengths and

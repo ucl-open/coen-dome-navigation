@@ -37,7 +37,7 @@ taskParameters:
     initialSpatialFrequencyCpd: 0.03
     trackEndSpatialFrequencyCpd: 0.3
   # Every sound plays at a level in dBFS RMS of the sound as stored, before equalisation (lib-open-rigs OpenRigs.Audio
-  # SoundLevel); mute plays nothing. Each is condition-level; the background noise is the lab's constant, -60. The sweep is src\sounds\sweep.json's, made with the tone files (generate-waveforms).
+  # SoundLevel); mute plays nothing. Each is condition-level; the background noise's level is rig.yml's speakerArray.backgroundNoiseLevelDbfs, not a task setting. The sweep is src\sounds\sweep.json's, made with the tone files (generate-waveforms).
   auditoryStimulus:           # the tone sweep's pips
     initialLevelDbfs: -45     # dBFS RMS; mute: no tone
     initialElevationDeg: 0    # the elevation the nearest speaker is found at
