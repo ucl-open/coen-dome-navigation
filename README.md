@@ -80,12 +80,11 @@ The dome's hardware, logging and reward come from the lab's library (lib-coen-ri
 ## Checks
 
 ```
-uv run pytest
-dotnet test tests\Extensions.Tests
 powershell -NoProfile -File scripts\check-workflow.ps1
+uv run pytest
 ```
 
-`check-workflow.ps1` needs `.bonsai\Setup.ps1` run once (Bonsai and its packages).
+`check-workflow.ps1` needs `.bonsai\Setup.ps1` run once (Bonsai and its packages). It restores the tests' packages from the sources `.bonsai\NuGet.config` lists and runs `tests\Extensions.Tests`; a bare `dotnet test` restores only from the machine's NuGet cache and fails (NU1101) where that lacks a package.
 
 ## Data
 
