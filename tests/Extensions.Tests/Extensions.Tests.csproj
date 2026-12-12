@@ -13,8 +13,8 @@
     <PackageReference Include="MSTest.TestAdapter" Version="3.8.3" />
     <PackageReference Include="MSTest.TestFramework" Version="3.8.3" />
     <!-- The Zapit bank the tests load, the same package the workflow runs -->
-    <PackageReference Include="CoenRigs.Zapit" Version="1.1.0" />
-    <PackageReference Include="CoenRigs.Opto" Version="1.1.0" />
+    <PackageReference Include="CoenRigs.Zapit" Version="1.2.0" />
+    <PackageReference Include="CoenRigs.Opto" Version="1.2.0" />
   </ItemGroup>
 
   <ItemGroup>
