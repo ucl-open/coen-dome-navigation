@@ -128,3 +128,4 @@ taskParameters:
     - none
     trackFraction:
     - 1.0
+  syncSquareFlipDivisor: 1

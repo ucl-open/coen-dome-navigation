@@ -227,13 +227,84 @@ public class GratingStates
     {
         return Observable.Defer(() =>
         {
-            GratingState last = null;
-            return source.Select(e =>
+            GratingState lastPip = null;
+            return source.Select(e => Next(e, ref lastPip)).Where(g => g != null);
+        });
+    }
+
+    /// <summary>The grating's state an event sets, or null for none: a pip's (kept as lastPip), or at a StimulusOff the last
+    /// pip's at opacity 0.</summary>
+    internal static GratingState Next(TrialEvent<Trial, StimulusFrame, TrialOutcome> e, ref GratingState lastPip)
+    {
+        if (e.Kind == TrialEventKind.Update) return lastPip = e.Update.Grating;
+        if (e.Kind == TrialEventKind.StimulusOff && lastPip != null) return new GratingState { SpatialFrequencyCpd = lastPip.SpatialFrequencyCpd, Opacity = 0, Contrast = lastPip.Contrast, PhaseRad = lastPip.PhaseRad };
+        return null;
+    }
+
+    /// <summary>Whether two states draw the same image: both hidden (opacity 0, whatever else they hold), or all four equal.
+    /// Null is the grating before any state, hidden (Display's Opacity 0).</summary>
+    internal static bool SameImage(GratingState a, GratingState b)
+    {
+        var aHidden = a == null || a.Opacity == 0;
+        var bHidden = b == null || b.Opacity == 0;
+        if (aHidden || bHidden) return aHidden && bHidden;
+        return a.SpatialFrequencyCpd == b.SpatialFrequencyCpd && a.Opacity == b.Opacity && a.Contrast == b.Contrast && a.PhaseRad == b.PhaseRad;
+    }
+}
+
+/// <summary>A WorkflowData_SyncSquare row: the photodiode square at trial 1's interval start (frame 0, black), then at each
+/// change of the rendered corridor frame; its columns are schemas\sync-square-columns.yml's.</summary>
+public class SyncSquareRow
+{
+    public int trialNumber;
+    public int frameNumber;       // the frame changes so far in the experiment; 0, the state before the first
+    public bool syncSquareWhite;  // the square from this frame on: white, or black
+}
+
+[Combinator]
+[Description("The photodiode square from the trial events (the SyncSquare subject, logged as WorkflowData_SyncSquare): black at trial 1's interval start (frame 0), then a row at each change of the rendered corridor frame, the grating's state (GratingStates) at the end of a Harp tick drawing a different image from the one before it (a hidden grating is one image, whatever its other values), stamped with that tick; the square flips black and white on every syncSquareFlipDivisor-th change (the task file's, 1 every change). A tick whose later event brings back the image before it takes its frame back in a second row at the same Harp time, so the last row at each Harp time is what was drawn.")]
+[WorkflowElementCategory(ElementCategory.Transform)]
+public class SyncSquareFrames
+{
+    public IObservable<Timestamped<SyncSquareRow>> Process(IObservable<TrialEvent<Trial, StimulusFrame, TrialOutcome>> source)
+    {
+        return Observable.Defer(() =>
+        {
+            GratingState lastPip = null, shown = null, before = null;
+            var frames = 0;
+            var white = false;
+            var started = false;
+            var tick = double.NaN;   // the Harp time of the events being drawn: those of one tick reach one rendered frame
+            var counted = false;     // whether this tick's frame is counted, its image unlike the one before the tick
+            return source.SelectMany(e =>
             {
-                if (e.Kind == TrialEventKind.Update) return last = e.Update.Grating;
-                if (e.Kind == TrialEventKind.StimulusOff && last != null) return new GratingState { SpatialFrequencyCpd = last.SpatialFrequencyCpd, Opacity = 0, Contrast = last.Contrast, PhaseRad = last.PhaseRad };
-                return null;
-            }).Where(g => g != null);
+                var rows = new List<Timestamped<SyncSquareRow>>();
+                if (!started)
+                {
+                    started = true;
+                    rows.Add(Timestamped.Create(new SyncSquareRow { trialNumber = e.Trial.trialNumber, frameNumber = 0, syncSquareWhite = false }, e.Seconds));
+                }
+                var next = GratingStates.Next(e, ref lastPip);
+                if (next == null) return rows;
+                if (e.Seconds != tick)
+                {
+                    tick = e.Seconds;
+                    before = shown;
+                    counted = false;
+                }
+                shown = next;
+                // A second change in the tick (the outcome's pip, then its StimulusOff) is the same frame; one that brings back the
+                // image before the tick takes its frame back, a row at the same Harp time.
+                var differs = !GratingStates.SameImage(shown, before);
+                if (differs == counted) return rows;
+                var divisor = e.Trial.values.SyncSquareFlipDivisor;
+                if (differs) frames++;
+                if (frames % divisor == 0) white = !white;
+                if (!differs) frames--;
+                counted = differs;
+                rows.Add(Timestamped.Create(new SyncSquareRow { trialNumber = e.Trial.trialNumber, frameNumber = frames, syncSquareWhite = white }, e.Seconds));
+                return rows;
+            });
         });
     }
 }

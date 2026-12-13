@@ -2233,6 +2233,8 @@ namespace UclOpenCoenDomeNavigationTask
     
         private StimulusCutoff _stimulusCutoff;
     
+        private int _syncSquareFlipDivisor;
+    
         public UclOpenCoenDomeNavigationTaskParameters()
         {
             _trialConditions = new System.Collections.Generic.List<TrialCondition>();
@@ -2250,6 +2252,7 @@ namespace UclOpenCoenDomeNavigationTask
             _rewardZoneMaxHz = new System.Collections.Generic.List<double>();
             _wrongLickLimit = new System.Collections.Generic.List<int>();
             _stimulusCutoff = new StimulusCutoff();
+            _syncSquareFlipDivisor = 1;
         }
     
         protected UclOpenCoenDomeNavigationTaskParameters(UclOpenCoenDomeNavigationTaskParameters other)
@@ -2271,6 +2274,7 @@ namespace UclOpenCoenDomeNavigationTask
             _rewardZoneMaxHz = other._rewardZoneMaxHz;
             _wrongLickLimit = other._wrongLickLimit;
             _stimulusCutoff = other._stimulusCutoff;
+            _syncSquareFlipDivisor = other._syncSquareFlipDivisor;
         }
     
         /// <summary>
@@ -2603,6 +2607,24 @@ namespace UclOpenCoenDomeNavigationTask
             }
         }
     
+        /// <summary>
+        /// The photodiode square (azimuth +130 and -130, elevation -22.5, under the sensor on either side of the dome) flips black and white on every this-many changes of the rendered corridor frame (each logged in WorkflowData_SyncSquare): 1, every change; 2, every other. The sensor on the Behavior board's DIPort0 sees the projector only in bursts on its 120 Hz cycle, so flips faster than about 60 a second (two in one cycle) may be lost; 2 halves the rate
+        /// </summary>
+        [Newtonsoft.Json.JsonPropertyAttribute("syncSquareFlipDivisor")]
+        [YamlDotNet.Serialization.YamlMemberAttribute(Alias="syncSquareFlipDivisor")]
+        [System.ComponentModel.DescriptionAttribute(@"The photodiode square (azimuth +130 and -130, elevation -22.5, under the sensor on either side of the dome) flips black and white on every this-many changes of the rendered corridor frame (each logged in WorkflowData_SyncSquare): 1, every change; 2, every other. The sensor on the Behavior board's DIPort0 sees the projector only in bursts on its 120 Hz cycle, so flips faster than about 60 a second (two in one cycle) may be lost; 2 halves the rate")]
+        public int SyncSquareFlipDivisor
+        {
+            get
+            {
+                return _syncSquareFlipDivisor;
+            }
+            set
+            {
+                _syncSquareFlipDivisor = value;
+            }
+        }
+    
         public System.IObservable<UclOpenCoenDomeNavigationTaskParameters> Generate()
         {
             return System.Reactive.Linq.Observable.Defer(() => System.Reactive.Linq.Observable.Return(new UclOpenCoenDomeNavigationTaskParameters(this)));
@@ -2631,7 +2653,8 @@ namespace UclOpenCoenDomeNavigationTask
             stringBuilder.Append("RewardZoneMinHz = " + _rewardZoneMinHz + ", ");
             stringBuilder.Append("RewardZoneMaxHz = " + _rewardZoneMaxHz + ", ");
             stringBuilder.Append("WrongLickLimit = " + _wrongLickLimit + ", ");
-            stringBuilder.Append("StimulusCutoff = " + _stimulusCutoff);
+            stringBuilder.Append("StimulusCutoff = " + _stimulusCutoff + ", ");
+            stringBuilder.Append("SyncSquareFlipDivisor = " + _syncSquareFlipDivisor);
             return true;
         }
     

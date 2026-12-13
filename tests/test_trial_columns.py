@@ -4,6 +4,7 @@ the same names, order, types, units and descriptions in every dome task, so one 
 import re
 from pathlib import Path
 
+import pytest
 import yaml
 from coen_rigs.trials.trials import shared_block_problems
 
@@ -45,21 +46,31 @@ def test_the_trial_types_are_the_ones_x_trial_types_derives():
     assert set(listed) <= {"visual", "auditory", "audiovisualCoherent", "neutral", "visualTruncated", "auditoryTruncated", "audiovisualCoherentTruncated"}
 
 
-def test_the_stimulus_state_columns_are_the_row_s_fields():
-    # schemas/stimulus-state-columns.yml describes WorkflowData_StimulusState: harpTime, then StimulusStateRow's public fields
-    # (src/TaskLogic/Sweep.cs) in order, each with a type and a description.
+STREAMS = {"WorkflowData_StimulusState": ("stimulus-state-columns.yml", "StimulusStateRow"),
+           "WorkflowData_SyncSquare": ("sync-square-columns.yml", "SyncSquareRow")}
+
+
+@pytest.mark.parametrize("stream", STREAMS)
+def test_each_stream_s_columns_are_its_row_s_fields(stream):
+    # schemas/<columns>.yml describes the stream: harpTime, then its row class's public fields (src/TaskLogic/Sweep.cs) in
+    # order, each with a type and a description.
+    columns_file, row = STREAMS[stream]
     root = Path(__file__).parents[1]
-    columns = yaml.safe_load((root / "schemas" / "stimulus-state-columns.yml").read_text(encoding="utf-8"))
+    columns = yaml.safe_load((root / "schemas" / columns_file).read_text(encoding="utf-8"))
     code = (root / "src" / "TaskLogic" / "Sweep.cs").read_text(encoding="utf-8-sig")
-    body = re.search(r"public class StimulusStateRow\s*\{(.*?)\n\}", code, re.S).group(1)
+    body = re.search(rf"public class {row}\s*\{{(.*?)\n\}}", code, re.S).group(1)
     fields = re.findall(r"^\s*public \w+ (\w+);", body, re.M)
     assert fields and list(columns) == ["harpTime", *fields]
     for name, column in columns.items():
         assert column["type"] in ("int", "double", "bool", "string") and column.get("description"), name
     assert columns["harpTime"]["unit"] == "s"
-    # ExperimentManifest copies it into manifest.json's stream_columns (ExperimentRecords' StreamColumns, NAV6).
-    workflow = (root / "src" / "main.bonsai").read_text(encoding="utf-8-sig")
-    assert workflow.count(r"<StreamColumns>WorkflowData_StimulusState=schemas\stimulus-state-columns.yml</StreamColumns>") == 1
+
+
+def test_the_manifest_copies_each_stream_s_columns():
+    # ExperimentManifest copies them into manifest.json's stream_columns (ExperimentRecords' StreamColumns, NAV6).
+    workflow = (Path(__file__).parents[1] / "src" / "main.bonsai").read_text(encoding="utf-8-sig")
+    entries = ";".join(rf"{stream}=schemas\{columns}" for stream, (columns, _) in STREAMS.items())
+    assert workflow.count(f"<StreamColumns>{entries}</StreamColumns>") == 1
 
 
 

@@ -224,4 +224,95 @@ public class SpoutAndStimulusOffTests
         Assert.AreEqual(off.Seconds, row.stimulusOffTime, 0.0011);
         Assert.IsTrue(double.IsNaN(row.auditoryCutoffPositionCm), "a timed off is no cutoff");
     }
+
+    // Two rewarded trials, each 1 s of pips with the wheel still before the run to the zone, and their stimulus offs; the
+    // photodiode square's rows (SyncSquareFrames) over every event.
+    static List<Bonsai.Harp.Timestamped<SyncSquareRow>> SyncSquareRun(UclOpenCoenDomeNavigationTaskParameters task, out Rig rig)
+    {
+        rig = new Rig(Fixture.Setup(task));
+        var wheel = 0.0;
+        for (int i = 0; i < 2; i++)
+        {
+            var start = rig.RunTo(TrialEventKind.Start);
+            rig.RunTo(TrialEventKind.Stimulus);
+            rig.Until(rig.Now + 1);
+            wheel += start.Trial.trackLengthWheelCm * 0.95;
+            rig.Wheel(wheel);
+            rig.RunTo(TrialEventKind.Outcome);
+        }
+        rig.Until(rig.Now + 1);
+        return new SyncSquareFrames().Process(rig.Events.ToObservable()).ToList().Wait().ToList();
+    }
+
+    // The frame changes counted from the grating's states directly: the Harp ticks whose last state (a pip's, or hidden at a
+    // StimulusOff) draws an image unlike the one drawn before the tick.
+    static List<double> DrawnChanges(Rig rig)
+    {
+        var times = new List<double>();
+        Tuple<double, double, double> drawn = null;   // spatial frequency, contrast, phase; null hidden
+        foreach (var tick in rig.Events.GroupBy(e => e.Seconds))
+        {
+            var now = drawn;
+            foreach (var e in tick)
+            {
+                var g = e.Update == null ? null : e.Update.Grating;
+                if (e.Kind == TrialEventKind.Update) now = g.Opacity == 0 ? null : Tuple.Create(g.SpatialFrequencyCpd, g.Contrast, g.PhaseRad);
+                else if (e.Kind == TrialEventKind.StimulusOff) now = null;
+            }
+            if (!Equals(now, drawn)) times.Add(tick.Key);
+            drawn = now;
+        }
+        return times;
+    }
+
+    [TestMethod]
+    public void ThePhotodiodeSquareFlipsAtEachChangeOfTheDrawnFrame()
+    {
+        // Stage 0's auto-progress moves the grating at every pip; the StimulusOff hides it, one more change.
+        Rig rig;
+        var rows = SyncSquareRun(Audiovisual(0), out rig);
+        Assert.AreEqual(rig.Events[0].Seconds, rows[0].Seconds, "frame 0 at trial 1's interval start");
+        Assert.AreEqual(0, rows[0].Value.frameNumber);
+        Assert.IsFalse(rows[0].Value.syncSquareWhite, "black before the first change");
+        var changes = DrawnChanges(rig);
+        Assert.IsTrue(changes.Count > 10);
+        CollectionAssert.AreEqual(changes, rows.Skip(1).Select(r => r.Seconds).ToList());
+        for (int i = 1; i < rows.Count; i++)
+        {
+            Assert.AreEqual(i, rows[i].Value.frameNumber);
+            Assert.AreEqual(i % 2 == 1, rows[i].Value.syncSquareWhite, "a flip at every change");
+        }
+        var offs = rig.Events.Where(e => e.Kind == TrialEventKind.StimulusOff).ToList();
+        Assert.AreEqual(2, offs.Count);
+        foreach (var off in offs)
+        {
+            Assert.IsTrue(rig.Events.Any(e => e.Kind == TrialEventKind.Update && e.Seconds == off.Seconds), "the outcome's pip in the off's tick");
+            Assert.AreEqual(1, rows.Count(r => r.Seconds == off.Seconds), "the pip and the hide in one tick: one frame");
+        }
+    }
+
+    [TestMethod]
+    public void ADivisorOfTwoFlipsTheSquareAtEveryOtherChangeAndBelowOneIsRefused()
+    {
+        var task = Audiovisual(0);
+        task.SyncSquareFlipDivisor = 2;
+        Rig rig;
+        var rows = SyncSquareRun(task, out rig);
+        Assert.AreEqual(DrawnChanges(rig).Count + 1, rows.Count, "every change still logged");
+        for (int i = 1; i < rows.Count; i++) Assert.AreEqual(i / 2 % 2 == 1, rows[i].Value.syncSquareWhite);
+        task.SyncSquareFlipDivisor = 0;
+        StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => Fixture.Setup(task)).Message, "syncSquareFlipDivisor must be a whole number, 1 or more");
+    }
+
+    [TestMethod]
+    public void WithNoGratingTheFrameNeverChangesSoTheSquareNeverFlips()
+    {
+        // The task file's auditory condition (its second: visualStimulus.initialContrast 0) alone: the grating stays hidden.
+        var task = Fixture.Task(0);
+        for (int i = 0; i < task.TrialConditions.Count; i++) task.TrialConditions[i].Weight = i == 1 ? 1 : 0;
+        Rig rig;
+        var rows = SyncSquareRun(task, out rig);
+        Assert.IsTrue(rig.Events.Count(e => e.Kind == TrialEventKind.Update) > 10);
+        Assert.AreEqual(1, rows.Count, "frame 0 alone");
+    }
 }

@@ -1,0 +1,20 @@
+# What each WorkflowData_SyncSquare column this workflow writes means, in trial-columns.yml's format: the photodiode square
+# (azimuth +130 and -130, elevation -22.5, seen by the Behavior board's DIPort0), one row at trial 1's interval start (frame 0,
+# black) and one at each change of the rendered corridor frame (the grating drawing a different image: a pip that moves it,
+# its first visible pip, the StimulusOff that hides it). SyncSquareRow in src\TaskLogic\Sweep.cs, in its order after harpTime.
+# The square flips on every syncSquareFlipDivisor-th change (the task file's; 1 every change), so with divisor 1 the nth
+# photodiode edge after Go is frame n. The names must also be in the lab's Data Dictionary (its stream columns).
+
+harpTime:
+  type: double
+  unit: s
+  description: Harp time of the tick whose trial events changed the frame (a pip, on the trial start's 50 ms grid, or the StimulusOff; the events of one tick are one frame); the projector shows it at its next frame, which the photodiode edge times. A second row at the same harpTime takes the first back (the tick ended on the image before it), so the last row at each harpTime is what was drawn.
+trialNumber:
+  type: int
+  description: The trial the change belongs to (WorkflowData_Trials' trialNumber).
+frameNumber:
+  type: int
+  description: The frame changes so far in the experiment, from 1; 0 is the square's state before the first.
+syncSquareWhite:
+  type: bool
+  description: The square from this frame on - true white, false black. It flips on every syncSquareFlipDivisor-th frameNumber.

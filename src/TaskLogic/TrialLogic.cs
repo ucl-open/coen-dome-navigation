@@ -520,6 +520,7 @@ public class TrialDraw
         {
             if (values.Any(value => !(aboveZero ? value > 0 : value >= 0) || double.IsInfinity(value))) problems.Add(name + (aboveZero ? " must be a finite number above 0" : " must be a finite number, 0 or more"));
         };
+        if (task.SyncSquareFlipDivisor < 1) problems.Add("syncSquareFlipDivisor must be a whole number, 1 or more (1 flips the photodiode square at every frame change)");
         var structure = task.TrialStructure;
         var trackBlock = task.Track;
         number("track.lengthCm", trackBlock.LengthCm, true);

@@ -1033,6 +1033,13 @@
             ]
           },
           "description": "Which stimuli switch off part way along the track, and where"
+        },
+        "syncSquareFlipDivisor": {
+          "default": 1,
+          "description": "The photodiode square (azimuth +130 and -130, elevation -22.5, under the sensor on either side of the dome) flips black and white on every this-many changes of the rendered corridor frame (each logged in WorkflowData_SyncSquare): 1, every change; 2, every other. The sensor on the Behavior board's DIPort0 sees the projector only in bursts on its 120 Hz cycle, so flips faster than about 60 a second (two in one cycle) may be lost; 2 halves the rate",
+          "minimum": 1,
+          "title": "SyncSquareFlipDivisor",
+          "type": "integer"
         }
       },
       "required": [
@@ -1052,7 +1059,8 @@
         "trialConditions",
         "optogenetics.device",
         "optogenetics.zapitConditionsPath",
-        "optogenetics.laserEnd"
+        "optogenetics.laserEnd",
+        "syncSquareFlipDivisor"
       ],
       "x-max-combinations": 1024,
       "x-required-conditions": [],

@@ -94,3 +94,6 @@ taskParameters:
   stimulusCutoff:                # a condition's cutoff trials: stimulus none, auditory, visual or both
     stimulus: [none]
     trackFraction: [1.0]        # of the trial's track length, one drawn per trial; 1.0: the track's end, never (a cutoff condition sets its own)
+  # The photodiode square flips on every this-many changes of the rendered corridor frame (WorkflowData_SyncSquare logs each
+  # change): 1 every change; 2 every other, should the sensor (which sees the projector in 120 Hz bursts) miss flips.
+  syncSquareFlipDivisor: 1

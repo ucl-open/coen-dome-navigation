@@ -368,6 +368,30 @@ def test_one_grating_subject_sets_the_grating():
     assert not re.search(r"<(?:rx:)?Name>Grating\w", TEXT)
 
 
+def test_the_photodiode_square_flips_with_the_drawn_frame():
+    # SyncSquareFrames over every trial event into SyncSquare; Display maps its level onto both squares (az +130 and -130,
+    # elevation -22.5, 30 deg, over the grating's Layer 1), drawn from Start; Logging writes it row by row.
+    nodes, edges = _scope(group("TaskLogic"))
+    (multicast,) = [i for i, n in enumerate(nodes) if n.get(XSI) == "MulticastSubject" and n.findtext(W + "Name") == "SyncSquare"]
+    (frames,) = [a for a, b in edges if b == multicast]
+    assert combinators(nodes[frames]) == ["ext:SyncSquareFrames"]
+    (source,) = [a for a, b in edges if b == frames]
+    assert nodes[source].get(XSI) == "SubscribeSubject" and nodes[source].findtext(W + "Name") == "TrialEvents"
+    nodes, edges = _scope(group("Display"))
+    quads = [i for i, n in enumerate(nodes) if n.get("Path") == "BonVision:Primitives.DrawQuad.bonsai"]
+    assert sorted((nodes[q].findtext(W + "LocationX"), nodes[q].findtext(W + "LocationY"), nodes[q].findtext(W + "ExtentX"), nodes[q].findtext(W + "Layer")) for q in quads) == [
+        ("-130", "-22.5", "30", "2"), ("130", "-22.5", "30", "2")]
+    (subject,) = [i for i, n in enumerate(nodes) if n.get(XSI) == "SubscribeSubject" and n.findtext(W + "Name") == "SyncSquare"]
+    (level,) = [b for a, b in edges if a == subject]
+    (mapping,) = [b for a, b in edges if a == level]
+    assert [p.get("Name") for p in nodes[mapping].iter(W + "Property")] == ["ColorR", "ColorG", "ColorB"]
+    assert sorted(b for a, b in edges if a == mapping) == quads
+    log = next(e for e in group("Logging").iter(W + "Expression")
+               if e.get("Path") == "CoenRigs.Logging:LogWorkflowData.bonsai" and e.findtext(W + "LogName") == "WorkflowData_SyncSquare")
+    assert log.findtext(W + "AutoFlush") == "true"
+    assert "WorkflowData/WorkflowData_SyncSquare_;" in TEXT
+
+
 def test_the_penalty_flash_is_the_shared_include_fed_each_outcome():
     # CoenRigs.Blocks PlayPenaltyFlash, once, on each outcome TrialOutcomeEffects passes on (a penalised one's kind's
     # penalty.<kind>.flash, checked at Go against the penalty sound by TrialRules.PenaltyFlashes); it passes each one on.

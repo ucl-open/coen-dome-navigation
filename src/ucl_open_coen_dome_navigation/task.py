@@ -215,8 +215,11 @@ class OptogeneticsSettings(Optogenetics):
 # a condition may not set it (the path or any path under it). A condition may set every other field: the draw reads it per
 # trial from the trial's combination. A condition's blank takes the stage's, then the task's value.
 _COMMON = ct.COMMON_EXPERIMENT_FIELDS
-# The lab's (ct.COMMON_EXPERIMENT_FIELDS); this task adds none: every sound's level is condition-level.
-EXPERIMENT_FIELDS = dict(_COMMON)
+# The lab's (ct.COMMON_EXPERIMENT_FIELDS) and the photodiode square's flip divisor; every sound's level is condition-level.
+EXPERIMENT_FIELDS = {
+    **_COMMON,
+    "syncSquareFlipDivisor": "the photodiode square counts frame changes one way for the whole experiment, so its flips match WorkflowData_SyncSquare's frames",
+}
 
 
 # Where one setting limits another (the schema's x-rules, JSON Schema over dotted paths; coen_rigs.core.conditions
@@ -322,6 +325,15 @@ class UclOpenCoenDomeNavigationTaskParameters(TaskParameters, ct.ConditionedTask
     reward_zone_max_hz: Many[Annotated[Double, Field(ge=1)]] = Field(default=[24000], description="Upper frequency of the reward zone, in Hz, at most the track's top (24 kHz: the sweep's start times endHz / startHz in whole numbers, src/sounds/sweep.json)")
     wrong_lick_limit: Many[Annotated[int, Field(ge=0)]] = Field(default=[0], description="Licks outside the zone that end the trial; 0: wrong licks never end it")
     stimulus_cutoff: StimulusCutoff = Field(default=StimulusCutoff(), description="Which stimuli switch off part way along the track, and where")
+    sync_square_flip_divisor: Annotated[int, Field(ge=1)] = Field(
+        default=1,
+        description=(
+            "The photodiode square (azimuth +130 and -130, elevation -22.5, under the sensor on either side of the dome) flips "
+            "black and white on every this-many changes of the rendered corridor frame (each logged in WorkflowData_SyncSquare): "
+            "1, every change; 2, every other. The sensor on the Behavior board's DIPort0 sees the projector only in bursts on its "
+            "120 Hz cycle, so flips faster than about 60 a second (two in one cycle) may be lost; 2 halves the rate"
+        ),
+    )
 
     # The rules between fields hold per combination (each list field one entry), so they run on each combination
     # (ct.ConditionedTask._conditions_run validates every one), and on the task file when its values are single.

@@ -85,7 +85,7 @@
       </Expression>
       <Expression xsi:type="GroupWorkflow">
         <Name>Declarations</Name>
-        <Description>Subjects several groups share: the trial loop's events (TrialEvents), the current trial (Trial), trial rows (TrialRow) and stimulus rows (StimulusStateRow). Zapit's commands, events and bank are ConnectOptoForTask's (Zapit.Commands, Zapit.Events, Zapit.Bank on ZapitDaq), reward requests Rewards' (each RewardValve piece delivers its own).</Description>
+        <Description>Subjects several groups share: the trial loop's events (TrialEvents), the current trial (Trial), trial rows (TrialRow), stimulus rows (StimulusStateRow) and the photodiode square's rows (SyncSquare). Zapit's commands, events and bank are ConnectOptoForTask's (Zapit.Commands, Zapit.Events, Zapit.Bank on ZapitDaq), reward requests Rewards' (each RewardValve piece delivers its own).</Description>
         <Workflow>
           <Nodes>
             <Expression xsi:type="rx:PublishSubject" TypeArguments="trl:TrialEvent(ext:Trial,ext:StimulusFrame,ext:TrialOutcome)">
@@ -99,6 +99,9 @@
             </Expression>
             <Expression xsi:type="rx:BehaviorSubject" TypeArguments="ext:Trial">
               <rx:Name>Trial</rx:Name>
+            </Expression>
+            <Expression xsi:type="rx:PublishSubject" TypeArguments="harp:Timestamped(ext:SyncSquareRow)">
+              <rx:Name>SyncSquare</rx:Name>
             </Expression>
           </Nodes>
           <Edges>
@@ -184,7 +187,7 @@
       </Expression>
       <Expression xsi:type="GroupWorkflow">
         <Name>Display</Name>
-        <Description>The grating (BonVision DrawGratings) on the dome: one subject, Grating (TaskLogic's GratingStates), sets its spatial frequency, opacity, contrast and phase at once: each pip's (the trial's visualInitialContrast and visualPhaseRad; opacity 0 at contrast 0), after the outcome until the StimulusOff too, then the last pip's at opacity 0 from the StimulusOff, so off between trials.</Description>
+        <Description>The grating (BonVision DrawGratings) on the dome: one subject, Grating (TaskLogic's GratingStates), sets its spatial frequency, opacity, contrast and phase at once: each pip's (the trial's visualInitialContrast and visualPhaseRad; opacity 0 at contrast 0), after the outcome until the StimulusOff too, then the last pip's at opacity 0 from the StimulusOff, so off between trials. Over it (Layer 2), the photodiode square, drawn from Start as coen-dome-decision-making's: 30 x 30 deg at azimuth +130 and its mirror at -130, elevation -22.5 (only its inner quarter inside the view), so the sensor on the Behavior board's DIPort0 reads it on either side of the dome (GREEN-DOME-1 and BLUE-OPTO-1 have it on one side, GREEN-DOME-2 and BLUE-OPTO-2 on the other); black until the first frame change, then black or white as SyncSquare (TaskLogic's SyncSquareFrames) says: a flip on every syncSquareFlipDivisor-th change of the drawn grating, set with the grating's own change.</Description>
         <Workflow>
           <Nodes>
             <Expression xsi:type="SubscribeSubject">
@@ -218,11 +221,59 @@
                 <Property Name="Phase" Selector="PhaseRad" />
               </PropertyMappings>
             </Expression>
+            <Expression xsi:type="SubscribeSubject">
+              <Name>DrawStimuli</Name>
+            </Expression>
+            <Expression xsi:type="IncludeWorkflow" Path="BonVision:Primitives.DrawQuad.bonsai">
+              <ExtentX>30</ExtentX>
+              <ExtentY>30</ExtentY>
+              <LocationX>130</LocationX>
+              <LocationY>-22.5</LocationY>
+              <Layer>2</Layer>
+              <Angle>0</Angle>
+              <ColorR>0</ColorR>
+              <ColorG>0</ColorG>
+              <ColorB>0</ColorB>
+              <ColorA>1</ColorA>
+            </Expression>
+            <Expression xsi:type="IncludeWorkflow" Path="BonVision:Primitives.DrawQuad.bonsai">
+              <ExtentX>30</ExtentX>
+              <ExtentY>30</ExtentY>
+              <LocationX>-130</LocationX>
+              <LocationY>-22.5</LocationY>
+              <Layer>2</Layer>
+              <Angle>0</Angle>
+              <ColorR>0</ColorR>
+              <ColorG>0</ColorG>
+              <ColorB>0</ColorB>
+              <ColorA>1</ColorA>
+            </Expression>
+            <Expression xsi:type="SubscribeSubject">
+              <Name>SyncSquare</Name>
+            </Expression>
+            <Expression xsi:type="scr:ExpressionTransform">
+              <scr:Name>SquareLevel</scr:Name>
+              <scr:Description>The square's grey level: 1 white, 0 black.</scr:Description>
+              <scr:Expression>Value.syncSquareWhite ? 1.0 : 0.0</scr:Expression>
+            </Expression>
+            <Expression xsi:type="PropertyMapping">
+              <PropertyMappings>
+                <Property Name="ColorR" />
+                <Property Name="ColorG" />
+                <Property Name="ColorB" />
+              </PropertyMappings>
+            </Expression>
           </Nodes>
           <Edges>
             <Edge From="0" To="1" Label="Source1" />
             <Edge From="2" To="3" Label="Source1" />
             <Edge From="3" To="1" Label="Source2" />
+            <Edge From="4" To="5" Label="Source1" />
+            <Edge From="4" To="6" Label="Source1" />
+            <Edge From="7" To="8" Label="Source1" />
+            <Edge From="8" To="9" Label="Source1" />
+            <Edge From="9" To="5" Label="Source2" />
+            <Edge From="9" To="6" Label="Source2" />
           </Edges>
         </Workflow>
       </Expression>
@@ -299,7 +350,7 @@
       </Expression>
       <Expression xsi:type="GroupWorkflow">
         <Name>Logging</Name>
-        <Description>Everything else written to the experiment folder (ExperimentLogs, before DomeHardware, makes the folder): ConditionedTaskLogsOpto (CoenRigs.Opto) writes Settings_Task (the task file as JSON), WorkflowData_Trials and each ZapitDaq event as an Events row (Event Zapit) through ConditionedTaskLogsZapitDaq, and Settings_Combinations (TrialRules.CombinationsJson) every combination the conditions built at Go, each a row the trial log's trialCombinationId names, with the values that vary, LogWorkflowData the task's own WorkflowData_StimulusState; each device logs itself; Rewards logs each reward (RewardDelivered) and each RewardValve piece its calibration file; ExperimentRecords, last but LiveView, takes the controller's events, records the Harp devices and writes the manifest.</Description>
+        <Description>Everything else written to the experiment folder (ExperimentLogs, before DomeHardware, makes the folder): ConditionedTaskLogsOpto (CoenRigs.Opto) writes Settings_Task (the task file as JSON), WorkflowData_Trials and each ZapitDaq event as an Events row (Event Zapit) through ConditionedTaskLogsZapitDaq, and Settings_Combinations (TrialRules.CombinationsJson) every combination the conditions built at Go, each a row the trial log's trialCombinationId names, with the values that vary, LogWorkflowData the task's own WorkflowData_StimulusState; each device logs itself; Rewards logs each reward (RewardDelivered) and each RewardValve piece its calibration file; ExperimentRecords, last but LiveView, takes the controller's events, records the Harp devices and writes the manifest; and LogWorkflowData WorkflowData_SyncSquare, the photodiode square's frames.</Description>
         <Workflow>
           <Nodes>
             <Expression xsi:type="SubscribeSubject">
@@ -321,11 +372,22 @@
               </Combinator>
             </Expression>
             <Expression xsi:type="IncludeWorkflow" Path="CoenRigs.Opto:ConditionedTaskLogsOpto.bonsai" />
+            <Expression xsi:type="SubscribeSubject">
+              <Name>SyncSquare</Name>
+            </Expression>
+            <Expression xsi:type="IncludeWorkflow" Path="CoenRigs.Logging:LogWorkflowData.bonsai">
+              <Description>The photodiode square's log, one file for the experiment once its folder exists: WorkflowData_SyncSquare, a row at trial 1's interval start (frame 0, black) and one at each frame change, with the Harp time of the event that made it, so the nth photodiode edge on DIPort0 is matched to its frame.</Description>
+              <LogName>WorkflowData_SyncSquare</LogName>
+              <Selector />
+              <AutoFlush>true</AutoFlush>
+              <PublishRows>false</PublishRows>
+            </Expression>
           </Nodes>
           <Edges>
             <Edge From="0" To="1" Label="Source1" />
             <Edge From="2" To="3" Label="Source1" />
             <Edge From="3" To="4" Label="Source1" />
+            <Edge From="5" To="6" Label="Source1" />
           </Edges>
         </Workflow>
       </Expression>
@@ -541,6 +603,17 @@
             <Expression xsi:type="IncludeWorkflow" Path="CoenRigs.Blocks:PlayPenaltyFlash.bonsai">
               <Description>The penalty flash at each penalised outcome whose kind's penalty.&lt;kind&gt;.flash.brightness is above 0 (penalty.incorrect, or on a miss penalty.noResponse): the whole projector field on DrawStimuli at that brightness, white the first half of each 1/rateHz cycle, for the penalty sound's length; its rules checked at Go (TrialRules.PenaltyFlashes); the outcome passed on.</Description>
             </Expression>
+            <Expression xsi:type="SubscribeSubject">
+              <Name>TrialEvents</Name>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Name>SyncSquareFrames</Name>
+              <Description>The photodiode square (tested C#): black at trial 1's interval start (frame 0), then a row at each change of the drawn grating (each pip or StimulusOff whose GratingStates state draws a different image; a hidden grating is one image), stamped with that event's Harp time, the square flipping on every syncSquareFlipDivisor-th change (the task file's; 1 every change). Into SyncSquare, which Display draws and Logging logs as WorkflowData_SyncSquare.</Description>
+              <Combinator xsi:type="ext:SyncSquareFrames" />
+            </Expression>
+            <Expression xsi:type="MulticastSubject">
+              <Name>SyncSquare</Name>
+            </Expression>
           </Nodes>
           <Edges>
             <Edge From="0" To="4" Label="Source1" />
@@ -585,6 +658,8 @@
             <Edge From="42" To="43" Label="Source1" />
             <Edge From="44" To="45" Label="Source1" />
             <Edge From="45" To="46" Label="Source1" />
+            <Edge From="48" To="49" Label="Source1" />
+            <Edge From="49" To="50" Label="Source1" />
           </Edges>
         </Workflow>
       </Expression>
@@ -592,10 +667,10 @@
         <Description>The lab clock checked at Start (CoenRigs.Logging LabClockReady): a clock that disagrees with the lab's stops the workflow before Ready; it announces LabClockChecked, which ReadyGate waits for (WorkflowStages).</Description>
       </Expression>
       <Expression xsi:type="IncludeWorkflow" Path="CoenRigs.Blocks:ExperimentRecords.bonsai">
-        <Description>The controller's events (LogControlEvents), every Harp device in rig.yml checked at Start and recorded (RecordHarpDevices: the Behavior board, the timestamp generator, both stepper drivers and both Lickety Splits), and manifest.json (ExperimentManifest: rig.yml, every file it names and this mouse's spout positions ({RigFiles}), schemas\trial-columns.yml and, for WorkflowData_StimulusState, schemas\stimulus-state-columns.yml (StreamColumns), and what the experiment must leave: a folder for each device in rig.yml, the Harp device records, the three settings files, WorkflowData (Trials, Events and StimulusState), with a device (OptogeneticsExperiment, ConnectOptoForTask's) Settings_ZapitConditions, with Zapit-Bonsai (Optogenetics) Camera-Zapit and the Zapit bank, sample and scanner fit settings, and with the laser enabled too (OptogeneticsLaserEnabled: rig.yml zapit.ceilingMw above 0) ZapitScanner, the accuracy and the laser curve settings, which only a beam makes). Last but LiveView, as it finds each device by the subjects published before it.</Description>
+        <Description>The controller's events (LogControlEvents), every Harp device in rig.yml checked at Start and recorded (RecordHarpDevices: the Behavior board, the timestamp generator, both stepper drivers and both Lickety Splits), and manifest.json (ExperimentManifest: rig.yml, every file it names and this mouse's spout positions ({RigFiles}), schemas\trial-columns.yml and, for WorkflowData_StimulusState and WorkflowData_SyncSquare, schemas\stimulus-state-columns.yml and schemas\sync-square-columns.yml (StreamColumns), and what the experiment must leave: a folder for each device in rig.yml, the Harp device records, the three settings files, WorkflowData (Trials, Events, StimulusState and SyncSquare), with a device (OptogeneticsExperiment, ConnectOptoForTask's) Settings_ZapitConditions, with Zapit-Bonsai (Optogenetics) Camera-Zapit and the Zapit bank, sample and scanner fit settings, and with the laser enabled too (OptogeneticsLaserEnabled: rig.yml zapit.ceilingMw above 0) ZapitScanner, the accuracy and the laser curve settings, which only a beam makes). Last but LiveView, as it finds each device by the subjects published before it.</Description>
         <IngestScript />
-        <ExpectedFiles>auto;harp;Settings/Settings_Rig_;Settings/Settings_Task_;Settings/Settings_Combinations_;Settings/Settings_Experiment_;WorkflowData/WorkflowData_Trials_;WorkflowData/WorkflowData_Events_;WorkflowData/WorkflowData_StimulusState_;Camera-Zapit/?Optogenetics;ZapitScanner/?OptogeneticsLaserEnabled;Settings/Settings_ZapitBank_?Optogenetics;Settings/Settings_ZapitSample_?Optogenetics;Settings/Settings_ZapitScannerFit_?Optogenetics;Settings/Settings_ZapitAccuracy_?OptogeneticsLaserEnabled;Settings/Settings_ZapitLaserCurve_?OptogeneticsLaserEnabled;Settings/Settings_ZapitConditions_?OptogeneticsExperiment</ExpectedFiles>
-        <StreamColumns>WorkflowData_StimulusState=schemas\stimulus-state-columns.yml</StreamColumns>
+        <ExpectedFiles>auto;harp;Settings/Settings_Rig_;Settings/Settings_Task_;Settings/Settings_Combinations_;Settings/Settings_Experiment_;WorkflowData/WorkflowData_Trials_;WorkflowData/WorkflowData_Events_;WorkflowData/WorkflowData_StimulusState_;WorkflowData/WorkflowData_SyncSquare_;Camera-Zapit/?Optogenetics;ZapitScanner/?OptogeneticsLaserEnabled;Settings/Settings_ZapitBank_?Optogenetics;Settings/Settings_ZapitSample_?Optogenetics;Settings/Settings_ZapitScannerFit_?Optogenetics;Settings/Settings_ZapitAccuracy_?OptogeneticsLaserEnabled;Settings/Settings_ZapitLaserCurve_?OptogeneticsLaserEnabled;Settings/Settings_ZapitConditions_?OptogeneticsExperiment</ExpectedFiles>
+        <StreamColumns>WorkflowData_StimulusState=schemas\stimulus-state-columns.yml;WorkflowData_SyncSquare=schemas\sync-square-columns.yml</StreamColumns>
       </Expression>
       <Expression xsi:type="lv:StreamDevices">
         <Name>LiveView</Name>
