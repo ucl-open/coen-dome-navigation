@@ -361,7 +361,7 @@
       </Expression>
       <Expression xsi:type="GroupWorkflow">
         <Name>TaskLogic</Name>
-        <Description>The task in tested C# (src\TaskLogic\TrialLogic.cs, tests\Extensions.Tests) on lib-coen-rigs' TrialLoop: once the experiment folder exists and the tones are loaded, TrialRules comes on the next Harp clock tick (OnNextTick); RunTrials draws each trial (TrialDraw) at the start of its interval (the last outcome, plus its timeout when penalised), has Zapit armed during it (Arm, once the last trigger line has fallen), starts it (Start, step 0: the interval's end less the lead, max(laserToStimulusSeconds, -spouts.stimulusToSpoutsInSeconds unless spouts.alwaysIn, 0), or later until the quiet waits hold, both spouts released), then runs it along the virtual track (VirtualTrack) with a pip every 50 ms from the lead after the trial start, all on the Harp clock (Timestamp), until the outcome. Its events (TrialEvents, each kind picked by PickTrialEvents) drive the hardware here: Start publishes the trial (Trial); CoenRigs.Opto OptoTrials, with a device only (optogenetics.device), gives the trial's condition to it at Arm (laser-off trials at 0 mW; ZapitDaq's Arm), raises the ZapitTrigger line at the Trigger, laserToStimulusSeconds before the first pip (after it if negative), stops the laser at the outcome or its cap and clears the line at TriggerOff; RunTrials stops the task if the device has not armed by the Trigger; each Update (a pip, after the outcome too until the StimulusOff, IStimulusAfterOutcome) plays the pip and sets the grating (GratingStates, which hides it at the StimulusOff, as StopStimulusSounds stops the pips); every spout move is SpoutCommands' over all the events, into LickSpoutStage.Commands; Outcome (CoenRigs.Blocks TrialOutcomeEffects) writes the trial row, rewards (RewardRequests, the left valve) and plays the reward tone at the trial's level (PlayRewardTone) or plays the penalty sound at the trial's level (PlayPenaltySound) and the penalty flash (CoenRigs.Blocks PlayPenaltyFlash, at its kind's penalty.&lt;kind&gt;.flash); TriggerOff comes once the laser's ramp-down has played after the outcome (the bank's). Zapit adds no time.</Description>
+        <Description>The task in tested C# (src\TaskLogic\TrialLogic.cs, tests\Extensions.Tests) on lib-coen-rigs' TrialLoop: once the experiment folder exists and the tones are loaded, TrialRules comes on the next Harp clock tick (OnNextTick); RunTrials draws each trial (TrialDraw) at the start of its interval (the last outcome, plus its timeout when penalised), has Zapit armed during it (Arm, once the last trigger line has fallen), starts it (Start, step 0: the interval's end less the lead, max(laserToStimulusSeconds, -spouts.stimulusToSpoutsInSeconds unless spouts.alwaysIn, 0), or later until the quiet waits hold, both spouts released), then runs it along the virtual track (VirtualTrack) with a pip every 50 ms from the lead after the trial start, all on the Harp clock (Timestamp), until the outcome. Its events (TrialEvents, each kind picked by PickTrialEvents) drive the hardware here: Start publishes the trial (Trial); CoenRigs.Opto OptoTrials, with a device only (optogenetics.device), gives the trial's condition to it at Arm (laser-off trials at 0 mW; ZapitDaq's Arm), raises the ZapitTrigger line at the Trigger, laserToStimulusSeconds before the first pip (after it if negative), stops the laser at the outcome or its cap and clears the line at TriggerOff; RunTrials stops the task if the device has not armed by the Trigger; each Update (a pip, after the outcome too until the StimulusOff, IStimulusAfterOutcome) plays the pip and sets the grating (GratingStates, which hides it at the StimulusOff, as StopStimulusSounds stops the pips) and flips the photodiode square at each corridor step (SyncSquareLevels, into lib-coen-rigs' SyncSquare); every spout move is SpoutCommands' over all the events, into LickSpoutStage.Commands; Outcome (CoenRigs.Blocks TrialOutcomeEffects) writes the trial row, rewards (RewardRequests, the left valve) and plays the reward tone at the trial's level (PlayRewardTone) or plays the penalty sound at the trial's level (PlayPenaltySound) and the penalty flash (CoenRigs.Blocks PlayPenaltyFlash, at its kind's penalty.&lt;kind&gt;.flash); TriggerOff comes once the laser's ramp-down has played after the outcome (the bank's). Zapit adds no time.</Description>
         <Workflow>
           <Nodes>
             <Expression xsi:type="MemberSelector">
@@ -541,6 +541,17 @@
             <Expression xsi:type="IncludeWorkflow" Path="CoenRigs.Blocks:PlayPenaltyFlash.bonsai">
               <Description>The penalty flash at each penalised outcome whose kind's penalty.&lt;kind&gt;.flash.brightness is above 0 (penalty.incorrect, or on a miss penalty.noResponse): the whole projector field on DrawStimuli at that brightness, white the first half of each 1/rateHz cycle, for the penalty sound's length; its rules checked at Go (TrialRules.PenaltyFlashes); the outcome passed on.</Description>
             </Expression>
+            <Expression xsi:type="SubscribeSubject">
+              <Name>TrialEvents</Name>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Name>SyncSquareLevels</Name>
+              <Description>The photodiode square (tested C#): the level alternates black and white at each corridor step, each Harp tick whose grating state draws a different image (a hidden grating is one image), into lib-coen-rigs' SyncSquare (DomeHardware's ProjectorDisplay), which draws it on the next frame and logs every frame's level in Projector-Display_Frames.</Description>
+              <Combinator xsi:type="ext:SyncSquareLevels" />
+            </Expression>
+            <Expression xsi:type="MulticastSubject">
+              <Name>SyncSquare</Name>
+            </Expression>
           </Nodes>
           <Edges>
             <Edge From="0" To="4" Label="Source1" />
@@ -585,6 +596,8 @@
             <Edge From="42" To="43" Label="Source1" />
             <Edge From="44" To="45" Label="Source1" />
             <Edge From="45" To="46" Label="Source1" />
+            <Edge From="48" To="49" Label="Source1" />
+            <Edge From="49" To="50" Label="Source1" />
           </Edges>
         </Workflow>
       </Expression>

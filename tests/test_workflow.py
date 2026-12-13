@@ -368,6 +368,19 @@ def test_one_grating_subject_sets_the_grating():
     assert not re.search(r"<(?:rx:)?Name>Grating\w", TEXT)
 
 
+def test_the_photodiode_square_alternates_with_each_corridor_step():
+    # SyncSquareLevels over every trial event into lib-coen-rigs' SyncSquare (ProjectorDisplay draws and logs it); the
+    # task draws no square of its own and declares no SyncSquare.
+    nodes, edges = _scope(group("TaskLogic"))
+    (multicast,) = [i for i, n in enumerate(nodes) if n.get(XSI) == "MulticastSubject" and n.findtext(W + "Name") == "SyncSquare"]
+    (levels,) = [a for a, b in edges if b == multicast]
+    assert combinators(nodes[levels]) == ["ext:SyncSquareLevels"]
+    (source,) = [a for a, b in edges if b == levels]
+    assert nodes[source].get(XSI) == "SubscribeSubject" and nodes[source].findtext(W + "Name") == "TrialEvents"
+    assert "Primitives.DrawQuad" not in TEXT
+    assert not re.search(r"<rx:Name>SyncSquare</rx:Name>", TEXT)
+
+
 def test_the_penalty_flash_is_the_shared_include_fed_each_outcome():
     # CoenRigs.Blocks PlayPenaltyFlash, once, on each outcome TrialOutcomeEffects passes on (a penalised one's kind's
     # penalty.<kind>.flash, checked at Go against the penalty sound by TrialRules.PenaltyFlashes); it passes each one on.
