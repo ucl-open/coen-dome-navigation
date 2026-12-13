@@ -387,10 +387,10 @@
           "default": [
             10.0
           ],
-          "description": "Flash rate in Hz: the field is white for the first half of each 1/rateHz cycle and the normal display the other half, from the outcome for the penalty sound's length (refused at Go when longer than timeoutSeconds); at most 30, half the projector's 60 Hz render loop",
+          "description": "Flash rate in Hz: the field is white for the first half of each 1/rateHz cycle and the normal display the other half, from the outcome for the penalty sound's length (refused at Go when longer than timeoutSeconds); at most 120, half the projector's 240 Hz render loop",
           "items": {
             "exclusiveMinimum": 0,
-            "maximum": 30.0,
+            "maximum": 120.0,
             "type": "number"
           },
           "minItems": 1,
