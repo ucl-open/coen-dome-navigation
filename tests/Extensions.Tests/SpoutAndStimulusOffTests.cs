@@ -224,4 +224,88 @@ public class SpoutAndStimulusOffTests
         Assert.AreEqual(off.Seconds, row.stimulusOffTime, 0.0011);
         Assert.IsTrue(double.IsNaN(row.auditoryCutoffPositionCm), "a timed off is no cutoff");
     }
+
+    // Two rewarded trials, each 1 s of pips with the wheel still before the run to the zone, and their stimulus offs; the
+    // photodiode square's levels (SyncSquareLevels) over every event, each with the Harp time of the event that sent it.
+    static List<Tuple<double, bool>> SyncSquareRun(UclOpenCoenDomeNavigationTaskParameters task, out Rig rig)
+    {
+        rig = new Rig(Fixture.Setup(task));
+        var wheel = 0.0;
+        for (int i = 0; i < 2; i++)
+        {
+            var start = rig.RunTo(TrialEventKind.Start);
+            rig.RunTo(TrialEventKind.Stimulus);
+            rig.Until(rig.Now + 1);
+            wheel += start.Trial.trackLengthWheelCm * 0.95;
+            rig.Wheel(wheel);
+            rig.RunTo(TrialEventKind.Outcome);
+        }
+        rig.Until(rig.Now + 1);
+        var levels = new List<Tuple<double, bool>>();
+        var events = new System.Reactive.Subjects.Subject<TrialEventOf>();
+        var now = double.NaN;
+        using (new SyncSquareLevels().Process(events).Subscribe(white => levels.Add(Tuple.Create(now, white))))
+        {
+            foreach (var e in rig.Events)
+            {
+                now = e.Seconds;
+                events.OnNext(e);
+            }
+        }
+        return levels;
+    }
+
+    // The corridor steps counted from the grating's states directly: the Harp ticks whose last state (a pip's, or hidden at
+    // a StimulusOff) draws an image unlike the one drawn before the tick.
+    static List<double> DrawnChanges(Rig rig)
+    {
+        var times = new List<double>();
+        Tuple<double, double, double> drawn = null;   // spatial frequency, contrast, phase; null hidden
+        foreach (var tick in rig.Events.GroupBy(e => e.Seconds))
+        {
+            var now = drawn;
+            foreach (var e in tick)
+            {
+                var g = e.Update == null ? null : e.Update.Grating;
+                if (e.Kind == TrialEventKind.Update) now = g.Opacity == 0 ? null : Tuple.Create(g.SpatialFrequencyCpd, g.Contrast, g.PhaseRad);
+                else if (e.Kind == TrialEventKind.StimulusOff) now = null;
+            }
+            if (!Equals(now, drawn)) times.Add(tick.Key);
+            drawn = now;
+        }
+        return times;
+    }
+
+    [TestMethod]
+    public void ThePhotodiodeSquareAlternatesAtEachCorridorStep()
+    {
+        // Stage 0's auto-progress moves the grating at every pip; the StimulusOff hides it, one more step. The level at the
+        // end of each tick alternates, white first (the lib's SyncSquare starts black).
+        Rig rig;
+        var levels = SyncSquareRun(Audiovisual(0), out rig);
+        var changes = DrawnChanges(rig);
+        Assert.IsTrue(changes.Count > 10);
+        var lastPerTick = levels.GroupBy(l => l.Item1).Select(g => g.Last()).ToList();
+        CollectionAssert.AreEqual(changes, lastPerTick.Select(l => l.Item1).ToList());
+        for (int i = 0; i < lastPerTick.Count; i++) Assert.AreEqual(i % 2 == 0, lastPerTick[i].Item2, "a flip at every step");
+        var offs = rig.Events.Where(e => e.Kind == TrialEventKind.StimulusOff).ToList();
+        Assert.AreEqual(2, offs.Count);
+        foreach (var off in offs)
+        {
+            Assert.IsTrue(rig.Events.Any(e => e.Kind == TrialEventKind.Update && e.Seconds == off.Seconds), "the outcome's pip in the off's tick");
+            Assert.AreEqual(1, levels.Count(l => l.Item1 == off.Seconds), "the pip and the hide in one tick: one flip");
+        }
+    }
+
+    [TestMethod]
+    public void WithNoGratingTheCorridorNeverStepsSoTheSquareStaysBlack()
+    {
+        // The task file's auditory condition (its second: visualStimulus.initialContrast 0) alone: the grating stays hidden.
+        var task = Fixture.Task(0);
+        for (int i = 0; i < task.TrialConditions.Count; i++) task.TrialConditions[i].Weight = i == 1 ? 1 : 0;
+        Rig rig;
+        var levels = SyncSquareRun(task, out rig);
+        Assert.IsTrue(rig.Events.Count(e => e.Kind == TrialEventKind.Update) > 10);
+        Assert.AreEqual(0, levels.Count, "never sent");
+    }
 }

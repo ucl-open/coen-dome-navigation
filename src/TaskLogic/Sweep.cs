@@ -227,13 +227,61 @@ public class GratingStates
     {
         return Observable.Defer(() =>
         {
-            GratingState last = null;
-            return source.Select(e =>
+            GratingState lastPip = null;
+            return source.Select(e => Next(e, ref lastPip)).Where(g => g != null);
+        });
+    }
+
+    /// <summary>The grating's state an event sets, or null for none: a pip's (kept as lastPip), or at a StimulusOff the last
+    /// pip's at opacity 0.</summary>
+    internal static GratingState Next(TrialEvent<Trial, StimulusFrame, TrialOutcome> e, ref GratingState lastPip)
+    {
+        if (e.Kind == TrialEventKind.Update) return lastPip = e.Update.Grating;
+        if (e.Kind == TrialEventKind.StimulusOff && lastPip != null) return new GratingState { SpatialFrequencyCpd = lastPip.SpatialFrequencyCpd, Opacity = 0, Contrast = lastPip.Contrast, PhaseRad = lastPip.PhaseRad };
+        return null;
+    }
+
+    /// <summary>Whether two states draw the same image: both hidden (opacity 0, whatever else they hold), or all four equal.
+    /// Null is the grating before any state, hidden (Display's Opacity 0).</summary>
+    internal static bool SameImage(GratingState a, GratingState b)
+    {
+        var aHidden = a == null || a.Opacity == 0;
+        var bHidden = b == null || b.Opacity == 0;
+        if (aHidden || bHidden) return aHidden && bHidden;
+        return a.SpatialFrequencyCpd == b.SpatialFrequencyCpd && a.Opacity == b.Opacity && a.Contrast == b.Contrast && a.PhaseRad == b.PhaseRad;
+    }
+}
+
+[Combinator]
+[Description("The photodiode square's level from the trial events, into lib-coen-rigs' SyncSquare (ProjectorDisplay draws and logs it; black until the first change): it alternates black and white at each corridor step, each Harp tick whose grating state (GratingStates) draws a different image from the one before the tick (a hidden grating is one image, whatever its other values). The events of one tick are one frame: a later event in the tick that brings back the image before it flips the level back.")]
+[WorkflowElementCategory(ElementCategory.Transform)]
+public class SyncSquareLevels
+{
+    public IObservable<bool> Process(IObservable<TrialEvent<Trial, StimulusFrame, TrialOutcome>> source)
+    {
+        return Observable.Defer(() =>
+        {
+            GratingState lastPip = null, shown = null, before = null;
+            var white = false;
+            var tick = double.NaN;   // the Harp time of the events being drawn: those of one tick reach one rendered frame
+            var counted = false;     // whether this tick has flipped the level, its image unlike the one before the tick
+            return source.Where(e =>
             {
-                if (e.Kind == TrialEventKind.Update) return last = e.Update.Grating;
-                if (e.Kind == TrialEventKind.StimulusOff && last != null) return new GratingState { SpatialFrequencyCpd = last.SpatialFrequencyCpd, Opacity = 0, Contrast = last.Contrast, PhaseRad = last.PhaseRad };
-                return null;
-            }).Where(g => g != null);
+                var next = GratingStates.Next(e, ref lastPip);
+                if (next == null) return false;
+                if (e.Seconds != tick)
+                {
+                    tick = e.Seconds;
+                    before = shown;
+                    counted = false;
+                }
+                shown = next;
+                var differs = !GratingStates.SameImage(shown, before);
+                if (differs == counted) return false;
+                white = !white;
+                counted = differs;
+                return true;
+            }).Select(e => white);
         });
     }
 }
