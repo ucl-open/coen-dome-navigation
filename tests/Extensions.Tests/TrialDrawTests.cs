@@ -938,17 +938,18 @@ public class TrialDrawTests
     public void ANaNOrInfiniteTimeIsRefusedAtGo()
     {
         // YAML's .nan or .inf: an interval, quiet wait or timeout of NaN or infinity would hold the task for ever, with no error.
+        // Each case's key is the refusal it must carry; a number in the quiet waits' range check is in the current culture (∞ or Infinity).
         var cases = new Dictionary<string, Action<UclOpenCoenDomeNavigationTaskParameters>>
         {
-            { "itiMaxSeconds", t => t.TrialStructure.ItiMaxSeconds = new List<double> { double.PositiveInfinity } },
-            { "itiMinSeconds", t => t.TrialStructure.ItiMinSeconds = new List<double> { double.NaN } },
-            { "timeoutSeconds", t => t.Penalty.Incorrect.TimeoutSeconds = new List<double> { double.NaN } },
-            { "lickQuietSeconds", t => t.TrialStructure.LickQuietSeconds = new List<double> { double.NaN } },
-            { "wheelQuietSeconds", t => t.TrialStructure.WheelQuietSeconds = new List<double> { double.PositiveInfinity } },
-            { "wheelGain", t => t.Track.WheelGain = new List<double> { 0 } },
-            { "autoProgressPerSecond", t => t.Track.AutoProgressPerSecond = new List<double> { double.NaN } },
-            { "responseWindowSeconds", t => t.TrialStructure.ResponseWindowSeconds = new List<double?> { double.NaN } },
-            { "lengthCm", t => t.Track.LengthCm[0] = double.PositiveInfinity },
+            { "trialStructure.itiMaxSeconds must be a finite number, 0 or more", t => t.TrialStructure.ItiMaxSeconds = new List<double> { double.PositiveInfinity } },
+            { "trialStructure.itiMinSeconds must be a finite number, 0 or more", t => t.TrialStructure.ItiMinSeconds = new List<double> { double.NaN } },
+            { "penalty.incorrect.timeoutSeconds must be a finite number, 0 or more", t => t.Penalty.Incorrect.TimeoutSeconds = new List<double> { double.NaN } },
+            { string.Format("trialStructure.lickQuietSeconds is {0}, not from 0 to 10 s", double.NaN), t => t.TrialStructure.LickQuietSeconds = new List<double> { double.NaN } },
+            { string.Format("trialStructure.wheelQuietSeconds is {0}, not from 0 to 10 s", double.PositiveInfinity), t => t.TrialStructure.WheelQuietSeconds = new List<double> { double.PositiveInfinity } },
+            { "track.wheelGain must be a finite number above 0", t => t.Track.WheelGain = new List<double> { 0 } },
+            { "track.autoProgressPerSecond must be a finite number, 0 or more", t => t.Track.AutoProgressPerSecond = new List<double> { double.NaN } },
+            { string.Format("trialStructure.responseWindowSeconds is {0}, not a finite number above 0", double.NaN), t => t.TrialStructure.ResponseWindowSeconds = new List<double?> { double.NaN } },
+            { "track.lengthCm must be a finite number above 0", t => t.Track.LengthCm[0] = double.PositiveInfinity },
         };
         foreach (var c in cases)
         {
