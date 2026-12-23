@@ -18,7 +18,6 @@ What is still to do, then what has been decided and why. Closed work, audit roun
 - For Tom: the pips play at -58.1 dBFS, quiet because the original scaled them by 0.05 twice (raise them or not); and tell him of 13 Nov 2026: the first pip comes at the lead after the trial start, the quiet waits count from the start of the interval, and no laser after an answer; and of 17 Nov 2026: `penaliseWrongZone` and `trackEndEndsTrial` are gone, so every stage penalises an ending outside the zone and the track's end always ends the trial. Ask him whether stage 2 should penalise a trial that reaches the track's end without a lick (it did not before).
 - app-rig-control (Tom, 10 Nov 2026): a text panel spills outside its window when Show is clicked; note the panel next time.
 - TC005 and TC006 ran visual by the form's Modality until 16 Nov 2026: the task file is auditory alone, so on Setup set their `trialConditions` weights to visual 1, auditory 0, audiovisualCoherent 0 before each experiment, or give their curriculum stage those conditions (since trial conditions, Setup's weight edits are for that launch only, never carried).
-- Migrating every mouse's past experiments into the current format, in its own session (old log readers deleted 15 Nov 2026).
 
 ## Decided
 
