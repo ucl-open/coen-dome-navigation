@@ -152,7 +152,7 @@ static class Fixture
     /// <summary>The stand-in bank's conditions' points, as each trial logs them (laserPointsMm).</summary>
     public static readonly string[] Points = { "-0.7 1.5;-0.7 -1.5", "1.5 1;1.5 -1", "-4 2.4;-4 -2.4", "0.8 0.71" };
 
-    /// <summary>A stand-in Zapit bank (index version 2, read by CoenRigs.Zapit ZapitBank.Load, made as coen-dome-decision-making's
+    /// <summary>A stand-in Zapit bank (index version 3, read by CoenRigs.Zapit ZapitBank.Load, made as coen-dome-decision-making's
     /// tests make theirs) with the four conditions at Points, laser off and on, every sample 0 V, and a ramp-down of
     /// rampDownSeconds: 10-row cycles at 100 samples/s, so 0.1 s a cycle.</summary>
     public static ZapitBank Bank(double rampDownSeconds = RampDown)
@@ -173,17 +173,17 @@ static class Fixture
             var on = string.Format("{{\"laser_on\": true, \"power_mw\": 2.0, \"capped_power_mw\": 2.0, \"power_capped\": false, \"laser_cycle\": {{\"offset\": {0}, \"length\": {1}}}, \"laser_tail\": {2}, \"tail_cycles\": {3}, \"tail_replaces\": {4}}}",
                 laserRows, cycle, tail == 0 ? "null" : string.Format("{{\"offset\": {0}, \"length\": {1}}}", laserRows + cycle, tail * cycle), tail, tail == 0 ? 1 : 0);
             laserRows += cycle + tail * cycle;
-            conditions.Add(string.Format("{{\"condition\": {0}, \"points_mm\": {1}, \"stereotaxic_mm\": {1}, \"n_points\": {5}, \"scan_cycle\": {{\"offset\": {2}, \"length\": {3}}}, \"scan_end\": {{\"offset\": {4}, \"length\": 1}}, " +
-                "\"variants\": [{{\"laser_on\": false, \"power_mw\": 0.0, \"capped_power_mw\": 0.0, \"power_capped\": false, \"laser_cycle\": null, \"laser_tail\": null, \"tail_cycles\": 0, \"tail_replaces\": 1}}, {6}]}}",
-                c + 1, stereotaxic[c], c * (cycle + 1), cycle, c * (cycle + 1) + cycle, counts[c], on));
+            conditions.Add(string.Format("{{\"condition\": {0}, \"points_mm\": {1}, \"stereotaxic_mm\": {1}, \"n_points\": {4}, \"scan_cycle\": {{\"offset\": {2}, \"length\": {3}}}, " +
+                "\"variants\": [{{\"laser_on\": false, \"power_mw\": 0.0, \"capped_power_mw\": 0.0, \"power_capped\": false, \"laser_cycle\": null, \"laser_tail\": null, \"tail_cycles\": 0, \"tail_replaces\": 1}}, {5}]}}",
+                c + 1, stereotaxic[c], c * cycle, cycle, counts[c], on));
         }
-        var scanRows = stereotaxic.Length * (cycle + 1);
-        var bin = new byte[(scanRows * 3 + laserRows) * sizeof(float)];
+        var scanRows = stereotaxic.Length * cycle;
+        var bin = new byte[(scanRows * 2 + laserRows) * sizeof(float)];
         File.WriteAllBytes(Path.Combine(dir, "Settings_ZapitBank_T.bin"), bin);
         string hash;
         using (var sha = System.Security.Cryptography.SHA256.Create()) hash = string.Concat(sha.ComputeHash(bin).Select(b => b.ToString("x2")));
         var json = Path.Combine(dir, "Settings_ZapitBank_T.json");
-        File.WriteAllText(json, string.Format("{{\"version\": 2, \"bin\": \"Settings_ZapitBank_T.bin\", \"sample_rate\": 100.0, \"ceiling_mw\": 1e9, \"scan_channels\": [\"galvo_x\", \"galvo_y\", \"led\"], \"scan_rows\": {0}, \"laser_rows\": {1}, " +
+        File.WriteAllText(json, string.Format("{{\"version\": 3, \"bin\": \"Settings_ZapitBank_T.bin\", \"sample_rate\": 100.0, \"ceiling_mw\": 1e9, \"scan_channels\": [\"galvo_x\", \"galvo_y\"], \"scan_rows\": {0}, \"laser_rows\": {1}, " +
             "\"hashes\": {{\"bin\": \"{2}\", \"scanner_fit\": \"\", \"laser_curve\": \"\", \"sample\": \"\"}}, \"conditions_name\": \"conditions.yml\", \"conditions_sha256\": \"\", \"conditions\": [{3}]}}",
             scanRows, laserRows, hash, string.Join(", ", conditions)));
         bank = ZapitBank.Load(json);
